@@ -189,11 +189,12 @@ COPY --from=build --chown=neon:neon /home/nonroot/target/${NEON_RUST_PROFILE}/st
 # OwlyGlow: only PG17 is built (v14-v16 only have headers, for postgres_ffi)
 COPY --from=build /home/nonroot/pg_install/v17 /usr/local/v17/
 COPY --from=build /home/nonroot/pg_install/v18 /usr/local/v18/
+COPY --from=build /home/nonroot/pg_install/v19 /usr/local/v19/
 
 # Deprecated: Old deployment scripts use this tarball which contains all the Postgres binaries.
 # That's obsolete, since all the same files are also present under /usr/local/v*. But to keep the
 # old scripts working for now, create the tarball.
-RUN tar -C /usr/local -cvzf /data/postgres_install.tar.gz v17 v18
+RUN tar -C /usr/local -cvzf /data/postgres_install.tar.gz v17 v18 v19
 
 # By default, pageserver uses `.neon/` working directory in WORKDIR, so create one and fill it with the dummy config.
 # Now, when `docker run ... pageserver` is run, it can start without errors, yet will have some default dummy values.

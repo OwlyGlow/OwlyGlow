@@ -5,13 +5,13 @@ ROOT_PROJECT_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 POSTGRES_INSTALL_DIR ?= $(ROOT_PROJECT_DIR)/pg_install
 
 # PostgreSQL versions that are compiled, installed and tested.
-# OwlyGlow: v17 (production) and v18 (override e.g. POSTGRES_VERSIONS="v17").
-POSTGRES_VERSIONS ?= v17 v18
+# OwlyGlow: v17 (production), v18 and v19 (override e.g. POSTGRES_VERSIONS="v17").
+POSTGRES_VERSIONS ?= v17 v18 v19
 
 # PostgreSQL versions whose headers are installed. The postgres_ffi crate
 # generates bindings for all of them, so they are needed even for versions
 # that are not built.
-POSTGRES_HEADER_VERSIONS = v18 v17 v16 v15 v14
+POSTGRES_HEADER_VERSIONS = v19 v18 v17 v16 v15 v14
 
 # CARGO_BUILD_FLAGS: Extra flags to pass to `cargo build`. `--locked`
 # and `--features testing` are popular examples.
