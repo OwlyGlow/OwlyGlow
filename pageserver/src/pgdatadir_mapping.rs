@@ -2471,7 +2471,7 @@ impl DatadirModification<'_> {
                 if v2_mode.current_status == RelSizeMigration::Migrated {
                     return Err(e);
                 }
-                tracing::warn!("error writing rel_size_v2 keyspace: {}", e);
+                tracing::warn!("error writing rel_size_v2 keyspace for {}: {}", rel, e);
             }
         }
 
