@@ -205,10 +205,31 @@ runs:
         fi
 
         # OwlyGlow: split long suites (debug builds) across several hosted runners.
-        # duration_based_chunks keeps contiguous chunks, so ordered test groups stay together.
+        # Without recorded durations, pytest-split would split by test count and put all the
+        # PostgreSQL regression suites (test_pg_regress.py, each 15-50 minutes in debug) in the
+        # same group. Weight the collected tests so that least_duration spreads them evenly
+        # (it keeps the original order of the tests inside each group).
         TEST_SPLIT="${{ inputs.test_split }}"
         if [ -n "${TEST_SPLIT}" ]; then
-          EXTRA_PARAMS="--splits ${TEST_SPLIT#*of} --group ${TEST_SPLIT%of*} --splitting-algorithm duration_based_chunks $EXTRA_PARAMS"
+          mkdir -p $TEST_OUTPUT
+          ./scripts/pytest --collect-only -q $TEST_SELECTION > $TEST_OUTPUT/collected.txt 2>&1 || true
+          python3 - $TEST_OUTPUT/collected.txt $TEST_OUTPUT/test_durations.json <<'PY'
+        import json, re, sys
+        weights = [
+            (r"test_pg_regress\.py::test_pg_regress\[", 2400),
+            (r"test_pg_regress\.py::test_isolation\[", 1200),
+            (r"test_pg_regress\.py::test_sql_regress\[", 900),
+        ]
+        durations = {}
+        for line in open(sys.argv[1], errors="replace"):
+            nodeid = line.strip()
+            if "::" not in nodeid or " " in nodeid:
+                continue
+            durations[nodeid] = next((w for p, w in weights if re.search(p, nodeid)), 60)
+        json.dump(durations, open(sys.argv[2], "w"))
+        print(f"test durations: {len(durations)} tests, {sum(v > 60 for v in durations.values())} weighted")
+        PY
+          EXTRA_PARAMS="--splits ${TEST_SPLIT#*of} --group ${TEST_SPLIT%of*} --splitting-algorithm least_duration --durations-path $TEST_OUTPUT/test_durations.json $EXTRA_PARAMS"
         fi
 
         # OwlyGlow: dump the stacks of a test stuck for 15 minutes. The pytest timeout only
