@@ -255,13 +255,13 @@ jobs:
       build-tag: ${{ needs.meta.outputs.build-tag }}
       build-type: ${{ matrix.build-type }}
       # OwlyGlow: only PG17 is built and tested (with and without LFC in release builds).
-      # The debug suite does not fit in a hosted runner's 6h job limit: split it in 3 jobs.
+      # Debug builds still run the Rust tests here; their Python regression tests overload
+      # 4-CPU hosted runners and run nightly instead (debug-regress-nightly.yml).
+      run-regress-tests: ${{ matrix.build-type == 'release' }}
       test-cfg: |
         ${{ matrix.build-type == 'release' && '[{"pg_version":"v17", "lfc_state": "with-lfc"},
                                                 {"pg_version":"v17", "lfc_state": "without-lfc"}]'
-                                           || '[{"pg_version":"v17", "lfc_state": "without-lfc", "test_split": "1of3"},
-                                               {"pg_version":"v17", "lfc_state": "without-lfc", "test_split": "2of3"},
-                                               {"pg_version":"v17", "lfc_state": "without-lfc", "test_split": "3of3"}]' }}
+                                           || '[{"pg_version":"v17", "lfc_state": "without-lfc"}]' }}
     secrets: inherit
 
   # Keep `benchmarks` job outside of `build-and-test-locally` workflow to make job failures non-blocking

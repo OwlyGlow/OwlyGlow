@@ -1,0 +1,58 @@
+name: Debug regress tests (nightly)
+
+# OwlyGlow: the Python regression tests of debug builds overload GitHub-hosted
+# runners (4 CPUs) when run with the rest of Build and Test: run them nightly,
+# split across 6 jobs of 2 pytest workers each. Not a merge gate: the release
+# suite in Build and Test is.
+
+on:
+  schedule:
+    - cron: '0 1 * * *' # 01:00 UTC
+  workflow_dispatch:
+  # Run once when this workflow itself changes on a ci/* branch (validation before merge).
+  push:
+    branches:
+      - 'ci/**'
+    paths:
+      - '.github/workflows/debug-regress-nightly.yml'
+
+defaults:
+  run:
+    shell: bash -euxo pipefail {0}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref_name }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  build-build-tools-image:
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/build-build-tools-image.yml
+    secrets: inherit
+
+  debug-regress:
+    permissions:
+      packages: read
+      actions: read
+      contents: read
+      id-token: write
+      statuses: write
+    needs: [ build-build-tools-image ]
+    uses: ./.github/workflows/_build-and-test-locally.yml
+    with:
+      arch: x64
+      build-tools-image: ${{ needs.build-build-tools-image.outputs.image }}-bookworm
+      build-tag: nightly-${{ github.run_id }}
+      build-type: debug
+      test-cfg: |
+        [{"pg_version":"v17", "lfc_state": "without-lfc", "test_split": "1of6", "workers": 2},
+         {"pg_version":"v17", "lfc_state": "without-lfc", "test_split": "2of6", "workers": 2},
+         {"pg_version":"v17", "lfc_state": "without-lfc", "test_split": "3of6", "workers": 2},
+         {"pg_version":"v17", "lfc_state": "without-lfc", "test_split": "4of6", "workers": 2},
+         {"pg_version":"v17", "lfc_state": "without-lfc", "test_split": "5of6", "workers": 2},
+         {"pg_version":"v17", "lfc_state": "without-lfc", "test_split": "6of6", "workers": 2}]
+    secrets: inherit

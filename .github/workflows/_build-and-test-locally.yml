@@ -43,6 +43,11 @@ on:
         required: false
         default: true
         type: boolean
+      run-regress-tests:
+        description: 'OwlyGlow: run the Python regression tests (the debug ones run nightly, see debug-regress-nightly.yml)'
+        required: false
+        default: true
+        type: boolean
 
 defaults:
   run:
@@ -385,7 +390,7 @@ jobs:
 
   regress-tests:
     # Don't run regression tests on debug arm64 builds
-    if: inputs.build-type != 'debug' || inputs.arch != 'arm64'
+    if: inputs.run-regress-tests && (inputs.build-type != 'debug' || inputs.arch != 'arm64')
     permissions:
       packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
       actions: read # OwlyGlow: download artifacts (actions/download)
@@ -437,6 +442,7 @@ jobs:
           aws-oidc-role-arn: ${{ vars.DEV_AWS_OIDC_ROLE_ARN }}
           # OwlyGlow: optional split of the suite across jobs (see test-cfg in build_and_test.yml)
           test_split: ${{ matrix.test_split || '' }}
+          max_workers: ${{ matrix.workers || '' }}
           report_key_suffix: ${{ matrix.lfc_state }}${{ matrix.test_split && format('-split{0}', matrix.test_split) || '' }}
           # OwlyGlow: 15 minutes before timeout-minutes, so that reports and diagnostics still run
           hard_timeout_minutes: ${{ (inputs.build-type == 'release' && inputs.sanitizers != 'enabled') && 165 || 315 }}

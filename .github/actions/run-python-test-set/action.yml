@@ -53,6 +53,10 @@ inputs:
     description: 'OwlyGlow: run one part of the test selection, as "<group>of<splits>" (pytest-split), e.g. "2of3"'
     required: false
     default: ''
+  max_workers:
+    description: 'OwlyGlow: cap the number of pytest-xdist workers (default: one per CPU)'
+    required: false
+    default: ''
   hard_timeout_minutes:
     description: >
       OwlyGlow: interrupt pytest after this many minutes, before the job timeout,
@@ -181,6 +185,8 @@ runs:
           # out of memory, crashing an xdist worker and the whole session.
           N_WORKERS=$(nproc)
           [ "$N_WORKERS" -gt 12 ] && N_WORKERS=12
+          MAX_WORKERS="${{ inputs.max_workers }}"
+          if [ -n "${MAX_WORKERS}" ] && [ "$N_WORKERS" -gt "${MAX_WORKERS}" ]; then N_WORKERS=${MAX_WORKERS}; fi
           EXTRA_PARAMS="-n${N_WORKERS} $EXTRA_PARAMS"
 
           # --dist=loadgroup points tests marked with @pytest.mark.xdist_group
