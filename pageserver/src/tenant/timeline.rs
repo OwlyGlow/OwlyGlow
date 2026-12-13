@@ -7675,7 +7675,7 @@ impl Timeline {
     }
 
     /// What L0 compaction does when layers pile up: the next compaction that yields for L0 does (once).
-    #[cfg(test)]
+    #[cfg(all(test, feature = "testing"))]
     pub(crate) fn ask_compaction_to_yield_for_l0_for_test(&self) {
         self.l0_compaction_trigger.notify_one();
     }

@@ -342,7 +342,7 @@ impl GcCompactionQueue {
     }
 
     /// Schedule one sub-compaction job on its own, as a meta job's split would (tests of the retry of a preempted job).
-    #[cfg(test)]
+    #[cfg(all(test, feature = "testing"))]
     pub(crate) fn schedule_sub_compaction_job_for_test(
         &self,
         options: CompactOptions,
