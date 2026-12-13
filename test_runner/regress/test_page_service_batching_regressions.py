@@ -8,7 +8,9 @@ from fixtures.log_helper import log
 from fixtures.neon_fixtures import NeonEnvBuilder
 
 
-@pytest.mark.timeout(30)  # test takes <20s if pageserver impl is correct
+# OwlyGlow: 120s (was 30s): debug builds on GitHub-hosted runners need more than 30s to
+# start the environment and fill the TCP buffers; a buggy shutdown hangs forever.
+@pytest.mark.timeout(120)  # test takes <20s if pageserver impl is correct (release)
 @pytest.mark.parametrize("kind", ["pageserver-stop", "tenant-detach"])
 def test_slow_flush(neon_env_builder: NeonEnvBuilder, neon_binpath: Path, kind: str):
     def patch_pageserver_toml(config):
