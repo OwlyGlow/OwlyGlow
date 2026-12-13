@@ -1,0 +1,43 @@
+name: Verify Peat bugs (tests without fixes)
+
+# Throwaway workflow of the verify/peat-bugs branch (never merged): runs the new
+# regression tests on our code WITHOUT the fixes taken from Zabaca/peat, to show
+# that each bug really exists in our tree. Every test here is expected to fail.
+
+on:
+  push:
+    branches:
+      - 'verify/**'
+
+defaults:
+  run:
+    shell: bash -euxo pipefail {0}
+
+permissions: {}
+
+jobs:
+  build-build-tools-image:
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/build-build-tools-image.yml
+    secrets: inherit
+
+  verify:
+    permissions:
+      packages: read
+      actions: read
+      contents: read
+      id-token: write
+      statuses: write
+    needs: [ build-build-tools-image ]
+    uses: ./.github/workflows/_build-and-test-locally.yml
+    with:
+      arch: x64
+      build-tools-image: ${{ needs.build-build-tools-image.outputs.image }}-bookworm
+      build-tag: verify-${{ github.run_id }}
+      build-type: release
+      test-cfg: '[{"pg_version":"v17", "lfc_state": "without-lfc"}]'
+      test-selection: test_rel_size_v2_database_moved_away_and_back
+      rerun-failed: false
+    secrets: inherit

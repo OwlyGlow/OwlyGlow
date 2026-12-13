@@ -583,3 +583,47 @@ impl SafekeeperReconcilerInner {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use pageserver_api::controller_api::SkSchedulingPolicy;
+
+    use super::*;
+    use crate::persistence::SafekeeperPersistence;
+
+    fn test_safekeeper(id: i64, policy: SkSchedulingPolicy) -> Safekeeper {
+        Safekeeper::from_persistence(
+            SafekeeperPersistence {
+                id,
+                region_id: "test".to_string(),
+                version: 1,
+                host: format!("safekeeper-{id}.test"),
+                port: 5454,
+                http_port: 7676,
+                availability_zone_id: format!("sk-{id}"),
+                scheduling_policy: policy.into(),
+                https_port: None,
+            },
+            CancellationToken::new(),
+            false,
+        )
+        .expect("a test safekeeper loads")
+    }
+
+    /// Scheduling an operation for a safekeeper that has no reconciler (it is Paused or Decomissioned)
+    /// must not panic: it happens when a timeline is moved off such a safekeeper.
+    #[test]
+    fn schedule_request_for_a_safekeeper_without_reconciler_does_not_panic() {
+        let reconcilers = SafekeeperReconcilers::new(CancellationToken::new());
+        for policy in [SkSchedulingPolicy::Pause, SkSchedulingPolicy::Decomissioned] {
+            reconcilers.schedule_request(ScheduleRequest {
+                safekeeper: Box::new(test_safekeeper(3, policy)),
+                host_list: Vec::new(),
+                tenant_id: TenantId::generate(),
+                timeline_id: Some(TimelineId::generate()),
+                generation: 3,
+                kind: SafekeeperTimelineOpKind::Exclude,
+            });
+        }
+    }
+}

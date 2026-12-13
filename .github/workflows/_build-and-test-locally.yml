@@ -275,20 +275,15 @@ jobs:
           LD_LIBRARY_PATH=$(pwd)/pg_install/v17/lib
           export LD_LIBRARY_PATH
 
-          #nextest does not yet support running doctests
-          ${cov_prefix} cargo test --doc $CARGO_FLAGS $CARGO_PROFILE
-
-          # run all non-pageserver tests
-          ${cov_prefix} cargo nextest run $CARGO_FLAGS $CARGO_PROFILE -E '!package(pageserver)'
-
-          # run pageserver tests
-          # (When developing new pageserver features gated by config fields, we commonly make the rust
-          # unit tests sensitive to an environment variable NEON_PAGESERVER_UNIT_TEST_FEATURENAME.
-          # Then run the nextest invocation below for all relevant combinations. Singling out the
-          # pageserver tests from non-pageserver tests cuts down the time it takes for this CI step.)
-          NEON_PAGESERVER_UNIT_TEST_VIRTUAL_FILE_IOENGINE=tokio-epoll-uring  \
-          ${cov_prefix} \
-          cargo nextest run $CARGO_FLAGS $CARGO_PROFILE  -E 'package(pageserver)'
+          # VERIFY BRANCH ONLY (never merged): run the new regression tests WITHOUT their fixes
+          # and report each result; they are expected to fail here.
+          set +e
+          cargo nextest run $CARGO_FLAGS $CARGO_PROFILE --no-fail-fast \
+            -E 'test(test_walproposer_stale_donor_seeds) | test(schedule_request_for_a_safekeeper_without_reconciler_does_not_panic) | test(download_while_uploads_replace_the_file)' \
+            2>&1 | tee /tmp/verify-nextest.log
+          grep -E '^\s+(PASS|FAIL|SIGSEGV|SIGABRT|SIGKILL|TIMEOUT|ABORT)' /tmp/verify-nextest.log | sort -u |
+            while IFS= read -r l; do echo "::warning title=verify (expected to fail without fix)::${l}"; done
+          set -e
 
           # Run separate tests for real S3
           if [[ "${HAS_REAL_S3}" == "true" ]]; then
