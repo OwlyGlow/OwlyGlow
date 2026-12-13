@@ -129,3 +129,50 @@ def test_pageserver_reldir_v2(
         ]
         is not None
     )
+
+
+def test_rel_size_v2_database_moved_away_and_back(neon_env_builder: NeonEnvBuilder):
+    """
+    OwlyGlow: dropping a database must also remove its relations from the rel_size_v2
+    keyspace. ALTER DATABASE ... SET TABLESPACE drops the database directory and creates
+    it again under the same OID, so moving a database away and back used to find its old
+    relations still marked as existing (a warning while migrating, a failed ingest once
+    migrated). Issue found by Zabaca/peat (PostgreSQL 19's tablespace regression test).
+    """
+    env = neon_env_builder.init_start(initial_tenant_conf={"rel_size_v2_enabled": "true"})
+    endpoint = env.endpoints.create_start("main")
+
+    endpoint.safe_psql_many(
+        [
+            "SET allow_in_place_tablespaces = on",
+            "CREATE TABLESPACE owlyglow_ts LOCATION ''",
+        ]
+    )
+    endpoint.safe_psql("CREATE DATABASE movedb")
+    endpoint.safe_psql_many(
+        [
+            "CREATE TABLE t1 (id int PRIMARY KEY, val text)",
+            "INSERT INTO t1 SELECT g, 'v' || g FROM generate_series(1, 1000) g",
+        ],
+        dbname="movedb",
+    )
+
+    endpoint.safe_psql("ALTER DATABASE movedb SET TABLESPACE owlyglow_ts")
+    endpoint.safe_psql("ALTER DATABASE movedb SET TABLESPACE pg_default")
+
+    # The database is back under its first (tablespace, OID): creating relations in it must
+    # not meet the entries of the relations it had before the move.
+    endpoint.safe_psql_many(
+        [
+            "CREATE TABLE t2 (id int PRIMARY KEY, val text)",
+            "INSERT INTO t2 SELECT g, 'w' || g FROM generate_series(1, 1000) g",
+        ],
+        dbname="movedb",
+    )
+    wait_for_last_flush_lsn(env, endpoint, env.initial_tenant, env.initial_timeline)
+
+    # Read everything back from the pageserver.
+    endpoint.stop()
+    endpoint.start()
+    assert endpoint.safe_psql("SELECT count(*) FROM t1", dbname="movedb")[0][0] == 1000
+    assert endpoint.safe_psql("SELECT count(*) FROM t2", dbname="movedb")[0][0] == 1000
