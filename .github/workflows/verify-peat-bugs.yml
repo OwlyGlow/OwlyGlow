@@ -38,6 +38,6 @@ jobs:
       build-tag: verify-${{ github.run_id }}
       build-type: release
       test-cfg: '[{"pg_version":"v17", "lfc_state": "without-lfc"}]'
-      test-selection: test_rel_size_v2_database_moved_away_and_back
+      test-selection: test_rel_size_v2_database_dropped_and_made_again
       rerun-failed: false
     secrets: inherit
