@@ -2,7 +2,8 @@ name: Debug regress tests (nightly)
 
 # OwlyGlow: the Python regression tests of debug builds overload GitHub-hosted
 # runners (4 CPUs) when run with the rest of Build and Test: run them nightly,
-# split across 6 jobs of 2 pytest workers each. Not a merge gate: the release
+# split across 6 jobs of 2 pytest workers each (35-60 minutes per job on
+# hosted runners). Not a merge gate: the release
 # suite in Build and Test is.
 
 on:
