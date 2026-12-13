@@ -281,8 +281,10 @@ jobs:
           cargo nextest run $CARGO_FLAGS $CARGO_PROFILE --no-fail-fast \
             -E 'test(test_walproposer_stale_donor_seeds) | test(schedule_request_for_a_safekeeper_without_reconciler_does_not_panic) | test(download_while_uploads_replace_the_file)' \
             2>&1 | tee /tmp/verify-nextest.log
-          grep -E '^\s+(PASS|FAIL|SIGSEGV|SIGABRT|SIGKILL|TIMEOUT|ABORT)' /tmp/verify-nextest.log | sort -u |
+          sed -E 's/\x1b\[[0-9;]*m//g' /tmp/verify-nextest.log > /tmp/verify-nextest.txt
+          grep -E '^ *(PASS|FAIL|FLAKY|TRY|SIGSEGV|SIGABRT|SIGKILL|TIMEOUT|ABORT|Summary|error)' /tmp/verify-nextest.txt | sort -u | head -40 |
             while IFS= read -r l; do echo "::warning title=verify (expected to fail without fix)::${l}"; done
+          tail -15 /tmp/verify-nextest.txt | while IFS= read -r l; do echo "::notice title=verify nextest tail::${l}"; done
           set -e
 
           # Run separate tests for real S3
