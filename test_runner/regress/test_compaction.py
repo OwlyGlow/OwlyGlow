@@ -197,6 +197,11 @@ def test_pageserver_gc_compaction_preempt(
     env.pageserver.allowed_errors.append(".*The timeline or pageserver is shutting down.*")
     env.pageserver.allowed_errors.append(".*flush task cancelled.*")
     env.pageserver.allowed_errors.append(".*failed to pipe.*")
+    # L0 compaction preempts gc-compaction over and over here, so a sub-compaction job can run
+    # out of attempts and be given up (as every preempted job was before it was re-queued).
+    env.pageserver.allowed_errors.append(
+        ".*abandoning gc-compaction subcompaction job .* preempted by L0 compaction.*"
+    )
 
     tenant_id = env.initial_tenant
     timeline_id = env.initial_timeline
