@@ -1037,7 +1037,13 @@ impl WalIngest {
         if next_mid < pg_constants::FIRST_MULTIXACT_ID {
             next_mid = pg_constants::FIRST_MULTIXACT_ID;
         }
-        let next_moff = xlrec.moff.wrapping_add(xlrec.nmembers);
+        // Like RecordNewMultiXact() (and GetNewMultiXactId()), skip over offset 0 at
+        // members wraparound: 0 is the "invalid offset" marker of a multixid whose
+        // creation is not recorded yet.
+        let mut next_moff = xlrec.moff.wrapping_add(xlrec.nmembers);
+        if next_moff == 0 {
+            next_moff = 1;
+        }
         let next_pageno = next_mid / per_page;
 
         if set_next && next_pageno == pageno {
@@ -1739,6 +1745,144 @@ mod tests {
         let walingest = WalIngest::new(tline, Lsn(0x10), ctx).await?;
 
         Ok(walingest)
+    }
+
+    async fn ingest_test_multixact(
+        walingest: &mut WalIngest,
+        tline: &Timeline,
+        lsn: Lsn,
+        (mid, moff, nmembers): (MultiXactId, MultiXactOffset, u32),
+        ctx: &RequestContext,
+    ) -> Result<()> {
+        let xlrec = XlMultiXactCreate {
+            mid,
+            moff,
+            nmembers,
+            members: (0..nmembers)
+                .map(|i| MultiXactMember {
+                    xid: 1000 + i,
+                    status: 0,
+                })
+                .collect(),
+        };
+        let mut m = tline.begin_modification(lsn);
+        walingest
+            .ingest_multixact_create(&mut m, &xlrec, ctx)
+            .await?;
+        m.commit(ctx).await?;
+        Ok(())
+    }
+
+    async fn get_multixact_offset(
+        tline: &Timeline,
+        mid: MultiXactId,
+        lsn: Lsn,
+        ctx: &RequestContext,
+    ) -> Result<MultiXactOffset> {
+        let per_page = pg_constants::MULTIXACT_OFFSETS_PER_PAGE as u32;
+        let pageno = mid / per_page;
+        let key = pageserver_api::key::slru_block_to_key(
+            SlruKind::MultiXactOffsets,
+            pageno / pg_constants::SLRU_PAGES_PER_SEGMENT,
+            pageno % pg_constants::SLRU_PAGES_PER_SEGMENT,
+        );
+        let page = tline.get(key, lsn, ctx).await?;
+        let off = (mid % per_page) as usize * 4;
+        Ok(u32::from_le_bytes(page[off..off + 4].try_into()?))
+    }
+
+    /// Since PostgreSQL 17.8, ingesting a multixid's CREATE_ID also sets the starting offset
+    /// of the next multixid, also when the CREATE_ID records of concurrently created
+    /// multixids arrive out of order, and skipping offset 0 at members wraparound.
+    /// (Test adapted from the jclab-oss/neon community fork, commit 28487c348.)
+    async fn check_multixact_next_offset(
+        test_name: &'static str,
+        pg_version: PgMajorVersion,
+    ) -> Result<()> {
+        let (tenant, ctx) = TenantHarness::create(test_name).await?.load().await;
+        let tline = tenant
+            .create_test_timeline(TIMELINE_ID, Lsn(8), pg_version, &ctx)
+            .await?;
+        let mut walingest = init_walingest_test(&tline, &ctx).await?;
+        let sets_next = pg_version >= PgMajorVersion::PG17;
+
+        let mut m = tline.begin_modification(Lsn(0x20));
+        walingest
+            .ingest_multixact_zero_page(
+                MultiXactZeroPage {
+                    slru_kind: SlruKind::MultiXactOffsets,
+                    segno: 0,
+                    rpageno: 0,
+                },
+                &mut m,
+                &ctx,
+            )
+            .await?;
+        m.commit(&ctx).await?;
+
+        // Multixids 1, 2 and 3 have 2 members each. 2 was assigned before 3, but its
+        // CREATE_ID record comes after 3's.
+        ingest_test_multixact(&mut walingest, &tline, Lsn(0x30), (1, 1, 2), &ctx).await?;
+        ingest_test_multixact(&mut walingest, &tline, Lsn(0x40), (3, 5, 2), &ctx).await?;
+
+        // Reading multixid 1's members needs the start of multixid 2, before 2's record
+        // has arrived.
+        assert_eq!(get_multixact_offset(&tline, 1, Lsn(0x30), &ctx).await?, 1);
+        assert_eq!(
+            get_multixact_offset(&tline, 2, Lsn(0x30), &ctx).await?,
+            if sets_next { 3 } else { 0 }
+        );
+        assert_eq!(
+            get_multixact_offset(&tline, 2, Lsn(0x40), &ctx).await?,
+            if sets_next { 3 } else { 0 }
+        );
+        assert_eq!(get_multixact_offset(&tline, 3, Lsn(0x40), &ctx).await?, 5);
+        assert_eq!(
+            get_multixact_offset(&tline, 4, Lsn(0x40), &ctx).await?,
+            if sets_next { 7 } else { 0 }
+        );
+
+        ingest_test_multixact(&mut walingest, &tline, Lsn(0x50), (2, 3, 2), &ctx).await?;
+        for (mid, moff) in [(1, 1), (2, 3), (3, 5)] {
+            assert_eq!(
+                get_multixact_offset(&tline, mid, Lsn(0x50), &ctx).await?,
+                moff
+            );
+        }
+
+        if sets_next {
+            // Offset 0 is skipped over at members wraparound: the next multixid starts at 1.
+            ingest_test_multixact(
+                &mut walingest,
+                &tline,
+                Lsn(0x60),
+                (10, u32::MAX - 1, 2),
+                &ctx,
+            )
+            .await?;
+            assert_eq!(
+                get_multixact_offset(&tline, 10, Lsn(0x60), &ctx).await?,
+                u32::MAX - 1
+            );
+            assert_eq!(get_multixact_offset(&tline, 11, Lsn(0x60), &ctx).await?, 1);
+
+            // Out of order across the wraparound: 11's own record must keep offset 1.
+            ingest_test_multixact(&mut walingest, &tline, Lsn(0x70), (11, 1, 2), &ctx).await?;
+            assert_eq!(get_multixact_offset(&tline, 11, Lsn(0x70), &ctx).await?, 1);
+            assert_eq!(get_multixact_offset(&tline, 12, Lsn(0x70), &ctx).await?, 3);
+        }
+
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn test_multixact_next_offset() -> Result<()> {
+        check_multixact_next_offset("test_multixact_next_offset", PgMajorVersion::PG17).await
+    }
+
+    #[tokio::test]
+    async fn test_multixact_next_offset_pg16() -> Result<()> {
+        check_multixact_next_offset("test_multixact_next_offset_pg16", PgMajorVersion::PG16).await
     }
 
     #[tokio::test]
