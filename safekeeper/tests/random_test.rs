@@ -52,3 +52,30 @@ fn test_one_schedule() -> anyhow::Result<()> {
 
     Ok(())
 }
+
+// OwlyGlow: seeds on which the walproposer kept a stale donor across vote counts and
+// copied its term history from a freed (null) vote response after the donor disconnected
+// (SIGSEGV). Reported by Zabaca/peat (commit a8dec9b71) on a walproposer built for PG18.
+#[test]
+fn test_walproposer_stale_donor_seeds() -> anyhow::Result<()> {
+    let clock = init_logger();
+    let mut config = TestConfig::new(Some(clock));
+
+    for seed in [
+        15880567831019881275u64,
+        10548340039751855366,
+        1226836378184829059,
+        631509603564745574,
+    ] {
+        config.network = generate_network_opts(seed);
+        warn!("Running test with seed {}", seed);
+        let test = config.start(seed);
+
+        let schedule = generate_schedule(seed);
+        test.run_schedule(&schedule).unwrap();
+        validate_events(test.world.take_events());
+        test.world.deallocate();
+    }
+
+    Ok(())
+}
