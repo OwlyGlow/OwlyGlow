@@ -26,8 +26,10 @@ defaults:
     shell: bash -euxo pipefail {0}
 
 permissions:
+  packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
   id-token: write # aws-actions/configure-aws-credentials
   statuses: write # require for posting a status update
+  actions: read # OwlyGlow: download artifacts (actions/download)
 
 env:
   DEFAULT_PG_VERSION: 17
@@ -36,19 +38,26 @@ env:
 
 jobs:
   check-permissions:
-    if: ${{ !contains(github.event.pull_request.labels.*.name, 'run-no-ci') }}
+    # OwlyGlow: explicit, the repository's default GITHUB_TOKEN is read-only
+    permissions:
+      contents: read
+    if: ${{ (vars.NEON_INFRA == 'true') && (!contains(github.event.pull_request.labels.*.name, 'run-no-ci')) }}  # OwlyGlow: needs Neon infrastructure (cloud)
     uses: ./.github/workflows/check-permissions.yml
     with:
       github-event-name: ${{ github.event_name }}
 
   build-build-tools-image:
+    # OwlyGlow: explicit, the repository's default GITHUB_TOKEN is read-only
     permissions:
+      contents: read
       packages: write
+    if: ${{ vars.NEON_INFRA == 'true' }}  # OwlyGlow: needs Neon infrastructure (cloud)
     needs: [ check-permissions ]
     uses: ./.github/workflows/build-build-tools-image.yml
     secrets: inherit
 
   generate-ch-tmppw:
+    if: ${{ vars.NEON_INFRA == 'true' }}  # OwlyGlow: needs Neon infrastructure (cloud)
     runs-on: ubuntu-22.04
     outputs:
       tmp_val: ${{ steps.pwgen.outputs.tmp_val }}
@@ -61,6 +70,7 @@ jobs:
           echo tmp_val="${p//\//}" >> "${GITHUB_OUTPUT}"
 
   test-logical-replication:
+    if: ${{ vars.NEON_INFRA == 'true' }}  # OwlyGlow: needs Neon infrastructure (cloud)
     needs: [ build-build-tools-image, generate-ch-tmppw ]
     runs-on: ubuntu-22.04
 
@@ -162,7 +172,7 @@ jobs:
           REGRESS_TEST_RESULT_CONNSTR_NEW: ${{ secrets.REGRESS_TEST_RESULT_CONNSTR_NEW }}
 
       - name: Post to a Slack channel
-        if: github.event.schedule && failure()
+        if: ${{ (github.event.schedule && failure()) && (vars.NEON_INFRA == 'true') }}
         uses: slackapi/slack-github-action@fcfb566f8b0aab22203f066d80ca1d7e4b5d05b3 # v1.27.1
         with:
           channel-id: "C06KHQVQ7U3" # on-call-qa-staging-stream
@@ -172,6 +182,7 @@ jobs:
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
 
   test-postgres-client-libs:
+    if: ${{ vars.NEON_INFRA == 'true' }}  # OwlyGlow: needs Neon infrastructure (cloud)
     needs: [ build-build-tools-image ]
     runs-on: ubuntu-22.04
 
@@ -235,7 +246,7 @@ jobs:
         REGRESS_TEST_RESULT_CONNSTR_NEW: ${{ secrets.REGRESS_TEST_RESULT_CONNSTR_NEW }}
 
     - name: Post to a Slack channel
-      if: github.event.schedule && failure()
+      if: ${{ (github.event.schedule && failure()) && (vars.NEON_INFRA == 'true') }}
       uses: slackapi/slack-github-action@fcfb566f8b0aab22203f066d80ca1d7e4b5d05b3 # v1.27.1
       with:
         channel-id: "C06KHQVQ7U3" # on-call-qa-staging-stream

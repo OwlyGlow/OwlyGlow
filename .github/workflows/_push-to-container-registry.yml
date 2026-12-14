@@ -62,8 +62,24 @@ jobs:
       - name: Print image-map
         run: echo '${{ inputs.image-map }}' | jq
 
+      # OwlyGlow: unless Neon's infrastructure is configured (vars.NEON_INFRA),
+      # only GHCR targets are kept; Docker Hub, ECR and ACR need Neon's accounts.
+      - name: Filter image-map
+        id: map
+        env:
+          IMAGE_MAP: ${{ inputs.image-map }}
+          NEON_INFRA: ${{ vars.NEON_INFRA }}
+        run: |
+          if [ "${NEON_INFRA}" = "true" ]; then
+            map="${IMAGE_MAP}"
+          else
+            map=$(echo "${IMAGE_MAP}" | jq -c 'map_values(map(select(startswith("ghcr.io/")))) | with_entries(select(.value | length > 0))')
+          fi
+          echo "${map}" | jq
+          echo "image-map=${map}" >> "${GITHUB_OUTPUT}"
+
       - name: Configure AWS credentials
-        if: contains(inputs.image-map, 'amazonaws.com/')
+        if: contains(steps.map.outputs.image-map, 'amazonaws.com/')
         uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502 # v4.0.2
         with:
           aws-region: "${{ inputs.aws-region }}"
@@ -71,13 +87,13 @@ jobs:
           role-duration-seconds: 3600
 
       - name: Login to ECR
-        if: contains(inputs.image-map, 'amazonaws.com/')
+        if: contains(steps.map.outputs.image-map, 'amazonaws.com/')
         uses: aws-actions/amazon-ecr-login@062b18b96a7aff071d4dc91bc00c4c1a7945b076 # v2.0.1
         with:
           registries: "${{ inputs.aws-account-id }}"
 
       - name: Configure Azure credentials
-        if: contains(inputs.image-map, 'azurecr.io/')
+        if: contains(steps.map.outputs.image-map, 'azurecr.io/')
         uses: azure/login@6c251865b4e6290e7b78be643ea2d005bc51f69a  # @v2.1.1
         with:
           client-id: ${{ inputs.azure-client-id }}
@@ -85,19 +101,20 @@ jobs:
           tenant-id: ${{ inputs.azure-tenant-id }}
 
       - name: Login to ACR
-        if: contains(inputs.image-map, 'azurecr.io/')
+        if: contains(steps.map.outputs.image-map, 'azurecr.io/')
         run: |
           az acr login --name=${{ inputs.acr-registry-name }}
 
       - name: Login to GHCR
-        if: contains(inputs.image-map, 'ghcr.io/')
+        if: contains(steps.map.outputs.image-map, 'ghcr.io/')
         uses: docker/login-action@74a5d142397b4f367a81961eba4e8cd7edddf772 # v3.4.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Log in to Docker Hub
+      - if: ${{ vars.NEON_INFRA == 'true' && contains(steps.map.outputs.image-map, 'docker.io/') }}
+        name: Log in to Docker Hub
         uses: docker/login-action@74a5d142397b4f367a81961eba4e8cd7edddf772 # v3.4.0
         with:
           username: ${{ secrets.NEON_DOCKERHUB_USERNAME }}
@@ -105,12 +122,13 @@ jobs:
 
       - name: Copy docker images to target registries
         id: push
+        if: steps.map.outputs.image-map != '{}'
         run: python3 .github/scripts/push_with_image_map.py
         env:
-          IMAGE_MAP: ${{ inputs.image-map }}
+          IMAGE_MAP: ${{ steps.map.outputs.image-map }}
 
       - name: Notify Slack if container image pushing fails
-        if: steps.push.outputs.push_failures || failure()
+        if: ${{ (steps.push.outputs.push_failures || failure()) && vars.NEON_INFRA == 'true' }}
         uses: slackapi/slack-github-action@485a9d42d3a73031f12ec201c457e2162c45d02d # v2.0.0
         with:
           method: chat.postMessage

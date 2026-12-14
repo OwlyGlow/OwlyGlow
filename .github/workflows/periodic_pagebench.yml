@@ -35,14 +35,17 @@ permissions:
 
 jobs:
   run_periodic_pagebench_test:
+    if: ${{ vars.NEON_INFRA == 'true' }}  # OwlyGlow: needs Neon infrastructure (bench)
     permissions:
+      packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
+      actions: read # OwlyGlow: download artifacts (actions/download)
       id-token: write # aws-actions/configure-aws-credentials
       statuses: write
       contents: write
       pull-requests: write
-    runs-on: [ self-hosted, unit-perf-aws-arm ]
+    runs-on: ubuntu-24.04-arm
     container:
-      image: ghcr.io/neondatabase/build-tools:pinned-bookworm
+      image: ghcr.io/owlyglow/build-tools:pinned-bookworm
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -82,7 +85,8 @@ jobs:
 
         echo "allure_results_dir=${RUNNER_TEMP}/neon/test_output/allure-results/results" >> "$GITHUB_OUTPUT"
 
-    - uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502 # v4.0.2
+    - if: ${{ vars.DEV_AWS_OIDC_ROLE_ARN != '' }}
+      uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502 # v4.0.2
       with:
         aws-region: eu-central-1
         role-to-assume: ${{ vars.DEV_AWS_OIDC_ROLE_ARN }}
@@ -253,7 +257,7 @@ jobs:
         time aws s3 cp --recursive . s3://${S3_BUCKET}/performance/pagebench/shared-snapshots-${SNAPSHOT_DATE}/
 
     - name: Post to a Slack channel
-      if: ${{ github.event.schedule && failure() }}
+      if: ${{ (github.event.schedule && failure()) && (vars.NEON_INFRA == 'true') }}
       uses: slackapi/slack-github-action@fcfb566f8b0aab22203f066d80ca1d7e4b5d05b3 # v1.27.1
       with:
         channel-id: "C06KHQVQ7U3" # on-call-qa-staging-stream

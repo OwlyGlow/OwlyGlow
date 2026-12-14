@@ -31,12 +31,14 @@ use utils::pid_file::{self, PidFileRead};
 
 // These constants control the loop used to poll for process start / stop.
 //
-// The loop waits for at most 10 seconds, polling every 100 ms.
+// The loop waits for at most 30 seconds, polling every 100 ms.
 // Once a second, it prints a dot ("."), to give the user an indication that
 // it's waiting. If the process hasn't started/stopped after 5 seconds,
 // it prints a notice that it's taking long, but keeps waiting.
 //
-const STOP_RETRY_TIMEOUT: Duration = Duration::from_secs(10);
+// OwlyGlow: 30s (was 10s): sharded pageservers need longer to shut down gracefully
+// on small GitHub-hosted runners.
+const STOP_RETRY_TIMEOUT: Duration = Duration::from_secs(30);
 const STOP_RETRIES: u128 = STOP_RETRY_TIMEOUT.as_millis() / RETRY_INTERVAL.as_millis();
 const RETRY_INTERVAL: Duration = Duration::from_millis(100);
 const DOT_EVERY_RETRIES: u128 = 10;

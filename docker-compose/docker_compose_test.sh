@@ -5,7 +5,7 @@
 # Repeats the process for all currenly supported Postgres versions.
 
 # Implicitly accepts `REPOSITORY` and `TAG` env vars that are passed into the compose file
-# Their defaults point at DockerHub `neondatabase/neon:latest` image.`,
+# Their defaults point at the `ghcr.io/owlyglow/neon:latest` image,
 # to verify custom image builds (e.g pre-published ones).
 #
 # A test script for postgres extensions
@@ -52,7 +52,7 @@ function cleanup() {
     docker compose down
 }
 
-for pg_version in ${TEST_VERSION_ONLY-14 15 16 17}; do
+for pg_version in ${TEST_VERSION_ONLY-17}; do  # OwlyGlow: only PG17 images are built
     pg_version=${pg_version/v/}
     echo "clean up containers if exist"
     cleanup

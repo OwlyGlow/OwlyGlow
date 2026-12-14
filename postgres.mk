@@ -15,6 +15,7 @@
 # Variables passed from the parent Makefile that control what gets
 # installed and where:
 # - POSTGRES_VERSIONS
+# - POSTGRES_HEADER_VERSIONS
 # - POSTGRES_INSTALL_DIR
 # - BUILD_DIR
 #
@@ -55,9 +56,11 @@ postgres-check-%: postgres-install-%
 # Same as the above main targets, but for all supported PostgreSQL versions
 # For example, 'make postgres-install' is equivalent to
 # 'make postgres-install-v14 postgres-install-v15 postgres-install-v16 postgres-install-v17'
-all_version_targets=postgres-install postgres-headers-install postgres-check
-.PHONY: $(all_version_targets)
+all_version_targets=postgres-install postgres-check
+.PHONY: $(all_version_targets) postgres-headers-install
 $(all_version_targets): postgres-%: $(foreach pg_version,$(POSTGRES_VERSIONS),postgres-%-$(pg_version))
+# Headers are installed for every version postgres_ffi needs, built or not
+postgres-headers-install: $(foreach pg_version,$(POSTGRES_HEADER_VERSIONS),postgres-headers-install-$(pg_version))
 
 .PHONY: postgres
 postgres: postgres-install
@@ -102,7 +105,7 @@ $(BUILD_DIR)/%/config.status:
 #
 # XXX: I'm not sure why the above rule doesn't work directly. But this accomplishses
 # the same thing
-$(foreach pg_version,$(POSTGRES_VERSIONS),postgres-configure-$(pg_version)): postgres-configure-%: FORCE $(BUILD_DIR)/%/config.status
+$(foreach pg_version,$(sort $(POSTGRES_VERSIONS) $(POSTGRES_HEADER_VERSIONS)),postgres-configure-$(pg_version)): postgres-configure-%: FORCE $(BUILD_DIR)/%/config.status
 
 # Compile and install PostgreSQL (and a few contrib modules used in tests)
 postgres-install-%: postgres-configure-% \

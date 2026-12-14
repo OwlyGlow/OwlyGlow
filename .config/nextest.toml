@@ -1,2 +1,11 @@
 [profile.default]
 slow-timeout = { period = "60s", terminate-after = 3 }
+
+# OwlyGlow: used in CI to get a JUnit report (target/nextest/ci/junit.xml),
+# from which failed tests are reported as GitHub annotations.
+[profile.ci]
+# report every failed test, not only the first one
+fail-fast = false
+[profile.ci.junit]
+path = "junit.xml"
+store-failure-output = true

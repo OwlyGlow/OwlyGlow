@@ -6,6 +6,10 @@ on:
 
 jobs:
   create-release-pr:
+    # OwlyGlow: explicit, the repository's default GITHUB_TOKEN is read-only
+    permissions:
+      contents: write
+    if: ${{ vars.NEON_INFRA == 'true' }}  # OwlyGlow: needs Neon infrastructure (release)
     uses: ./.github/workflows/release.yml
     with:
       component: compute

@@ -69,15 +69,33 @@ impl EnabledGCS {
     }
 }
 
-impl AsyncTestContext for EnabledGCS {
+/// OwlyGlow: like the real S3 tests, skip unless a test bucket is configured
+/// (the tests used to panic when GCS_TEST_BUCKET was not set).
+const GCS_TEST_BUCKET_ENV_VAR_NAME: &str = "GCS_TEST_BUCKET";
+
+enum MaybeEnabledGCS {
+    Enabled(EnabledGCS),
+    Disabled,
+}
+
+impl AsyncTestContext for MaybeEnabledGCS {
     async fn setup() -> Self {
-        Self::setup().await
+        if std::env::var(GCS_TEST_BUCKET_ENV_VAR_NAME).is_err() {
+            eprintln!(
+                "`{GCS_TEST_BUCKET_ENV_VAR_NAME}` env variable is not set, skipping the test"
+            );
+            return Self::Disabled;
+        }
+        Self::Enabled(EnabledGCS::setup().await)
     }
 }
 
-#[test_context(EnabledGCS)]
+#[test_context(MaybeEnabledGCS)]
 #[tokio::test]
-async fn gcs_get_object_bytes_range_header(ctx: &mut EnabledGCS) -> anyhow::Result<()> {
+async fn gcs_get_object_bytes_range_header(ctx: &mut MaybeEnabledGCS) -> anyhow::Result<()> {
+    let MaybeEnabledGCS::Enabled(ctx) = ctx else {
+        return Ok(());
+    };
     let cancel = CancellationToken::new();
     let path = RemotePath::new(Utf8Path::new(
         format!("{}/000000010000028000000086", ctx.base_prefix).as_str(),
@@ -97,9 +115,12 @@ async fn gcs_get_object_bytes_range_header(ctx: &mut EnabledGCS) -> anyhow::Resu
     assert_eq!(5, s.len());
     Ok(())
 }
-#[test_context(EnabledGCS)]
+#[test_context(MaybeEnabledGCS)]
 #[tokio::test]
-async fn gcs_test_suite(ctx: &mut EnabledGCS) -> anyhow::Result<()> {
+async fn gcs_test_suite(ctx: &mut MaybeEnabledGCS) -> anyhow::Result<()> {
+    let MaybeEnabledGCS::Enabled(ctx) = ctx else {
+        return Ok(());
+    };
     // ------------------------------------------------
     // --- `time_travel_recover`, showcasing `upload`, `delete_objects`, `copy`
     // ------------------------------------------------

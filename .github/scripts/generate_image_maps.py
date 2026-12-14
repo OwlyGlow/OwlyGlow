@@ -11,17 +11,14 @@ prod_acr = os.getenv("PROD_ACR")
 dev_aws = os.getenv("DEV_AWS")
 prod_aws = os.getenv("PROD_AWS")
 aws_region = os.getenv("AWS_REGION")
+# OwlyGlow: the GHCR namespace is the repository owner's (ghcr.io/neondatabase upstream)
+ghcr = f"ghcr.io/{os.getenv('GITHUB_REPOSITORY_OWNER', 'neondatabase').lower()}"
 
 components = {
     "neon": ["neon"],
+    # OwlyGlow: only PG17 compute images are built
     "compute": [
-        "compute-node-v14",
-        "compute-node-v15",
-        "compute-node-v16",
         "compute-node-v17",
-        "vm-compute-node-v14",
-        "vm-compute-node-v15",
-        "vm-compute-node-v16",
         "vm-compute-node-v17",
     ],
 }
@@ -29,7 +26,7 @@ components = {
 registries = {
     "dev": [
         "docker.io/neondatabase",
-        "ghcr.io/neondatabase",
+        ghcr,
         f"{dev_aws}.dkr.ecr.{aws_region}.amazonaws.com",
         f"{dev_acr}.azurecr.io/neondatabase",
     ],
@@ -55,10 +52,10 @@ target_stages = ["dev", "prod"] if branch in release_branches else ["dev"]
 for component_name, component_images in components.items():
     for stage in target_stages:
         outputs[f"{component_name}-{stage}"] = {
-            f"ghcr.io/neondatabase/{component_image}:{source_tag}": [
+            f"{ghcr}/{component_image}:{source_tag}": [
                 f"{registry}/{component_image}:{tag}"
                 for registry, tag in itertools.product(registries[stage], target_tags)
-                if not (registry == "ghcr.io/neondatabase" and tag == source_tag)
+                if not (registry == ghcr and tag == source_tag)
             ]
             for component_image in component_images
         }

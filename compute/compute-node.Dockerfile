@@ -169,6 +169,10 @@ RUN case $DEBIAN_VERSION in \
 #########################################################################################
 FROM build-deps AS pg-build
 ARG PG_VERSION
+# OwlyGlow: production images pass empty values to build Postgres (and the
+# extensions, which inherit its CFLAGS through PGXS) without debug info
+ARG PG_DEBUG_CFLAGS=-g3
+ARG PG_DEBUG_OPTS=--enable-debug
 COPY vendor/postgres-${PG_VERSION:?} postgres
 COPY compute/patches/postgres_fdw.patch .
 COPY compute/patches/pg_stat_statements_pg14-16.patch .
@@ -193,7 +197,7 @@ RUN cd postgres && \
     echo "No contrib patches for this PostgreSQL version" && exit 1;; \
     esac && \
     patch -p1 < /postgres_fdw.patch && \
-    export CONFIGURE_CMD="./configure CFLAGS='-O2 -g3 -fsigned-char' --enable-debug --with-openssl --with-uuid=ossp \
+    export CONFIGURE_CMD="./configure CFLAGS='-O2 ${PG_DEBUG_CFLAGS} -fsigned-char' ${PG_DEBUG_OPTS} --with-openssl --with-uuid=ossp \
     --with-icu --with-libxml --with-libxslt --with-lz4" && \
     if [ "${PG_VERSION:?}" != "v14" ]; then \
         # zstd is available only from PG15
@@ -257,6 +261,8 @@ RUN case "${DEBIAN_VERSION}" in \
 
 # Postgis 3.5.0 supports v17
 WORKDIR /ext-src
+# OwlyGlow: download.osgeo.org serves truncated files; postgis.net/stuff is the
+# official mirror of the same tarballs (checksums unchanged)
 RUN case "${PG_VERSION:?}" in \
     "v17") \
         export POSTGIS_VERSION=3.5.0 \
@@ -270,7 +276,7 @@ RUN case "${PG_VERSION:?}" in \
         echo "unexpected PostgreSQL version" && exit 1 \
     ;; \
     esac && \
-    wget https://download.osgeo.org/postgis/source/postgis-${POSTGIS_VERSION}.tar.gz -O postgis.tar.gz && \
+    wget https://postgis.net/stuff/postgis-${POSTGIS_VERSION}.tar.gz -O postgis.tar.gz && \
     echo "${POSTGIS_CHECKSUM} postgis.tar.gz" | sha256sum --check && \
     mkdir postgis-src && cd postgis-src && tar xzf ../postgis.tar.gz --strip-components=1 -C .
 
@@ -455,7 +461,8 @@ RUN mkdir -p /h3/usr/ && \
 # not version-specific
 # last release v4.1.3 - Jul 26, 2023
 WORKDIR /ext-src
-RUN wget https://github.com/zachasme/h3-pg/archive/refs/tags/v4.1.3.tar.gz -O h3-pg.tar.gz && \
+# h3-pg moved from zachasme/h3-pg to postgis/h3-pg (same archive, same checksum)
+RUN wget https://github.com/postgis/h3-pg/archive/refs/tags/v4.1.3.tar.gz -O h3-pg.tar.gz && \
     echo "5c17f09a820859ffe949f847bebf1be98511fb8f1bd86f94932512c00479e324 h3-pg.tar.gz" | sha256sum --check && \
     mkdir h3-pg-src && cd h3-pg-src && tar xzf ../h3-pg.tar.gz --strip-components=1 -C .
 
@@ -1729,6 +1736,8 @@ FROM extensions-${EXTENSIONS} AS neon-pg-ext-build
 FROM build-deps-with-cargo AS compute-tools
 ARG BUILD_TAG
 ENV BUILD_TAG=$BUILD_TAG
+# OwlyGlow: production images strip debug info from the binaries
+ARG STRIP_BINARIES=false
 
 USER nonroot
 # Copy entire project to get Cargo.* files with proper dependencies for the whole project
@@ -1741,7 +1750,8 @@ RUN --mount=type=cache,uid=1000,target=/home/nonroot/.cargo/registry \
     cp target/release-line-debug-size-lto/compute_ctl \
        target/release-line-debug-size-lto/fast_import \
        target/release-line-debug-size-lto/local_proxy \
-       target-bin
+       target-bin && \
+    if [ "${STRIP_BINARIES}" = "true" ]; then strip --strip-debug target-bin/*; fi
 
 #########################################################################################
 #
@@ -1824,6 +1834,14 @@ RUN rm -r /usr/local/pgsql/include
 # can now remove these files - they must be included in other binaries by now
 # if they were to be used by other libraries.
 RUN rm /usr/local/pgsql/lib/lib*.a
+
+# OwlyGlow: production images strip the remaining debug info (extensions built
+# with their own debug flags, e.g. Rust/pgrx ones). Non-ELF files are skipped.
+ARG STRIP_BINARIES=false
+RUN if [ "${STRIP_BINARIES}" = "true" ]; then \
+        find /usr/local/pgsql -type f \( -name '*.so' -o -name '*.so.*' -o -path '*/bin/*' \) -print0 \
+        | xargs -0 -r -n 50 sh -c 'strip --strip-debug "$@" 2>/dev/null || true' strip; \
+    fi
 
 #########################################################################################
 #

@@ -28,3 +28,4 @@
 !vendor/postgres-*/
 !workspace_hack/
 !build-tools/patches
+!build-tools/keys

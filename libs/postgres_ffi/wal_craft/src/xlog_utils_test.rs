@@ -36,6 +36,15 @@ fn test_end_of_wal<C: crate::Crafter>(test_name: &str) {
         pg_distrib_dir: top_path.join("pg_install"),
         datadir: top_path.join(format!("test_output/{test_name}-{PG_MAJORVERSION}")),
     };
+    // OwlyGlow: only PG17 is built by default (POSTGRES_VERSIONS); skip the
+    // versions whose binaries are not installed.
+    if !cfg.pg_bin_dir().unwrap().join("initdb").exists() {
+        eprintln!(
+            "skipping {test_name}: no Postgres {PG_MAJORVERSION} binaries in {}",
+            cfg.pg_bin_dir().unwrap().display()
+        );
+        return;
+    }
     if cfg.datadir.exists() {
         fs::remove_dir_all(&cfg.datadir).unwrap();
     }

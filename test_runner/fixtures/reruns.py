@@ -28,3 +28,22 @@ def pytest_collection_modifyitems(config: Config, items: list[pytest.Item]):
         if timeout_marker is not None:
             kwargs = cast("MutableMapping[str, Any]", timeout_marker.kwargs)
             kwargs["func_only"] = True
+
+
+def pytest_configure(config: Config):
+    # OwlyGlow: with `--dist=loadgroup`, a crashed xdist worker makes pytest-rerunfailures call
+    # `sched.mark_test_pending()`, which LoadScopeScheduling does not implement: the resulting
+    # NotImplementedError aborts the whole session. `LoadScopeScheduling.remove_node()` has
+    # already put the crashed work unit (crashed test included) back in the work queue, so
+    # there is nothing left to do: the test is re-run and rerunfailures counts the attempt.
+    if not config.getoption("--reruns", default=None):
+        return
+    try:
+        from xdist.scheduler.loadscope import LoadScopeScheduling  # type: ignore[import-untyped]
+    except ImportError:
+        return
+
+    def mark_test_pending(self: Any, item: str) -> None:
+        self.log("crashed test re-queued with its work unit:", item)
+
+    LoadScopeScheduling.mark_test_pending = mark_test_pending

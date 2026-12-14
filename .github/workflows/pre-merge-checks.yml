@@ -20,6 +20,7 @@ jobs:
   meta:
     runs-on: ubuntu-22.04
     permissions:
+      packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
       contents: read
     outputs:
       python-changed: ${{ steps.python-src.outputs.any_changed }}

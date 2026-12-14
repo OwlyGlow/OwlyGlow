@@ -1,0 +1,85 @@
+# OwlyGlow CI
+
+The workflows in this directory come from Neon. They were written for Neon's
+self-hosted runners, Neon's AWS/Azure accounts, Neon's container registries
+and Neon Cloud. OwlyGlow runs them on GitHub-hosted runners with only the
+built-in `GITHUB_TOKEN`.
+
+## What changed globally
+
+| Neon | OwlyGlow |
+|---|---|
+| Self-hosted runners (`small`, `large`, `large-metal`, `*-arm64`, `unit-perf-aws-arm`) | `ubuntu-24.04` / `ubuntu-24.04-arm` |
+| Artifacts in S3 (`neon-github-public-dev`) via `.github/actions/upload` / `download` | GitHub Actions artifacts (same actions, same interface, same `tar.zst` archives). `prefix: latest` = artifact of the latest successful `Build and Test` run on `main` |
+| Allure reports and history on S3 | `allure-results-*` artifacts, HTML report in the `allure-report` artifact (no cross-run history) |
+| Coverage reports on S3 | `coverage-report` artifact; differential coverage against the `coverage-lcov` artifact of the latest `main` build |
+| Cargo/Postgres caches on Hetzner S3 | `actions/cache` (10 GB per repository) |
+| Docker layer cache on `cache.neon.build` | GitHub Actions cache (`type=gha`) |
+| Images on `ghcr.io/neondatabase`, Docker Hub, ECR, ACR | `ghcr.io/owlyglow` only; other targets are dropped by `_push-to-container-registry.yml` |
+| `build-tools` image built by Neon | Built by `build-build-tools-image.yml` into `ghcr.io/owlyglow/build-tools` |
+| Real `subzero-core` crate (private Neon repo) | In-tree stub (`libs/proxy/subzero_core`) when `CI_ACCESS_TOKEN` is not set |
+| Previous releases (compatibility / extension upgrade tests) from this repo's releases | Same, falling back to upstream Neon's releases (images pulled from `ghcr.io/neondatabase`) until OwlyGlow has its own |
+
+Debian bullseye is EOL (no security updates since August 2026, and its
+security mirror no longer serves all the packages it lists), so all images,
+including compute images for PG14-16, are built on bookworm. Existing PG14-16
+databases created with bullseye-based computes need a `REINDEX` of indexes on
+collatable (text) columns, since glibc changes from 2.31 to 2.36.
+
+Only PostgreSQL 17 is built and tested (`POSTGRES_VERSIONS ?= v17` in the
+Makefile). The headers of v14-v16 are still installed because the
+`postgres_ffi` crate generates bindings for every version; pass e.g.
+`POSTGRES_VERSIONS="v17 v16"` to build an older version locally.
+
+Pushing a `ci/*` branch runs `Build and Test` like a pull request.
+
+`owlyglow-ci.yml` is a lightweight, self-contained pipeline (build + targeted
+integration tests) for branches without a PR.
+
+## Neon infrastructure switch
+
+Jobs that cannot work without Neon's infrastructure are skipped unless the
+repository variable `NEON_INFRA` is set to `true` (with the corresponding
+secrets). Steps that only report somewhere (Slack, results databases, AWS
+logins) are skipped when their variable/secret is not set.
+
+## Test workflows
+
+Runs on GitHub-hosted runners (adapted):
+
+- `build_and_test.yml`: codestyle (Python, Rust, jsonnet, YAML), cargo-deny,
+  submodule checks, unit tests and the full pytest regression suite on PG17
+  (debug/release, x64/arm64, with and without LFC), coverage, benchmarks (`test_runner/performance`,
+  on `main` or with the `run-benchmarks` label), Neon/compute images and the
+  docker-compose extension tests (`test-images`) incl. extension upgrade.
+- `build_and_test_fully.yml`, `build_and_test_with_sanitizers.yml`,
+  `build_and_run_selected_test.yml`, `neon_extra_builds.yml` (incl. macOS
+  build and cargo timings), `pre-merge-checks.yml`, `cargo-deny.yml`,
+  `actionlint.yml`, `force-test-extensions-upgrade.yml`.
+
+Expected differences: hosted runners are smaller than Neon's (fewer pytest
+workers, longer runs), and tests that use real S3/Azure remote storage run
+against the mocked storage only (unless `vars.DEV_AWS_OIDC_ROLE_ARN` and the
+Azure secrets are configured).
+
+Skipped without `NEON_INFRA` (need Neon Cloud or Neon's data):
+
+| Workflow | Why | What is lost |
+|---|---|---|
+| `cloud-regress.yml` | pg_regress against a Neon Cloud staging project | Regression tests on the real platform (pg_regress itself still runs locally in `build_and_test`) |
+| `cloud-extensions.yml` | Extension tests on Neon Cloud staging | Cloud-specific extension checks (extensions are still tested in `test-images`) |
+| `random-ops-test.yml` | Random operations through Neon's control-plane API | Control-plane fuzzing |
+| `pg-clients.yml` | Client libraries and logical replication (ClickHouse, Debezium) against Neon Cloud staging | Could be ported to a local `neon_local` environment (not done yet) |
+| `trigger-e2e-tests.yml` | Triggers e2e tests in Neon's private `cloud` repository | Platform e2e tests |
+| `benchmarking.yml`, `benchbase_tpcc.yml`, `ingest_benchmark.yml`, `large_oltp_*.yml`, `periodic_pagebench.yml` | Benchmarks on Neon Cloud, RDS/Aurora, Neon's EC2 instances and S3 snapshots, results in Neon's perf database | Performance tracking against cloud targets (local `test_runner/performance` still runs in `build_and_test`) |
+
+Known runtime limitation: the `pgrag` extension embeds a URL of Neon's
+internal Kubernetes S3 gateway to download its ONNX models at runtime; those
+downloads do not work outside Neon.
+
+Release management and repository automation (`release*.yml`,
+`release-notify.yml`, `fast-forward.yml`, `approved-for-ci-run.yml`,
+`label-for-external-users.yml`, `report-workflow-stats-batch.yml`) and the
+deployment/publishing jobs of `build_and_test.yml` (Docker Hub/ECR/ACR pushes,
+`deploy`, custom extensions build, compatibility data promotion) are Neon
+operations and are also skipped without `NEON_INFRA`.

@@ -26,8 +26,8 @@ env:
 
 jobs:
   tag:
-    runs-on: [ self-hosted, small ]
-    container: ${{ vars.NEON_DEV_AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_ECR_REGION }}.amazonaws.com/base:pinned
+    runs-on: ubuntu-24.04
+    # OwlyGlow: no container needed (was Neon's private ECR base image), git is on the runner
     outputs:
       build-tag: ${{steps.build-tag.outputs.tag}}
 
@@ -63,10 +63,21 @@ jobs:
         id: build-tag
 
   build-build-tools-image:
+    # OwlyGlow: explicit, the repository's default GITHUB_TOKEN is read-only
+    permissions:
+      contents: read
+      packages: write
     uses: ./.github/workflows/build-build-tools-image.yml
     secrets: inherit
 
   build-and-test-locally:
+    # OwlyGlow: explicit, the repository's default GITHUB_TOKEN is read-only
+    permissions:
+      packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
+      actions: read # OwlyGlow: download artifacts (actions/download)
+      contents: read
+      id-token: write
+      statuses: write
     needs: [ tag, build-build-tools-image ]
     strategy:
       fail-fast: false
@@ -80,14 +91,8 @@ jobs:
       build-tag: ${{ needs.tag.outputs.build-tag }}
       build-type: ${{ matrix.build-type }}
       rerun-failed: false
-      test-cfg: '[{"pg_version":"v14", "lfc_state": "with-lfc"},
-                  {"pg_version":"v15", "lfc_state": "with-lfc"},
-                  {"pg_version":"v16", "lfc_state": "with-lfc"},
-                  {"pg_version":"v17", "lfc_state": "with-lfc"},
-                  {"pg_version":"v14", "lfc_state": "without-lfc"},
-                  {"pg_version":"v15", "lfc_state": "without-lfc"},
-                  {"pg_version":"v16", "lfc_state": "without-lfc"},
-                  {"pg_version":"v17", "lfc_state": "withouts-lfc"}]'
+      test-cfg: '[{"pg_version":"v17", "lfc_state": "with-lfc"},
+                  {"pg_version":"v17", "lfc_state": "without-lfc"}]'
     secrets: inherit
 
 
@@ -95,6 +100,8 @@ jobs:
     needs: [ build-and-test-locally, build-build-tools-image ]
     if: ${{ !cancelled() }}
     permissions:
+      packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
+      actions: read # OwlyGlow: download artifacts (actions/download)
       id-token: write # aws-actions/configure-aws-credentials
       statuses: write
       contents: write
@@ -102,7 +109,7 @@ jobs:
     outputs:
       report-url: ${{ steps.create-allure-report.outputs.report-url }}
 
-    runs-on: [ self-hosted, small ]
+    runs-on: ubuntu-24.04
     container:
       image: ${{ needs.build-build-tools-image.outputs.image }}-bookworm
       credentials:

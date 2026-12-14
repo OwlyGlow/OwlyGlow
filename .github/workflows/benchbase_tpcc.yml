@@ -25,6 +25,7 @@ permissions:
 
 jobs:
   benchbase-tpcc:
+    if: ${{ vars.NEON_INFRA == 'true' }}  # OwlyGlow: needs Neon infrastructure (bench)
     strategy:
       fail-fast: false # allow other variants to continue even if one fails
       matrix:
@@ -43,6 +44,7 @@ jobs:
             max_cu: 16
       max-parallel: 1 # we want to run each workload size sequentially to avoid noisy neighbors
     permissions:
+      actions: read # OwlyGlow: download artifacts (actions/download)
       contents: write
       statuses: write
       id-token: write # aws-actions/configure-aws-credentials
@@ -62,7 +64,8 @@ jobs:
 
     - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
-    - name: Configure AWS credentials # necessary to download artefacts
+    - if: ${{ vars.DEV_AWS_OIDC_ROLE_ARN != '' }}
+      name: Configure AWS credentials # necessary to download artefacts
       uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502 # v4.0.2
       with:
         aws-region: eu-central-1
@@ -351,7 +354,8 @@ jobs:
       id: set-date
       run: echo "date=$(date +%Y-%m-%d)" >> $GITHUB_OUTPUT
 
-    - name: Configure AWS credentials # necessary to upload results
+    - if: ${{ vars.DEV_AWS_OIDC_ROLE_ARN != '' }}
+      name: Configure AWS credentials # necessary to upload results
       uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502 # v4.0.2
       with:
         aws-region: us-east-2

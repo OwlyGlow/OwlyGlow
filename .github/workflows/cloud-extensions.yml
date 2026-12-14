@@ -20,12 +20,14 @@ defaults:
     shell: bash -euxo pipefail {0}
 
 permissions:
+  packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
   id-token: write # aws-actions/configure-aws-credentials
   statuses: write
   contents: write
 
 jobs:
   regress:
+    if: ${{ vars.NEON_INFRA == 'true' }}  # OwlyGlow: needs Neon infrastructure (cloud)
     env:
       POSTGRES_DISTRIB_DIR: /tmp/neon/pg_install
       TEST_OUTPUT: /tmp/test_output
@@ -38,7 +40,7 @@ jobs:
     runs-on: us-east-2
     container:
       # We use the neon-test-extensions image here as it contains the source code for the extensions.
-      image: ghcr.io/neondatabase/neon-test-extensions-v${{ matrix.pg-version }}:latest
+      image: ghcr.io/owlyglow/neon-test-extensions-v${{ matrix.pg-version }}:latest
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -87,7 +89,7 @@ jobs:
           api_key: ${{ secrets.NEON_STAGING_API_KEY }}
 
       - name: Post to a Slack channel
-        if: ${{ github.event.schedule && failure() }}
+        if: ${{ (github.event.schedule && failure()) && (vars.NEON_INFRA == 'true') }}
         uses: slackapi/slack-github-action@fcfb566f8b0aab22203f066d80ca1d7e4b5d05b3 # v1.27.1
         with:
           channel-id: ${{ vars.SLACK_ON_CALL_QA_STAGING_STREAM }}

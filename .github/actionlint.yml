@@ -10,6 +10,8 @@ self-hosted-runner:
     - unit-perf-aws-arm
     - us-east-2
 config-variables:
+  # OwlyGlow: set to "true" to enable jobs that need Neon's infrastructure
+  - NEON_INFRA
   - AWS_ECR_REGION
   - AZURE_DEV_CLIENT_ID
   - AZURE_DEV_REGISTRY_NAME

@@ -20,12 +20,15 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
+  packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
   id-token: write # aws-actions/configure-aws-credentials
   statuses: write
   contents: write
+  actions: read # OwlyGlow: download artifacts (actions/download)
 
 jobs:
   regress:
+    if: ${{ vars.NEON_INFRA == 'true' }}  # OwlyGlow: needs Neon infrastructure (cloud)
     env:
       POSTGRES_DISTRIB_DIR: /tmp/neon/pg_install
       TEST_OUTPUT: /tmp/test_output
@@ -37,7 +40,7 @@ jobs:
 
     runs-on: us-east-2
     container:
-      image: ghcr.io/neondatabase/build-tools:pinned-bookworm
+      image: ghcr.io/owlyglow/build-tools:pinned-bookworm
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -125,7 +128,7 @@ jobs:
           aws-oidc-role-arn: ${{ vars.DEV_AWS_OIDC_ROLE_ARN }}
 
       - name: Post to a Slack channel
-        if: ${{ github.event.schedule && failure() }}
+        if: ${{ (github.event.schedule && failure()) && (vars.NEON_INFRA == 'true') }}
         uses: slackapi/slack-github-action@fcfb566f8b0aab22203f066d80ca1d7e4b5d05b3 # v1.27.1
         with:
           channel-id: ${{ vars.SLACK_ON_CALL_QA_STAGING_STREAM }}

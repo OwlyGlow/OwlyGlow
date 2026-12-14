@@ -1,0 +1,286 @@
+name: Release images
+
+# OwlyGlow: optimized production images, built on version tags (vX.Y.Z) or on demand.
+#
+#   ghcr.io/owlyglow/neon:<version>             storage binaries + Postgres for WAL redo
+#   ghcr.io/owlyglow/compute-node-v17:<version>  compute (Postgres 17 + extensions)
+#   ... and :latest for final (non pre-release) versions built from a tag.
+#
+# Compared to the CI images (build_and_test.yml): Rust binaries use the
+# `production` cargo profile (thin LTO, 1 codegen unit) and are stripped, with
+# their debug symbols attached to the GitHub release; Postgres and the
+# extensions are built without debug info.
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to publish, e.g. 0.1.0 or 0.1.0-rc.1 (images only, no GitHub release)'
+        required: true
+        type: string
+
+defaults:
+  run:
+    shell: bash -euo pipefail {0}
+
+concurrency:
+  group: release-images-${{ github.ref_name }}-${{ inputs.version }}
+  cancel-in-progress: false
+
+# No permission for GITHUB_TOKEN by default; each job requests what it needs.
+permissions: {}
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      latest: ${{ steps.version.outputs.latest }}
+    steps:
+      - id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "${EVENT_NAME}" = "push" ]; then
+            raw="${REF_NAME}"
+          else
+            raw="${INPUT_VERSION}"
+          fi
+          version="${raw#v}"
+          if ! [[ "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::invalid version '${raw}' (expected X.Y.Z or X.Y.Z-suffix)"
+            exit 1
+          fi
+          # :latest only for final versions released from a tag
+          latest=false
+          if [ "${EVENT_NAME}" = "push" ] && [[ "${version}" != *-* ]]; then
+            latest=true
+          fi
+          echo "version=${version}" | tee -a "${GITHUB_OUTPUT}"
+          echo "latest=${latest}" | tee -a "${GITHUB_OUTPUT}"
+
+  build-build-tools-image:
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/build-build-tools-image.yml
+    with:
+      debians: '["bookworm"]'
+    secrets: inherit
+
+  neon-image-arch:
+    needs: [ version, build-build-tools-image ]
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [ x64, arm64 ]
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 300
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/owlyglow/neon:${{ needs.version.outputs.version }}-bookworm-${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          submodules: true
+
+      - uses: docker/setup-buildx-action@b5ca514318bd6ebac0fb2aedd5d36ec1b5c232a2 # v3.10.0
+        with:
+          cache-binary: false
+
+      - uses: docker/login-action@74a5d142397b4f367a81961eba4e8cd7edddf772 # v3.4.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push neon image
+        uses: docker/build-push-action@471d1dc4e07e5cdedd4c2171150001c434f0b7a4 # v6.15.0
+        with:
+          context: .
+          file: Dockerfile
+          # ARM flags recommended for Graviton >= 2, also supported by Ampere Altra
+          build-args: |
+            ADDITIONAL_RUSTFLAGS=${{ matrix.arch == 'arm64' && '-Ctarget-feature=+lse -Ctarget-cpu=neoverse-n1' || '' }}
+            GIT_VERSION=${{ github.sha }}
+            BUILD_TAG=${{ needs.version.outputs.version }}
+            TAG=${{ needs.build-build-tools-image.outputs.image-tag }}-bookworm
+            DEBIAN_VERSION=bookworm
+            NEON_RUST_PROFILE=production
+            PG_RELEASE_DEBUG_CFLAGS=
+            PG_RELEASE_DEBUG_OPTS=
+          attests: |
+            type=provenance,mode=max
+            type=sbom,generator=docker.io/docker/buildkit-syft-scanner:1
+          push: true
+          pull: true
+          cache-from: type=gha,scope=neon-production-${{ matrix.arch }}
+          cache-to: type=gha,scope=neon-production-${{ matrix.arch }},mode=max
+          tags: ${{ env.IMAGE }}
+
+      # Same build, cached by the previous step: export the split debug symbols
+      - name: Export debug symbols
+        uses: docker/build-push-action@471d1dc4e07e5cdedd4c2171150001c434f0b7a4 # v6.15.0
+        with:
+          context: .
+          file: Dockerfile
+          target: debug-symbols
+          build-args: |
+            ADDITIONAL_RUSTFLAGS=${{ matrix.arch == 'arm64' && '-Ctarget-feature=+lse -Ctarget-cpu=neoverse-n1' || '' }}
+            GIT_VERSION=${{ github.sha }}
+            BUILD_TAG=${{ needs.version.outputs.version }}
+            TAG=${{ needs.build-build-tools-image.outputs.image-tag }}-bookworm
+            DEBIAN_VERSION=bookworm
+            NEON_RUST_PROFILE=production
+            PG_RELEASE_DEBUG_CFLAGS=
+            PG_RELEASE_DEBUG_OPTS=
+          cache-from: type=gha,scope=neon-production-${{ matrix.arch }}
+          outputs: type=local,dest=/tmp/debug-symbols
+
+      - name: Smoke test the image
+        run: |
+          docker run --rm "${IMAGE}" pageserver --version | tee /tmp/version.txt
+          grep -q "${GITHUB_SHA}" /tmp/version.txt
+          docker run --rm "${IMAGE}" safekeeper --version
+          docker run --rm "${IMAGE}" /usr/local/v17/bin/postgres --version
+          docker run --rm --entrypoint sh "${IMAGE}" -c 'ls -lh /usr/local/bin'
+          ls -lh /tmp/debug-symbols
+          test -s /tmp/debug-symbols/pageserver.debug
+
+      - name: Archive debug symbols
+        run: |
+          tar -C /tmp/debug-symbols -czf "/tmp/neon-${{ needs.version.outputs.version }}-debug-symbols-linux-${{ matrix.arch }}.tar.gz" .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neon-debug-symbols-${{ matrix.arch }}
+          path: /tmp/neon-${{ needs.version.outputs.version }}-debug-symbols-linux-${{ matrix.arch }}.tar.gz
+          retention-days: 90
+
+  compute-node-image-arch:
+    needs: [ version ]
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [ x64, arm64 ]
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    # GitHub-hosted runners take ~2.5 hours to build all the extensions
+    timeout-minutes: 360
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/owlyglow/compute-node-v17:${{ needs.version.outputs.version }}-bookworm-${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          submodules: true
+
+      - uses: docker/setup-buildx-action@b5ca514318bd6ebac0fb2aedd5d36ec1b5c232a2 # v3.10.0
+        with:
+          cache-binary: false
+
+      - uses: docker/login-action@74a5d142397b4f367a81961eba4e8cd7edddf772 # v3.4.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push compute-node image
+        uses: docker/build-push-action@471d1dc4e07e5cdedd4c2171150001c434f0b7a4 # v6.15.0
+        with:
+          context: .
+          file: compute/compute-node.Dockerfile
+          build-args: |
+            GIT_VERSION=${{ github.sha }}
+            PG_VERSION=v17
+            BUILD_TAG=${{ needs.version.outputs.version }}
+            DEBIAN_VERSION=bookworm
+            PG_DEBUG_CFLAGS=
+            PG_DEBUG_OPTS=
+            STRIP_BINARIES=true
+          attests: |
+            type=provenance,mode=max
+            type=sbom,generator=docker.io/docker/buildkit-syft-scanner:1
+          push: true
+          pull: true
+          # No cache: a compute cache would not fit next to the CI caches
+          # (10 GB per repository), and releases are rare.
+          tags: ${{ env.IMAGE }}
+
+      - name: Smoke test the image
+        run: |
+          docker run --rm --entrypoint /usr/local/bin/postgres "${IMAGE}" --version
+          docker run --rm --entrypoint /usr/local/bin/compute_ctl "${IMAGE}" --version
+          docker run --rm --entrypoint /usr/local/bin/pg_config "${IMAGE}" --cflags | tee /tmp/cflags.txt
+          if grep -q -- '-g3' /tmp/cflags.txt; then
+            echo "::error::Postgres was built with debug info"
+            exit 1
+          fi
+
+  publish:
+    needs: [ version, neon-image-arch, compute-node-image-arch ]
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      LATEST: ${{ needs.version.outputs.latest }}
+    steps:
+      - uses: docker/login-action@74a5d142397b4f367a81961eba4e8cd7edddf772 # v3.4.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create multi-arch images
+        run: |
+          for image in neon compute-node-v17; do
+            repo="ghcr.io/owlyglow/${image}"
+            tags=(-t "${repo}:${VERSION}" -t "${repo}:${VERSION}-bookworm")
+            if [ "${LATEST}" = "true" ]; then
+              tags+=(-t "${repo}:latest")
+            fi
+            docker buildx imagetools create "${tags[@]}" \
+              "${repo}:${VERSION}-bookworm-x64" \
+              "${repo}:${VERSION}-bookworm-arm64"
+            docker buildx imagetools inspect "${repo}:${VERSION}"
+          done
+
+  github-release:
+    # Only for tags: attach the debug symbols to the GitHub release
+    if: github.event_name == 'push'
+    needs: [ version, publish ]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: neon-debug-symbols-*
+          path: /tmp/release
+          merge-multiple: true
+
+      - name: Create or update the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          prerelease=()
+          if [[ "${VERSION}" == *-* ]]; then
+            prerelease=(--prerelease)
+          fi
+          if ! gh release view "${TAG}" > /dev/null 2>&1; then
+            gh release create "${TAG}" --verify-tag --generate-notes "${prerelease[@]}" \
+              --title "OwlyGlow ${VERSION}"
+          fi
+          gh release upload "${TAG}" /tmp/release/*.tar.gz --clobber

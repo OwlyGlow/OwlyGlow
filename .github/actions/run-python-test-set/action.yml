@@ -49,6 +49,24 @@ inputs:
     required: false
     default: 'disabled'
     type: string
+  test_split:
+    description: 'OwlyGlow: run one part of the test selection, as "<group>of<splits>" (pytest-split), e.g. "2of3"'
+    required: false
+    default: ''
+  max_workers:
+    description: 'OwlyGlow: cap the number of pytest-xdist workers (default: one per CPU)'
+    required: false
+    default: ''
+  hard_timeout_minutes:
+    description: >
+      OwlyGlow: interrupt pytest after this many minutes, before the job timeout,
+      so that the report and diagnostic steps still run
+    required: false
+    default: ''
+  report_key_suffix:
+    description: 'OwlyGlow: distinguishes the uploaded test results of jobs sharing build type, PG version and arch'
+    required: false
+    default: ''
   benchmark_durations:
     description: 'benchmark durations JSON'
     required: false
@@ -75,6 +93,9 @@ runs:
         name: neon-${{ runner.os }}-${{ runner.arch }}-${{ inputs.build_type }}-artifact
         path: /tmp/neon-previous
         prefix: latest
+        # OwlyGlow: there may be no successful main build yet; only the
+        # compatibility tests need these binaries.
+        skip-if-does-not-exist: true
         aws-oidc-role-arn: ${{ inputs.aws-oidc-role-arn }}
 
     - name: Download compatibility snapshot
@@ -132,6 +153,20 @@ runs:
           export REMOTE_ENV=1
         fi
 
+        # OwlyGlow: without binaries of a previous release (no successful main
+        # build yet), leave the compatibility variables unset: the fixtures then
+        # skip the mixed-version tests instead of erroring out on every test.
+        if [ ! -d "${COMPATIBILITY_POSTGRES_DISTRIB_DIR}" ] || [ ! -d "${COMPATIBILITY_NEON_BIN}" ]; then
+          echo "::notice::no previous release binaries, mixed-version compatibility tests are skipped"
+          unset COMPATIBILITY_POSTGRES_DISTRIB_DIR COMPATIBILITY_NEON_BIN
+        fi
+        # OwlyGlow: same for the on-disk compatibility tests, which need a snapshot
+        # produced by test_create_snapshot on a previous successful main build.
+        if [ ! -d "${COMPATIBILITY_SNAPSHOT_DIR}/repo" ]; then
+          echo "::notice::no compatibility snapshot, on-disk compatibility tests are skipped"
+          unset CHECK_ONDISK_DATA_COMPATIBILITY
+        fi
+
         PERF_REPORT_DIR="$(realpath test_runner/perf-report-local)"
         echo "PERF_REPORT_DIR=${PERF_REPORT_DIR}" >> ${GITHUB_ENV}
         rm -rf $PERF_REPORT_DIR
@@ -143,8 +178,16 @@ runs:
           exit 1
         fi
         if [[ "${{ inputs.run_in_parallel }}" == "true" ]]; then
-          # -n sets the number of parallel processes that pytest-xdist will run
-          EXTRA_PARAMS="-n12 $EXTRA_PARAMS"
+          # -n sets the number of parallel processes that pytest-xdist will run.
+          # OwlyGlow: GitHub-hosted runners are much smaller than Neon's
+          # self-hosted ones, so scale with the CPU count (max 12).
+          # 1 worker per CPU: 2 and 1.5 per CPU ran hosted runners (4 CPUs, 16 GB)
+          # out of memory, crashing an xdist worker and the whole session.
+          N_WORKERS=$(nproc)
+          [ "$N_WORKERS" -gt 12 ] && N_WORKERS=12
+          MAX_WORKERS="${{ inputs.max_workers }}"
+          if [ -n "${MAX_WORKERS}" ] && [ "$N_WORKERS" -gt "${MAX_WORKERS}" ]; then N_WORKERS=${MAX_WORKERS}; fi
+          EXTRA_PARAMS="-n${N_WORKERS} $EXTRA_PARAMS"
 
           # --dist=loadgroup points tests marked with @pytest.mark.xdist_group
           # to the same worker to make @pytest.mark.order work with xdist
@@ -165,6 +208,43 @@ runs:
 
         if [ "${RERUN_FAILED}" == "true" ]; then
           EXTRA_PARAMS="--reruns 2 $EXTRA_PARAMS"
+        fi
+
+        # OwlyGlow: split long suites (debug builds) across several hosted runners.
+        # Without recorded durations, pytest-split would split by test count and put all the
+        # PostgreSQL regression suites (test_pg_regress.py, each 15-50 minutes in debug) in the
+        # same group. Weight the collected tests so that least_duration spreads them evenly
+        # (it keeps the original order of the tests inside each group).
+        TEST_SPLIT="${{ inputs.test_split }}"
+        if [ -n "${TEST_SPLIT}" ]; then
+          mkdir -p $TEST_OUTPUT
+          ./scripts/pytest --collect-only -q $TEST_SELECTION > $TEST_OUTPUT/collected.txt 2>&1 || true
+          python3 - $TEST_OUTPUT/collected.txt $TEST_OUTPUT/test_durations.json <<'PY'
+        import json, re, sys
+        weights = [
+            (r"test_pg_regress\.py::test_pg_regress\[", 2400),
+            (r"test_pg_regress\.py::test_isolation\[", 1200),
+            (r"test_pg_regress\.py::test_sql_regress\[", 900),
+        ]
+        durations = {}
+        for line in open(sys.argv[1], errors="replace"):
+            nodeid = line.strip()
+            if "::" not in nodeid or " " in nodeid:
+                continue
+            durations[nodeid] = next((w for p, w in weights if re.search(p, nodeid)), 60)
+        json.dump(durations, open(sys.argv[2], "w"))
+        print(f"test durations: {len(durations)} tests, {sum(v > 60 for v in durations.values())} weighted")
+        PY
+          EXTRA_PARAMS="--splits ${TEST_SPLIT#*of} --group ${TEST_SPLIT%of*} --splitting-algorithm least_duration --durations-path $TEST_OUTPUT/test_durations.json $EXTRA_PARAMS"
+        fi
+
+        # OwlyGlow: dump the stacks of a test stuck for 15 minutes. The pytest timeout only
+        # covers the test function when reruns are enabled, not hanging fixtures.
+        EXTRA_PARAMS="-o faulthandler_timeout=900 $EXTRA_PARAMS"
+        timeout_prefix=()
+        HARD_TIMEOUT_MINUTES="${{ inputs.hard_timeout_minutes }}"
+        if [ -n "${HARD_TIMEOUT_MINUTES}" ]; then
+          timeout_prefix=(timeout --signal=INT --kill-after=300 "$(( HARD_TIMEOUT_MINUTES * 60 ))")
         fi
 
         # We use pytest-split plugin to run benchmarks in parallel on different CI runners
@@ -210,14 +290,104 @@ runs:
         # in parallel and logs are mixed between different tests
         #
         mkdir -p $TEST_OUTPUT/allure/results
-        "${cov_prefix[@]}" ./scripts/pytest \
+        "${timeout_prefix[@]}" "${cov_prefix[@]}" ./scripts/pytest \
           --alluredir=$TEST_OUTPUT/allure/results \
+          --junitxml=$TEST_OUTPUT/pytest-junit.xml \
           --tb=short \
           --verbose \
-          -rA $TEST_SELECTION $EXTRA_PARAMS
+          -rA $TEST_SELECTION $EXTRA_PARAMS 2>&1 | tee $TEST_OUTPUT/pytest-output.log
+
+    # OwlyGlow: job logs are not readable without authentication, so report
+    # the failed tests as annotations (from pytest's JUnit report).
+    - name: Annotate failed python tests
+      if: ${{ failure() }}
+      shell: bash -euo pipefail {0}
+      run: |
+        python3 - <<'PY'
+        import os, xml.etree.ElementTree as ET
+        path = "/tmp/test_output/pytest-junit.xml"
+        def esc(s):
+            return s.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+        def esc_prop(s):
+            return esc(s).replace(":", "%3A").replace(",", "%2C")
+        if not os.path.exists(path):
+            print("::warning::no pytest JUnit report found")
+            if os.path.exists("/tmp/test_output/pytest-output.log"):
+                tail = open("/tmp/test_output/pytest-output.log", errors="replace").read()[-4000:]
+                print("::error title=pytest output (tail)::" + esc(tail))
+            raise SystemExit(0)
+        failed = []
+        for tc in ET.parse(path).getroot().iter("testcase"):
+            for tag in ("failure", "error"):
+                el = tc.find(tag)
+                if el is not None:
+                    name = f"{tc.get('classname')}::{tc.get('name')}"
+                    body = (el.text or el.get("message") or "").strip()
+                    failed.append((name, tag, body))
+        if not failed:
+            print("::warning::no failed test found in the pytest JUnit report")
+            raise SystemExit(0)
+        # Annotations are limited (10 errors per step, ~4 KB each): pack one
+        # line per failed test (test name + last error line) into chunks.
+        lines = []
+        for name, tag, body in failed:
+            errs = [l.strip() for l in body.splitlines() if l.lstrip().startswith("E ")]
+            last = (errs[-1] if errs else (body.strip().splitlines() or [""])[-1])[:300]
+            lines.append(f"[{tag}] {name.replace('test_runner.regress.', '')} :: {last}")
+        chunks, cur = [], ""
+        for l in lines:
+            if len(cur) + len(l) + 1 > 3800:
+                chunks.append(cur); cur = ""
+            cur += l + "\n"
+        if cur:
+            chunks.append(cur)
+        n = min(len(chunks), 9)
+        for i, c in enumerate(chunks[:9]):
+            print(f"::error title={esc_prop(f'python tests failed: {len(failed)} ({i + 1}/{n})')}::" + esc(c))
+        # one detailed trace (the first failure)
+        name, tag, body = failed[0]
+        print(f"::error title={esc_prop(tag + ' ' + name)}::" + esc(body[-3500:]))
+        PY
+
+    # OwlyGlow: diagnose crashed xdist workers even when their re-run passed
+    # (crash lines only appear in the job log, which needs authentication).
+    - name: Annotate crashed pytest workers and OOM kills
+      if: ${{ !cancelled() }}
+      shell: bash -uo pipefail {0}
+      run: |
+        log=/tmp/test_output/pytest-output.log
+        if [ -f "$log" ]; then
+          grep -E "crashed while running|node down|maximum crashed workers| RERUN " "$log" | sort -u | head -20 |
+            while IFS= read -r line; do echo "::warning title=pytest worker crash or rerun::${line}"; done
+          # faulthandler dumps: one annotation per stuck test or crashed worker (first 5 of each)
+          python3 - "$log" <<'PY'
+        import re, sys
+        text = open(sys.argv[1], errors="replace").read()
+        dumps = re.findall(r"Timeout \(\d+:\d+:\d+\)!.*?(?=\n\S*\[gw\d+\]|\nTimeout \(|\Z)", text, re.S)
+        for d in dumps[:5]:
+            d = d[:3800].replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+            print("::error title=stuck test (faulthandler dump)::" + d)
+        # a worker killed by a signal (segfault, abort): pytest's faulthandler prints its stacks
+        crashes = re.findall(r"Fatal Python error: .*?(?=\n\S*\[gw\d+\]|\nFatal Python error|\Z)", text, re.S)
+        for d in crashes[:5]:
+            d = d[:3800].replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+            print("::error title=crashed pytest worker (faulthandler dump)::" + d)
+        PY
+        fi
+        # cgroup v2 counters of the job container: oom_kill > 0 means the kernel killed a process
+        for f in /sys/fs/cgroup/memory.events /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.max; do
+          [ -r "$f" ] && echo "::notice title=$(basename "$f")::$(tr '\n' ' ' < "$f")"
+        done
+        if dmesg > /tmp/dmesg.txt 2>/dev/null; then
+          grep -iE "out of memory|killed process|oom-kill|segfault" /tmp/dmesg.txt | tail -10 |
+            while IFS= read -r line; do echo "::warning title=kernel::${line}"; done
+        fi
+        free -m | tr '\n' ' ' | sed 's/^/::notice title=free -m::/'; echo
+        exit 0
 
     - name: Upload performance report
-      if: ${{ !cancelled() && inputs.save_perf_report == 'true' }}
+      # OwlyGlow: needs Neon's perf results database (PERF_TEST_RESULT_CONNSTR)
+      if: ${{ !cancelled() && inputs.save_perf_report == 'true' && env.PERF_TEST_RESULT_CONNSTR != '' }}
       shell: bash -euxo pipefail {0}
       run: |
         export REPORT_FROM="${PERF_REPORT_DIR}"
@@ -236,17 +406,10 @@ runs:
         skip-if-does-not-exist: true
         aws-oidc-role-arn: ${{ inputs.aws-oidc-role-arn }}
 
-    - uses: aws-actions/configure-aws-credentials@v4
-      if: ${{ !cancelled() }}
-      with:
-        aws-region: eu-central-1
-        role-to-assume: ${{ inputs.aws-oidc-role-arn }}
-        role-duration-seconds: 3600 # 1 hour should be more than enough to upload report
-
     - name: Upload test results
       if: ${{ !cancelled() }}
       uses: ./.github/actions/allure-report-store
       with:
         report-dir: /tmp/test_output/allure/results
-        unique-key: ${{ inputs.build_type }}-${{ inputs.pg_version }}-${{ runner.arch }}
+        unique-key: ${{ inputs.build_type }}-${{ inputs.pg_version }}-${{ runner.arch }}${{ inputs.report_key_suffix != '' && format('-{0}', inputs.report_key_suffix) || '' }}
         aws-oidc-role-arn: ${{ inputs.aws-oidc-role-arn }}

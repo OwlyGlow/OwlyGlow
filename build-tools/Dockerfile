@@ -36,13 +36,16 @@ RUN echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80-retries && \
     echo -e "--retry-connrefused\n--connect-timeout 15\n--retry 5\n--max-time 300\n" > /root/.curlrc
 
 COPY build-tools/patches/pgcopydbv017.patch /pgcopydbv017.patch
+# OwlyGlow: PGDG signing key (fingerprint B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8)
+# vendored, downloading it from www.postgresql.org fails on GitHub-hosted runners
+COPY build-tools/keys/postgresql-ACCC4CF8.asc /postgresql-ACCC4CF8.asc
 
 RUN if [ "${DEBIAN_VERSION}" = "bookworm" ]; then \
         set -e && \
         apt-get update && \
         apt-get install -y --no-install-recommends \
         ca-certificates wget gpg && \
-        wget -qO - https://www.postgresql.org/media/keys/ACCC4CF8.asc | gpg --dearmor -o /usr/share/keyrings/postgresql-keyring.gpg && \
+        gpg --dearmor -o /usr/share/keyrings/postgresql-keyring.gpg < /postgresql-ACCC4CF8.asc && \
         echo "deb [signed-by=/usr/share/keyrings/postgresql-keyring.gpg] http://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" > /etc/apt/sources.list.d/pgdg.list && \
         apt-get update && \
         apt-get install -y --no-install-recommends \
@@ -71,7 +74,7 @@ RUN if [ "${DEBIAN_VERSION}" = "bookworm" ]; then \
         cd /tmp/pgcopydb && \
         patch -p1 < /pgcopydbv017.patch && \
         make -s clean && \
-        make -s -j12 install && \
+        { make -s -j"$(nproc)" install || make install; } && \
         libpq_path=$(find /lib /usr/lib -name "libpq.so.5" | head -n 1) && \
         mkdir -p /pgcopydb/lib && \
         cp "$libpq_path" /pgcopydb/lib/; \
@@ -85,7 +88,11 @@ FROM $BASE_IMAGE_SHA AS build_tools
 ARG DEBIAN_VERSION
 
 # Add nonroot user
-RUN useradd -ms /bin/bash nonroot -b /home
+# OwlyGlow: the uid must match the user owning the job workspace mounted into
+# the container. GitHub-hosted runners run as uid 1001 (Neon's self-hosted
+# runners used 1000); with a mismatch, actions/checkout cannot write it.
+ARG NONROOT_UID=1001
+RUN useradd -ms /bin/bash -u ${NONROOT_UID} nonroot -b /home
 # Use strict mode for bash to catch errors early
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 

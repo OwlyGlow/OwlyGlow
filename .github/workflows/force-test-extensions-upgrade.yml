@@ -20,6 +20,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
+  packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
   id-token: write # aws-actions/configure-aws-credentials
   statuses: write
   contents: read
@@ -29,10 +30,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pg-version: [16, 17]
+        pg-version: [17]  # OwlyGlow: only PG 17 is built
 
-    runs-on: small
-
+    runs-on: ubuntu-24.04
+    env:
+      # OwlyGlow: test the images published by this repository's Build and Test workflow
+      REPOSITORY: ghcr.io/owlyglow
     steps:
       - name: Harden the runner (Audit all outbound calls)
         uses: step-security/harden-runner@4d991eb9b905ef189e4c376166672c3f2f230481 # v2.11.0
@@ -48,11 +51,39 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          tag=$(gh api -q '[.[].tag_name | select(startswith("release-compute"))][0]'\
-            -H "Accept: application/vnd.github+json" \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
-            "/repos/${GITHUB_REPOSITORY}/releases")
+          last_tag() {
+            gh api -q '[.[].tag_name | select(startswith("release-compute"))][0]' \
+              -H "Accept: application/vnd.github+json" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              "/repos/$1/releases"
+          }
+          # OwlyGlow: fall back to upstream Neon's last compute release until
+          # this repository has releases of its own.
+          tag=$(last_tag "${GITHUB_REPOSITORY}")
+          registry="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
+          if [ -z "${tag}" ]; then
+            tag=$(last_tag neondatabase/neon)
+            registry="ghcr.io/neondatabase"
+          fi
           echo tag=${tag} >> ${GITHUB_OUTPUT}
+          echo registry=${registry} >> ${GITHUB_OUTPUT}
+
+      - name: Fetch previous release images
+        env:
+          PREV_REGISTRY: ${{ steps.get-last-compute-release-tag.outputs.registry }}
+          PREV_TAG: ${{ steps.get-last-compute-release-tag.outputs.tag }}
+          PG_VERSION: ${{ matrix.pg-version }}
+        run: |
+          if [ "${PREV_REGISTRY}" = "${REPOSITORY}" ]; then exit 0; fi
+          for img in "compute-node-v${PG_VERSION}:${PREV_TAG}" "neon-test-extensions-v${PG_VERSION}:${PREV_TAG}"; do
+            docker pull "${PREV_REGISTRY}/${img}"
+            docker tag "${PREV_REGISTRY}/${img}" "${REPOSITORY}/${img}"
+          done
+
+      # OwlyGlow: the pageserver container (uid 1000) writes into the bind-mounted
+      # pageserver_config directory, owned by the hosted runner user (uid 1001).
+      - name: Make the pageserver config directory writable by the containers
+        run: chmod -R a+rwX docker-compose/pageserver_config
 
       - name: Test extension upgrade
         timeout-minutes: 60
@@ -71,7 +102,7 @@ jobs:
           docker compose --profile test-extensions -f ./docker-compose/docker-compose.yml down
 
       - name: Post to the Slack channel
-        if: ${{ github.event.schedule && failure() }}
+        if: ${{ (github.event.schedule && failure()) && (vars.NEON_INFRA == 'true') }}
         uses: slackapi/slack-github-action@fcfb566f8b0aab22203f066d80ca1d7e4b5d05b3 # v1.27.1
         with:
           channel-id: ${{ vars.SLACK_ON_CALL_QA_STAGING_STREAM }}

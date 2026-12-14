@@ -620,6 +620,15 @@ pub(crate) mod harness {
                 tenant_shard_id,
             })
         }
+        /// OwlyGlow: only PG17 is built by default (POSTGRES_VERSIONS), tests
+        /// using WAL captured with older versions are skipped without binaries.
+        pub fn has_pg_binaries(&self, pg_version: postgres_ffi::PgMajorVersion) -> bool {
+            self.manager
+                .conf
+                .pg_bin_dir(pg_version)
+                .map(|dir| dir.join("postgres").exists())
+                .unwrap_or(false)
+        }
         pub fn span(&self) -> tracing::Span {
             tracing::info_span!("RedoHarness", tenant_id=%self.tenant_shard_id.tenant_id, shard_id=%self.tenant_shard_id.shard_slug())
         }
@@ -645,7 +654,7 @@ mod tests {
         let h = RedoHarness::new().unwrap();
 
         h.manager
-            .ping(PgMajorVersion::PG14)
+            .ping(crate::DEFAULT_PG_VERSION)
             .instrument(h.span())
             .await
             .expect("ping should work");
@@ -656,6 +665,10 @@ mod tests {
         let expected = std::fs::read("test_data/short_v14_redo.page").unwrap();
 
         let h = RedoHarness::new().unwrap();
+        if !h.has_pg_binaries(PgMajorVersion::PG14) {
+            eprintln!("skipping: no Postgres 14 binaries installed");
+            return;
+        }
 
         let page = h
             .manager
@@ -684,6 +697,10 @@ mod tests {
     #[tokio::test]
     async fn short_v14_fails_for_wrong_key_but_returns_zero_page() {
         let h = RedoHarness::new().unwrap();
+        if !h.has_pg_binaries(PgMajorVersion::PG14) {
+            eprintln!("skipping: no Postgres 14 binaries installed");
+            return;
+        }
 
         let page = h
             .manager

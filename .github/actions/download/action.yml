@@ -1,5 +1,5 @@
 name: "Download an artifact"
-description: "Custom download action"
+description: "Custom download action (GitHub Actions artifacts)"
 inputs:
   name:
     description: "Artifact name"
@@ -13,56 +13,73 @@ inputs:
     default: false
     required: false
   prefix:
-    description: "S3 prefix. Default is '${GITHUB_RUN_ID}/${GITHUB_RUN_ATTEMPT}'"
+    description: >
+      Empty: artifact from the current workflow run.
+      'latest': artifact from the latest successful 'Build and Test' run on main.
     required: false
   aws-oidc-role-arn:
-    description: 'OIDC role arn to interract with S3'
-    required: true
+    description: "Unused (kept for compatibility with Neon's S3-based version)"
+    required: false
+    default: ""
 
+# OwlyGlow: artifacts are GitHub Actions artifacts instead of Neon's S3 bucket.
 runs:
   using: "composite"
   steps:
-    - uses: aws-actions/configure-aws-credentials@v4
-      with:
-        aws-region: eu-central-1
-        role-to-assume: ${{ inputs.aws-oidc-role-arn }}
-        role-duration-seconds: 3600
+    - name: Find source run
+      id: source
+      shell: bash -euxo pipefail {0}
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PREFIX: ${{ inputs.prefix }}
+      run: |
+        if [ "${PREFIX}" = "latest" ]; then
+          # curl + jq rather than gh: the build-tools image has no gh CLI.
+          # Needs `actions: read`; a failure only means "no previous run".
+          RUN_ID=$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" \
+            "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/actions/workflows/build_and_test.yml/runs?branch=main&status=success&per_page=1" \
+            | jq -r '.workflow_runs[0].id // empty') || RUN_ID=""
+          echo "run-id=${RUN_ID}" >> $GITHUB_OUTPUT
+          [ -n "${RUN_ID}" ] || echo "::notice::no successful main run found for ${{ inputs.name }}"
+        else
+          echo "current=true" >> $GITHUB_OUTPUT
+        fi
 
-    - name: Download artifact
+    # Current run: no run-id/token, so no `actions: read` permission is needed
+    - name: Download artifact (current run)
+      if: ${{ steps.source.outputs.current == 'true' }}
+      continue-on-error: ${{ inputs.skip-if-does-not-exist == 'true' }}
+      uses: actions/download-artifact@v4
+      with:
+        name: ${{ inputs.name }}
+        path: /tmp/downloads
+
+    - name: Download artifact (other run)
       id: download-artifact
+      if: ${{ steps.source.outputs.run-id != '' }}
+      continue-on-error: ${{ inputs.skip-if-does-not-exist == 'true' }}
+      uses: actions/download-artifact@v4
+      with:
+        name: ${{ inputs.name }}
+        path: /tmp/downloads
+        run-id: ${{ steps.source.outputs.run-id }}
+        github-token: ${{ github.token }}
+
+    - name: Extract artifact
       shell: bash -euxo pipefail {0}
       env:
         TARGET: ${{ inputs.path }}
         ARCHIVE: /tmp/downloads/${{ inputs.name }}.tar.zst
         SKIP_IF_DOES_NOT_EXIST: ${{ inputs.skip-if-does-not-exist }}
-        PREFIX: artifacts/${{ inputs.prefix || format('{0}/{1}/{2}', github.event.pull_request.head.sha || github.sha, github.run_id, github.run_attempt) }}
       run: |
-        BUCKET=neon-github-public-dev
-        FILENAME=$(basename $ARCHIVE)
-
-        S3_KEY=$(aws s3api list-objects-v2 --bucket ${BUCKET} --prefix ${PREFIX%$GITHUB_RUN_ATTEMPT} | jq -r '.Contents[]?.Key' | grep ${FILENAME} | sort --version-sort | tail -1 || true)
-        if [ -z "${S3_KEY}" ]; then
+        if [ ! -f "${ARCHIVE}" ]; then
           if [ "${SKIP_IF_DOES_NOT_EXIST}" = "true" ]; then
-            echo 'SKIPPED=true' >> $GITHUB_OUTPUT
+            echo "Artifact ${{ inputs.name }} not found, skipping"
             exit 0
-          else
-            echo >&2 "Neither s3://${BUCKET}/${PREFIX}/${FILENAME} nor its version from previous attempts exist"
-            exit 1
           fi
+          echo >&2 "Artifact ${{ inputs.name }} not found"
+          exit 1
         fi
-
-        echo 'SKIPPED=false' >> $GITHUB_OUTPUT
-
-        mkdir -p $(dirname $ARCHIVE)
-        time aws s3 cp --only-show-errors s3://${BUCKET}/${S3_KEY} ${ARCHIVE}
-
-    - name: Extract artifact
-      if: ${{ steps.download-artifact.outputs.SKIPPED == 'false' }}
-      shell: bash -euxo pipefail {0}
-      env:
-        TARGET: ${{ inputs.path }}
-        ARCHIVE: /tmp/downloads/${{ inputs.name }}.tar.zst
-      run: |
         mkdir -p ${TARGET}
         time tar -xf ${ARCHIVE} -C ${TARGET}
         rm -f ${ARCHIVE}

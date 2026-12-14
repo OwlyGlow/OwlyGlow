@@ -529,6 +529,10 @@ def test_historic_storage_formats(
     if pg_version != dataset.pg_version:
         pytest.skip(f"Dataset {dataset} is for different PG version, skipping")
 
+    # OwlyGlow: Neon's public bucket holding these datasets is no longer reachable
+    if requests.head(dataset.url, timeout=30).status_code != 200:
+        pytest.skip(f"Dataset {dataset.name} is not available at {dataset.url}")
+
     with closing(requests.get(dataset.url, stream=True)) as r:
         unzstd = zstandard.ZstdDecompressor()
         with unzstd.stream_reader(r.raw) as stream:

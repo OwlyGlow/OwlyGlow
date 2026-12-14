@@ -13,7 +13,7 @@ if [ -z "${OLD_COMPUTE_TAG:-}" ] || [ -z "${NEW_COMPUTE_TAG:-}" ] || [ -z "${TES
   echo OLD_COMPUTE_TAG, NEW_COMPUTE_TAG and TEST_EXTENSIONS_TAG must be set
   exit 1
 fi
-export PG_VERSION=${PG_VERSION:-16}
+export PG_VERSION=${PG_VERSION:-17}  # OwlyGlow: only PG 17 is built
 export PG_TEST_VERSION=${PG_VERSION}
 # Waits for compute node is ready
 function wait_for_ready {

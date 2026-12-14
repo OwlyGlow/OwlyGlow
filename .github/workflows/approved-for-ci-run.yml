@@ -40,10 +40,7 @@ jobs:
     permissions:
       pull-requests: write # For `gh pr edit`
 
-    if: |
-      contains(fromJSON('["opened", "synchronize", "reopened", "closed"]'), github.event.action) &&
-      contains(github.event.pull_request.labels.*.name, 'approved-for-ci-run')
-
+    if: ${{ (vars.NEON_INFRA == 'true') && (contains(fromJSON('["opened", "synchronize", "reopened", "closed"]'), github.event.action) && contains(github.event.pull_request.labels.*.name, 'approved-for-ci-run')) }}  # OwlyGlow: needs Neon infrastructure (release)
     runs-on: ubuntu-22.04
 
     steps:
@@ -61,10 +58,7 @@ jobs:
       pull-requests: write # for `gh pr edit`
       # For `git push` and `gh pr create` we use CI_ACCESS_TOKEN
 
-    if: |
-      github.event.action == 'labeled' &&
-      contains(github.event.pull_request.labels.*.name, 'approved-for-ci-run')
-
+    if: ${{ (vars.NEON_INFRA == 'true') && (github.event.action == 'labeled' && contains(github.event.pull_request.labels.*.name, 'approved-for-ci-run')) }}  # OwlyGlow: needs Neon infrastructure (release)
     runs-on: ubuntu-22.04
 
     steps:
@@ -156,10 +150,7 @@ jobs:
       contents: write # for `--delete-branch` flag in `gh pr close`
       pull-requests: write # for `gh pr close`
 
-    if: |
-      github.event.action == 'closed' &&
-      github.event.pull_request.head.repo.full_name != github.repository
-
+    if: ${{ (vars.NEON_INFRA == 'true') && (github.event.action == 'closed' && github.event.pull_request.head.repo.full_name != github.repository) }}  # OwlyGlow: needs Neon infrastructure (release)
     runs-on: ubuntu-22.04
 
     steps:

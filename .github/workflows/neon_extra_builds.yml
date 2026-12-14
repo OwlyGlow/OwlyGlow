@@ -27,6 +27,10 @@ jobs:
       github-event-name: ${{ github.event_name}}
 
   build-build-tools-image:
+    # OwlyGlow: explicit, the repository's default GITHUB_TOKEN is read-only
+    permissions:
+      contents: read
+      packages: write
     needs: [ check-permissions ]
     uses: ./.github/workflows/build-build-tools-image.yml
     secrets: inherit
@@ -81,6 +85,7 @@ jobs:
   gather-rust-build-stats:
     needs: [ check-permissions, build-build-tools-image, files-changed ]
     permissions:
+      packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
       id-token: write # aws-actions/configure-aws-credentials
       statuses: write
       contents: write
@@ -90,7 +95,7 @@ jobs:
         contains(github.event.pull_request.labels.*.name, 'run-extra-build-*') ||
         github.ref_name == 'main'
       )
-    runs-on: [ self-hosted, large ]
+    runs-on: ubuntu-24.04
     container:
       image: ${{ needs.build-build-tools-image.outputs.image }}-bookworm
       credentials:
@@ -125,22 +130,18 @@ jobs:
       - name: Produce the build stats
         run: cargo build --all --release --timings -j$(nproc)
 
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502 # v4.0.2
-        with:
-          aws-region: eu-central-1
-          role-to-assume: ${{ vars.DEV_AWS_OIDC_ROLE_ARN }}
-          role-duration-seconds: 3600
-
+      # OwlyGlow: the cargo timings report is a GitHub Actions artifact
+      # instead of an object in Neon's S3 bucket.
       - name: Upload the build stats
+        uses: actions/upload-artifact@v4
+        with:
+          name: cargo-timings
+          path: target/cargo-timings/cargo-timing.html
+          retention-days: 14
+
+      - name: Set report URL
         id: upload-stats
-        env:
-          BUCKET: neon-github-public-dev
-          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: |
-          REPORT_URL=https://${BUCKET}.s3.amazonaws.com/build-stats/${SHA}/${GITHUB_RUN_ID}/cargo-timing.html
-          aws s3 cp --only-show-errors ./target/cargo-timings/cargo-timing.html "s3://${BUCKET}/build-stats/${SHA}/${GITHUB_RUN_ID}/"
-          echo "report-url=${REPORT_URL}" >> $GITHUB_OUTPUT
+        run: echo "report-url=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" >> $GITHUB_OUTPUT
 
       - name: Publish build stats report
         uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1

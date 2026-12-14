@@ -317,6 +317,18 @@ debug = true
 [profile.release.package."*"]
 debug = false
 
+# OwlyGlow: production images (release workflow). Thin LTO and a single
+# codegen unit for speed; line tables only, which the image build splits out of
+# the binaries into separate debug symbol files.
+[profile.production]
+inherits = "release"
+lto = "thin"
+codegen-units = 1
+debug = "line-tables-only"
+
+[profile.production.package."*"]
+debug = "line-tables-only"
+
 [profile.release-line-debug]
 inherits = "release"
 debug = 1 # true = 2 = all symbols, 1 = line only

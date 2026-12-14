@@ -21,6 +21,7 @@ env:
 
 jobs:
   check-user:
+    if: ${{ vars.NEON_INFRA == 'true' }}  # OwlyGlow: needs Neon infrastructure (release)
     runs-on: ubuntu-22.04
 
     outputs:
@@ -65,7 +66,7 @@ jobs:
         echo "is-member=${is_member}" | tee -a ${GITHUB_OUTPUT}
 
   add-label:
-    if: needs.check-user.outputs.is-member == 'false'
+    if: ${{ (vars.NEON_INFRA == 'true') && (needs.check-user.outputs.is-member == 'false') }}  # OwlyGlow: needs Neon infrastructure (release)
     needs: [ check-user ]
 
     runs-on: ubuntu-22.04

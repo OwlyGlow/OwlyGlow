@@ -43,6 +43,11 @@ on:
         required: false
         default: true
         type: boolean
+      run-regress-tests:
+        description: 'OwlyGlow: run the Python regression tests (the debug ones run nightly, see debug-regress-nightly.yml)'
+        required: false
+        default: true
+        type: boolean
 
 defaults:
   run:
@@ -57,8 +62,10 @@ permissions:
 
 jobs:
   build-neon:
-    runs-on: ${{ fromJSON(format('["self-hosted", "{0}"]', inputs.arch == 'arm64' && 'large-arm64' || 'large')) }}
+    runs-on: ${{ inputs.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     permissions:
+      packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
+      actions: read # OwlyGlow: download artifacts (actions/download)
       id-token: write # aws-actions/configure-aws-credentials
       contents: read
     container:
@@ -70,11 +77,21 @@ jobs:
       # On 5.10 LTS kernels < 5.10.162 (and generally mainline kernels < 5.12),
       # io_uring will account the memory of the CQ and SQ as locked.
       # More details: https://github.com/neondatabase/neon/issues/6373#issuecomment-1905814391
-      options: --init --shm-size=512mb --ulimit memlock=67108864:67108864
+      # OwlyGlow: seccomp=unconfined because Docker's default seccomp profile
+      # blocks io_uring (used by the pageserver's tokio-epoll-uring engine);
+      # Neon's self-hosted runners did not have this restriction.
+      options: --init --shm-size=512mb --ulimit memlock=67108864:67108864 --security-opt seccomp=unconfined
     env:
       BUILD_TYPE: ${{ inputs.build-type }}
       GIT_VERSION: ${{ github.event.pull_request.head.sha || github.sha }}
       BUILD_TAG: ${{ inputs.build-tag }}
+      # OwlyGlow: GitHub-hosted runners have ~14 GB of free disk once the
+      # build-tools image is pulled; full debug info (28+ GB for a debug
+      # build) fills it. Keep line tables only (backtraces keep file:line,
+      # coverage still works) and skip incremental compilation artifacts.
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      CARGO_PROFILE_RELEASE_DEBUG: line-tables-only
+      CARGO_INCREMENTAL: 0
 
     steps:
       - name: Harden the runner (Audit all outbound calls)
@@ -119,8 +136,15 @@ jobs:
         env:
           ARCH: ${{ inputs.arch }}
           SANITIZERS: ${{ inputs.sanitizers }}
+          # OwlyGlow: 'rest_broker' needs the private neondatabase/subzero crate
+          # (the in-tree stub does not implement it); test_rest_broker is skipped
+          # when the proxy is built without it.
+          HAS_SUBZERO: ${{ secrets.CI_ACCESS_TOKEN != '' }}
         run: |
-          CARGO_FLAGS="--locked --features testing,rest_broker"
+          CARGO_FLAGS="--locked --features testing"
+          if [[ "${HAS_SUBZERO}" == "true" ]]; then
+            CARGO_FLAGS="${CARGO_FLAGS},rest_broker"
+          fi
           if [[ $BUILD_TYPE == "debug" && $ARCH == 'x64' ]]; then
             cov_prefix="scripts/coverage --profraw-prefix=$GITHUB_JOB --dir=/tmp/coverage run"
             CARGO_PROFILE=""
@@ -146,49 +170,29 @@ jobs:
 
       - name: Cache postgres v14 build
         id: cache_pg_14
-        uses: tespkg/actions-cache@b7bf5fcc2f98a52ac6080eb0fd282c2f752074b1  # v1.8.0
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
-          endpoint: ${{ vars.HETZNER_CACHE_REGION }}.${{ vars.HETZNER_CACHE_ENDPOINT }}
-          bucket: ${{ vars.HETZNER_CACHE_BUCKET }}
-          accessKey: ${{ secrets.HETZNER_CACHE_ACCESS_KEY }}
-          secretKey: ${{ secrets.HETZNER_CACHE_SECRET_KEY }}
-          use-fallback: false
           path: pg_install/v14
           key: v1-${{ runner.os }}-${{ runner.arch }}-${{ inputs.build-type }}-pg-${{ steps.pg_v14_rev.outputs.pg_rev }}-bookworm-${{ hashFiles('Makefile', 'build-tools/Dockerfile') }}
 
       - name: Cache postgres v15 build
         id: cache_pg_15
-        uses: tespkg/actions-cache@b7bf5fcc2f98a52ac6080eb0fd282c2f752074b1  # v1.8.0
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
-          endpoint: ${{ vars.HETZNER_CACHE_REGION }}.${{ vars.HETZNER_CACHE_ENDPOINT }}
-          bucket: ${{ vars.HETZNER_CACHE_BUCKET }}
-          accessKey: ${{ secrets.HETZNER_CACHE_ACCESS_KEY }}
-          secretKey: ${{ secrets.HETZNER_CACHE_SECRET_KEY }}
-          use-fallback: false
           path: pg_install/v15
           key: v1-${{ runner.os }}-${{ runner.arch }}-${{ inputs.build-type }}-pg-${{ steps.pg_v15_rev.outputs.pg_rev }}-bookworm-${{ hashFiles('Makefile', 'build-tools/Dockerfile') }}
 
       - name: Cache postgres v16 build
         id: cache_pg_16
-        uses: tespkg/actions-cache@b7bf5fcc2f98a52ac6080eb0fd282c2f752074b1  # v1.8.0
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
-          endpoint: ${{ vars.HETZNER_CACHE_REGION }}.${{ vars.HETZNER_CACHE_ENDPOINT }}
-          bucket: ${{ vars.HETZNER_CACHE_BUCKET }}
-          accessKey: ${{ secrets.HETZNER_CACHE_ACCESS_KEY }}
-          secretKey: ${{ secrets.HETZNER_CACHE_SECRET_KEY }}
-          use-fallback: false
           path: pg_install/v16
           key: v1-${{ runner.os }}-${{ runner.arch }}-${{ inputs.build-type }}-pg-${{ steps.pg_v16_rev.outputs.pg_rev }}-bookworm-${{ hashFiles('Makefile', 'build-tools/Dockerfile') }}
 
       - name: Cache postgres v17 build
         id: cache_pg_17
-        uses: tespkg/actions-cache@b7bf5fcc2f98a52ac6080eb0fd282c2f752074b1  # v1.8.0
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
-          endpoint: ${{ vars.HETZNER_CACHE_REGION }}.${{ vars.HETZNER_CACHE_ENDPOINT }}
-          bucket: ${{ vars.HETZNER_CACHE_BUCKET }}
-          accessKey: ${{ secrets.HETZNER_CACHE_ACCESS_KEY }}
-          secretKey: ${{ secrets.HETZNER_CACHE_SECRET_KEY }}
-          use-fallback: false
           path: pg_install/v17
           key: v1-${{ runner.os }}-${{ runner.arch }}-${{ inputs.build-type }}-pg-${{ steps.pg_v17_rev.outputs.pg_rev }}-bookworm-${{ hashFiles('Makefile', 'build-tools/Dockerfile') }}
 
@@ -250,7 +254,8 @@ jobs:
             done
           fi
 
-      - name: Configure AWS credentials
+      - if: ${{ vars.DEV_AWS_OIDC_ROLE_ARN != '' }}
+        name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502 # v4.0.2
         with:
           aws-region: eu-central-1
@@ -261,6 +266,11 @@ jobs:
         if: ${{ inputs.sanitizers != 'enabled' }}
         env:
           NEXTEST_RETRIES: 3
+          # OwlyGlow: the 'ci' profile writes a JUnit report, used to annotate failures
+          NEXTEST_PROFILE: ci
+          # OwlyGlow: real S3/Azure tests need Neon's (or your own) storage accounts
+          HAS_REAL_S3: ${{ vars.DEV_AWS_OIDC_ROLE_ARN != '' }}
+          HAS_REAL_AZURE: ${{ secrets.AZURE_STORAGE_ACCOUNT_DEV != '' }}
         run: |
           LD_LIBRARY_PATH=$(pwd)/pg_install/v17/lib
           export LD_LIBRARY_PATH
@@ -281,19 +291,48 @@ jobs:
           cargo nextest run $CARGO_FLAGS $CARGO_PROFILE  -E 'package(pageserver)'
 
           # Run separate tests for real S3
-          export ENABLE_REAL_S3_REMOTE_STORAGE=nonempty
-          export REMOTE_STORAGE_S3_BUCKET=neon-github-ci-tests
-          export REMOTE_STORAGE_S3_REGION=eu-central-1
-          ${cov_prefix} cargo nextest run $CARGO_FLAGS $CARGO_PROFILE -E 'package(remote_storage)' -E 'test(test_real_s3)'
+          if [[ "${HAS_REAL_S3}" == "true" ]]; then
+            export ENABLE_REAL_S3_REMOTE_STORAGE=nonempty
+            export REMOTE_STORAGE_S3_BUCKET=neon-github-ci-tests
+            export REMOTE_STORAGE_S3_REGION=eu-central-1
+            ${cov_prefix} cargo nextest run $CARGO_FLAGS $CARGO_PROFILE -E 'package(remote_storage)' -E 'test(test_real_s3)'
+          else
+            echo "::notice::Skipping real S3 tests (no AWS credentials configured)"
+          fi
 
           # Run separate tests for real Azure Blob Storage
           # XXX: replace region with `eu-central-1`-like region
-          export ENABLE_REAL_AZURE_REMOTE_STORAGE=y
-          export AZURE_STORAGE_ACCOUNT="${{ secrets.AZURE_STORAGE_ACCOUNT_DEV }}"
-          export AZURE_STORAGE_ACCESS_KEY="${{ secrets.AZURE_STORAGE_ACCESS_KEY_DEV }}"
-          export REMOTE_STORAGE_AZURE_CONTAINER="${{ vars.REMOTE_STORAGE_AZURE_CONTAINER }}"
-          export REMOTE_STORAGE_AZURE_REGION="${{ vars.REMOTE_STORAGE_AZURE_REGION }}"
-          ${cov_prefix} cargo nextest run $CARGO_FLAGS $CARGO_PROFILE -E 'package(remote_storage)' -E 'test(test_real_azure)'
+          if [[ "${HAS_REAL_AZURE}" == "true" ]]; then
+            export ENABLE_REAL_AZURE_REMOTE_STORAGE=y
+            export AZURE_STORAGE_ACCOUNT="${{ secrets.AZURE_STORAGE_ACCOUNT_DEV }}"
+            export AZURE_STORAGE_ACCESS_KEY="${{ secrets.AZURE_STORAGE_ACCESS_KEY_DEV }}"
+            export REMOTE_STORAGE_AZURE_CONTAINER="${{ vars.REMOTE_STORAGE_AZURE_CONTAINER }}"
+            export REMOTE_STORAGE_AZURE_REGION="${{ vars.REMOTE_STORAGE_AZURE_REGION }}"
+            ${cov_prefix} cargo nextest run $CARGO_FLAGS $CARGO_PROFILE -E 'package(remote_storage)' -E 'test(test_real_azure)'
+          else
+            echo "::notice::Skipping real Azure Blob Storage tests (no Azure credentials configured)"
+          fi
+
+      # OwlyGlow: job logs are not readable without authentication, so report
+      # the failed Rust tests as annotations (from nextest's JUnit report).
+      - name: Annotate failed rust tests
+        if: ${{ failure() && inputs.sanitizers != 'enabled' }}
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          n = 0
+          for path in glob.glob("target/nextest/ci/junit.xml"):
+              for tc in ET.parse(path).getroot().iter("testcase"):
+                  for tag in ("failure", "error"):
+                      el = tc.find(tag)
+                      if el is not None:
+                          msg = (el.get("message") or (el.text or "")).strip().splitlines()
+                          first = msg[0][:300] if msg else ""
+                          print(f"::error title=rust test failed::{tc.get('classname')} {tc.get('name')}: {first}")
+                          n += 1
+          if n == 0:
+              print("::warning::no failed test found in the nextest JUnit report")
+          PY
 
       - name: Install postgres binaries
         run: |
@@ -305,6 +344,16 @@ jobs:
             build/*/src/test/isolation/isolationtester \
             build/*/src/test/isolation/pg_isolation_regress \
             | tar  x -C /tmp/neon
+
+      # OwlyGlow: GitHub-hosted runners have ~14 GB free; the debug target/
+      # directory plus the artifact archive no longer fit. Everything needed from
+      # here on is in /tmp/neon and /tmp/coverage.
+      - name: Free disk space before archiving the artifact
+        if: inputs.build-type == 'debug'
+        run: |
+          df -h . /tmp
+          rm -rf target
+          df -h . /tmp
 
       - name: Upload Neon artifact
         uses: ./.github/actions/upload
@@ -341,20 +390,25 @@ jobs:
 
   regress-tests:
     # Don't run regression tests on debug arm64 builds
-    if: inputs.build-type != 'debug' || inputs.arch != 'arm64'
+    if: inputs.run-regress-tests && (inputs.build-type != 'debug' || inputs.arch != 'arm64')
     permissions:
+      packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
+      actions: read # OwlyGlow: download artifacts (actions/download)
       id-token: write # aws-actions/configure-aws-credentials
       contents: read
       statuses: write
     needs: [ build-neon ]
-    runs-on: ${{ fromJSON(format('["self-hosted", "{0}"]', inputs.arch == 'arm64' && 'large-arm64' || 'large-metal')) }}
+    runs-on: ${{ inputs.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     container:
       image: ${{ inputs.build-tools-image }}
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
       # for changed limits, see comments on `options:` earlier in this file
-      options: --init --shm-size=512mb --ulimit memlock=67108864:67108864
+      # OwlyGlow: seccomp=unconfined because Docker's default seccomp profile
+      # blocks io_uring (used by the pageserver's tokio-epoll-uring engine);
+      # Neon's self-hosted runners did not have this restriction.
+      options: --init --shm-size=512mb --ulimit memlock=67108864:67108864 --security-opt seccomp=unconfined
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(format('{{"include":{0}}}', inputs.test-cfg)) }}
@@ -371,22 +425,31 @@ jobs:
       - name: Pytest regression tests
         continue-on-error: ${{ matrix.lfc_state == 'with-lfc' && inputs.build-type == 'debug' }}
         uses: ./.github/actions/run-python-test-set
-        timeout-minutes: ${{ (inputs.build-type == 'release' && inputs.sanitizers != 'enabled') && 75 || 180 }}
+        # OwlyGlow: GitHub-hosted runners are smaller than Neon's; the release
+        # suite takes 50-80 minutes there with 8 workers (75 minutes upstream was too short).
+        timeout-minutes: ${{ (inputs.build-type == 'release' && inputs.sanitizers != 'enabled') && 180 || 330 }}
         with:
           build_type: ${{ inputs.build-type }}
           test_selection: regress
           needs_postgres_source: true
-          run_with_real_s3: true
+          # OwlyGlow: real S3 needs Neon's (or your own) AWS account; mock S3 otherwise
+          run_with_real_s3: ${{ vars.DEV_AWS_OIDC_ROLE_ARN != '' }}
           real_s3_bucket: neon-github-ci-tests
           real_s3_region: eu-central-1
           rerun_failed: ${{ inputs.rerun-failed }}
           pg_version: ${{ matrix.pg_version }}
           sanitizers: ${{ inputs.sanitizers }}
           aws-oidc-role-arn: ${{ vars.DEV_AWS_OIDC_ROLE_ARN }}
+          # OwlyGlow: optional split of the suite across jobs (see test-cfg in build_and_test.yml)
+          test_split: ${{ matrix.test_split || '' }}
+          max_workers: ${{ matrix.workers || '' }}
+          report_key_suffix: ${{ matrix.lfc_state }}${{ matrix.test_split && format('-split{0}', matrix.test_split) || '' }}
+          # OwlyGlow: 15 minutes before timeout-minutes, so that reports and diagnostics still run
+          hard_timeout_minutes: ${{ (inputs.build-type == 'release' && inputs.sanitizers != 'enabled') && 165 || 315 }}
           # `--session-timeout` is equal to (timeout-minutes - 10 minutes) * 60 seconds.
           # Attempt to stop tests gracefully to generate test reports
           # until they are forcibly stopped by the stricter `timeout-minutes` limit.
-          extra_params: --session-timeout=${{ (inputs.build-type == 'release' && inputs.sanitizers != 'enabled') && 3000 || 10200 }} --count=${{ inputs.test-run-count }}
+          extra_params: --session-timeout=${{ (inputs.build-type == 'release' && inputs.sanitizers != 'enabled') && 10200 || 19200 }} --count=${{ inputs.test-run-count }}
                         ${{ inputs.test-selection != '' && format('-k "{0}"', inputs.test-selection) || '' }}
         env:
           TEST_RESULT_CONNSTR: ${{ secrets.REGRESS_TEST_RESULT_CONNSTR_NEW }}
@@ -400,5 +463,5 @@ jobs:
       - name: Merge and upload coverage data
         if: |
           false &&
-          inputs.build-type == 'debug' && matrix.pg_version == 'v16'
+          inputs.build-type == 'debug' && matrix.pg_version == 'v17'
         uses: ./.github/actions/save-coverage-data

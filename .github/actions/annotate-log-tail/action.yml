@@ -1,0 +1,33 @@
+name: 'Annotate log tail'
+description: >
+  OwlyGlow: report the last lines of a log file as an error annotation.
+  Job logs are not readable without authentication, annotations are.
+
+inputs:
+  path:
+    description: 'Log file'
+    required: true
+  title:
+    description: 'Annotation title'
+    required: true
+  lines:
+    description: 'Number of lines to report'
+    required: false
+    default: '60'
+
+runs:
+  using: composite
+  steps:
+    - shell: bash -euo pipefail {0}
+      env:
+        LOG_PATH: ${{ inputs.path }}
+        TITLE: ${{ inputs.title }}
+        LINES: ${{ inputs.lines }}
+      run: |
+        if [ ! -s "${LOG_PATH}" ]; then
+          echo "::warning title=${TITLE}::${LOG_PATH} is missing or empty"
+          exit 0
+        fi
+        # Escape for workflow commands: %, CR and LF
+        msg=$(tail -n "${LINES}" "${LOG_PATH}" | cut -c1-300 | sed 's/%/%25/g; s/\r/%0D/g' | awk '{printf "%s%%0A", $0}')
+        echo "::error title=${TITLE}::${msg}"

@@ -197,6 +197,15 @@ def test_pageserver_gc_compaction_preempt(
     env.pageserver.allowed_errors.append(".*The timeline or pageserver is shutting down.*")
     env.pageserver.allowed_errors.append(".*flush task cancelled.*")
     env.pageserver.allowed_errors.append(".*failed to pipe.*")
+    # L0 compaction preempts gc-compaction over and over here, so a sub-compaction job can run
+    # out of attempts and be given up (as every preempted job was before it was re-queued); the
+    # meta job then keeps l2_lsn where it was.
+    env.pageserver.allowed_errors.extend(
+        [
+            ".*abandoning gc-compaction subcompaction job .* preempted by L0 compaction.*",
+            ".*not updating l2_lsn to .*: .* sub-compaction jobs did not complete.*",
+        ]
+    )
 
     tenant_id = env.initial_tenant
     timeline_id = env.initial_timeline
@@ -221,6 +230,8 @@ def test_pageserver_gc_compaction_preempt(
     workload.validate(env.pageserver.id)
     # ensure gc_compaction gets preempted and then resumed
     env.pageserver.assert_log_contains("preempt gc-compaction")
+    # a preempted sub-compaction job is queued again (Peat; before, the queue counted it as done)
+    env.pageserver.assert_log_contains("re-queueing preempted gc-compaction subcompaction job")
 
 
 @skip_in_debug_build("only run with release build")

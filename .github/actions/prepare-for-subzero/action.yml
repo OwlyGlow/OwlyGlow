@@ -5,14 +5,19 @@ description: >
 
 inputs:
   token:
-    description: 'GitHub token with access to neondatabase/subzero'
-    required: true
+    description: >
+      GitHub token with access to neondatabase/subzero (private). OwlyGlow: when
+      empty, nothing is done and the in-tree stub crate (libs/proxy/subzero_core)
+      is used instead.
+    required: false
+    default: ""
 
 runs:
   using: "composite"
 
   steps:
     - name: Set git token for neondatabase/subzero
+      if: ${{ inputs.token != '' }}
       uses: pyTooling/Actions/with-post-step@2307b526df64d55e95884e072e49aac2a00a9afa # v5.1.0
       env:
         SUBZERO_ACCESS_TOKEN: ${{ inputs.token }}
@@ -24,5 +29,6 @@ runs:
           git config --global --unset url."https://x-access-token:${SUBZERO_ACCESS_TOKEN}@github.com/neondatabase/subzero".insteadOf "https://github.com/neondatabase/subzero"
 
     - name: Set `CARGO_NET_GIT_FETCH_WITH_CLI=true` env variable
+      if: ${{ inputs.token != '' }}
       shell: bash -euxo pipefail {0}
       run: echo "CARGO_NET_GIT_FETCH_WITH_CLI=true" >> ${GITHUB_ENV}

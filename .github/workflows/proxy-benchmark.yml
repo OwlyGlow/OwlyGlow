@@ -28,14 +28,15 @@ permissions:
 jobs:
   run_periodic_proxybench_test:
     permissions:
+      packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
       id-token: write # aws-actions/configure-aws-credentials
       statuses: write
       contents: write
       pull-requests: write
-    runs-on: [ self-hosted, unit-perf-aws-arm ]
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 60  # 1h timeout
     container:
-      image: ghcr.io/neondatabase/build-tools:pinned-bookworm
+      image: ghcr.io/owlyglow/build-tools:pinned-bookworm
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}

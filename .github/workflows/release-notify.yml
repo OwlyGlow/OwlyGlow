@@ -19,6 +19,7 @@ on:
 
 jobs:
   notify:
+    if: ${{ vars.NEON_INFRA == 'true' }}  # OwlyGlow: needs Neon infrastructure (release)
     runs-on: ubuntu-22.04
 
     steps:

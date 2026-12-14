@@ -2,7 +2,7 @@
 ### The image itself is mainly used as a container for the binaries and for starting e2e tests with custom parameters.
 ### By default, the binaries inside the image have some mock parameters and can start, but are not intended to be used
 ### inside this image in the real deployments.
-ARG REPOSITORY=ghcr.io/neondatabase
+ARG REPOSITORY=ghcr.io/owlyglow
 ARG IMAGE=build-tools
 ARG TAG=pinned
 ARG DEBIAN_VERSION=bookworm
@@ -54,8 +54,12 @@ COPY --chown=nonroot postgres.mk postgres.mk
 COPY --chown=nonroot scripts/ninstall.sh scripts/ninstall.sh
 
 ENV BUILD_TYPE=release
+# OwlyGlow: production images pass empty values to build Postgres without debug info
+ARG PG_RELEASE_DEBUG_CFLAGS=-g3
+ARG PG_RELEASE_DEBUG_OPTS=--enable-debug
 RUN set -e \
-    && mold -run make -j $(nproc) -s postgres
+    && mold -run make -j $(nproc) -s postgres postgres-headers \
+         PG_RELEASE_DEBUG_CFLAGS="${PG_RELEASE_DEBUG_CFLAGS}" PG_RELEASE_DEBUG_OPTS="${PG_RELEASE_DEBUG_OPTS}"
 
 # 2. Prepare cargo-chef recipe
 FROM $REPOSITORY/$IMAGE:$TAG AS plan
@@ -79,6 +83,8 @@ ARG GIT_VERSION=local
 ARG BUILD_TAG
 ARG ADDITIONAL_RUSTFLAGS=""
 ARG IO_ALIGNMENT=512
+# OwlyGlow: `production` (thin LTO, 1 codegen unit, debug info split out) for release images
+ARG NEON_RUST_PROFILE=release
 ENV CARGO_FEATURES="default"
 
 # 3. Build cargo dependencies. Note that this step doesn't depend on anything else than
@@ -90,7 +96,7 @@ RUN --mount=type=secret,uid=1000,id=SUBZERO_ACCESS_TOKEN \
         export CARGO_NET_GIT_FETCH_WITH_CLI=true && \
         git config --global url."https://$(cat /run/secrets/SUBZERO_ACCESS_TOKEN)@github.com/neondatabase/subzero".insteadOf "https://github.com/neondatabase/subzero"; \
     fi \
-    && RUSTFLAGS="-Clinker=clang -Clink-arg=-fuse-ld=mold -Clink-arg=-Wl,--no-rosegment -Cforce-frame-pointers=yes ${ADDITIONAL_RUSTFLAGS}" cargo chef cook --locked --release --recipe-path recipe.json
+    && RUSTFLAGS="-Clinker=clang -Clink-arg=-fuse-ld=mold -Clink-arg=-Wl,--no-rosegment -Cforce-frame-pointers=yes ${ADDITIONAL_RUSTFLAGS}" cargo chef cook --locked --profile "${NEON_RUST_PROFILE}" --recipe-path recipe.json
 
 # Perform the main build. We reuse the Postgres build artifacts from the intermediate 'pg-build'
 # layer, and the cargo dependencies built in the previous step.
@@ -121,11 +127,26 @@ RUN  --mount=type=secret,uid=1000,id=SUBZERO_ACCESS_TOKEN \
       --bin endpoint_storage \
       --bin neon_local \
       --bin storage_scrubber \
-      --locked --release \
-    && mold -run make -j $(nproc) -s neon-pg-ext
+      --locked --profile "${NEON_RUST_PROFILE}" \
+    && mold -run make -j $(nproc) -s neon-pg-ext \
+    && mkdir -p /home/nonroot/debug-symbols \
+    && if [ "${NEON_RUST_PROFILE}" = "production" ]; then \
+        for bin in pg_sni_router pageserver pagectl safekeeper storage_broker storage_controller \
+                   proxy endpoint_storage neon_local storage_scrubber; do \
+            f="target/${NEON_RUST_PROFILE}/${bin}"; \
+            objcopy --only-keep-debug --compress-debug-sections=zlib "$f" "/home/nonroot/debug-symbols/${bin}.debug" \
+            && objcopy --strip-debug --add-gnu-debuglink="/home/nonroot/debug-symbols/${bin}.debug" "$f"; \
+        done; \
+    fi
+
+# OwlyGlow: debug symbols split out of the production binaries (empty otherwise),
+# exported by the release workflow with `--target debug-symbols`.
+FROM scratch AS debug-symbols
+COPY --from=build /home/nonroot/debug-symbols/ /
 
 # Assemble the final image
 FROM $BASE_IMAGE_SHA
+ARG NEON_RUST_PROFILE=release
 WORKDIR /data
 
 RUN set -e \
@@ -154,25 +175,23 @@ RUN set -e \
     && useradd -d /data neon \
     && chown -R neon:neon /data
 
-COPY --from=build --chown=neon:neon /home/nonroot/target/release/pg_sni_router       /usr/local/bin
-COPY --from=build --chown=neon:neon /home/nonroot/target/release/pageserver          /usr/local/bin
-COPY --from=build --chown=neon:neon /home/nonroot/target/release/pagectl             /usr/local/bin
-COPY --from=build --chown=neon:neon /home/nonroot/target/release/safekeeper          /usr/local/bin
-COPY --from=build --chown=neon:neon /home/nonroot/target/release/storage_broker      /usr/local/bin
-COPY --from=build --chown=neon:neon /home/nonroot/target/release/storage_controller  /usr/local/bin
-COPY --from=build --chown=neon:neon /home/nonroot/target/release/proxy               /usr/local/bin
-COPY --from=build --chown=neon:neon /home/nonroot/target/release/endpoint_storage    /usr/local/bin
-COPY --from=build --chown=neon:neon /home/nonroot/target/release/neon_local          /usr/local/bin
-COPY --from=build --chown=neon:neon /home/nonroot/target/release/storage_scrubber    /usr/local/bin
-COPY --from=build /home/nonroot/pg_install/v14 /usr/local/v14/
-COPY --from=build /home/nonroot/pg_install/v15 /usr/local/v15/
-COPY --from=build /home/nonroot/pg_install/v16 /usr/local/v16/
+COPY --from=build --chown=neon:neon /home/nonroot/target/${NEON_RUST_PROFILE}/pg_sni_router       /usr/local/bin
+COPY --from=build --chown=neon:neon /home/nonroot/target/${NEON_RUST_PROFILE}/pageserver          /usr/local/bin
+COPY --from=build --chown=neon:neon /home/nonroot/target/${NEON_RUST_PROFILE}/pagectl             /usr/local/bin
+COPY --from=build --chown=neon:neon /home/nonroot/target/${NEON_RUST_PROFILE}/safekeeper          /usr/local/bin
+COPY --from=build --chown=neon:neon /home/nonroot/target/${NEON_RUST_PROFILE}/storage_broker      /usr/local/bin
+COPY --from=build --chown=neon:neon /home/nonroot/target/${NEON_RUST_PROFILE}/storage_controller  /usr/local/bin
+COPY --from=build --chown=neon:neon /home/nonroot/target/${NEON_RUST_PROFILE}/proxy               /usr/local/bin
+COPY --from=build --chown=neon:neon /home/nonroot/target/${NEON_RUST_PROFILE}/endpoint_storage    /usr/local/bin
+COPY --from=build --chown=neon:neon /home/nonroot/target/${NEON_RUST_PROFILE}/neon_local          /usr/local/bin
+COPY --from=build --chown=neon:neon /home/nonroot/target/${NEON_RUST_PROFILE}/storage_scrubber    /usr/local/bin
+# OwlyGlow: only PG17 is built (v14-v16 only have headers, for postgres_ffi)
 COPY --from=build /home/nonroot/pg_install/v17 /usr/local/v17/
 
 # Deprecated: Old deployment scripts use this tarball which contains all the Postgres binaries.
 # That's obsolete, since all the same files are also present under /usr/local/v*. But to keep the
 # old scripts working for now, create the tarball.
-RUN tar -C /usr/local -cvzf /data/postgres_install.tar.gz v14 v15 v16 v17
+RUN tar -C /usr/local -cvzf /data/postgres_install.tar.gz v17
 
 # By default, pageserver uses `.neon/` working directory in WORKDIR, so create one and fill it with the dummy config.
 # Now, when `docker run ... pageserver` is run, it can start without errors, yet will have some default dummy values.

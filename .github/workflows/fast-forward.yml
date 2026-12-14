@@ -9,7 +9,7 @@ on:
 
 jobs:
   fast-forward:
-    if: ${{ github.event.label.name == 'fast-forward' }}
+    if: ${{ (vars.NEON_INFRA == 'true') && (github.event.label.name == 'fast-forward') }}  # OwlyGlow: needs Neon infrastructure (release)
     runs-on: ubuntu-22.04
 
     steps:

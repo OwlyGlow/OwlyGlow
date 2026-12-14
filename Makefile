@@ -4,8 +4,14 @@ ROOT_PROJECT_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 # managers.
 POSTGRES_INSTALL_DIR ?= $(ROOT_PROJECT_DIR)/pg_install
 
-# Supported PostgreSQL versions
-POSTGRES_VERSIONS = v17 v16 v15 v14
+# PostgreSQL versions that are compiled, installed and tested.
+# OwlyGlow: only v17 is built (override e.g. POSTGRES_VERSIONS="v17 v16").
+POSTGRES_VERSIONS ?= v17
+
+# PostgreSQL versions whose headers are installed. The postgres_ffi crate
+# generates bindings for all of them, so they are needed even for versions
+# that are not built.
+POSTGRES_HEADER_VERSIONS = v17 v16 v15 v14
 
 # CARGO_BUILD_FLAGS: Extra flags to pass to `cargo build`. `--locked`
 # and `--features testing` are popular examples.
@@ -25,9 +31,13 @@ ICU_PREFIX_DIR := /usr/local/icu
 BUILD_TYPE ?= debug
 WITH_SANITIZERS ?= no
 PG_CFLAGS = -fsigned-char
+# OwlyGlow: production images build Postgres without debug info
+# (PG_RELEASE_DEBUG_CFLAGS= PG_RELEASE_DEBUG_OPTS=).
+PG_RELEASE_DEBUG_CFLAGS ?= -g3
+PG_RELEASE_DEBUG_OPTS ?= --enable-debug
 ifeq ($(BUILD_TYPE),release)
-	PG_CONFIGURE_OPTS = --enable-debug --with-openssl
-	PG_CFLAGS += -O2 -g3 $(CFLAGS)
+	PG_CONFIGURE_OPTS = $(PG_RELEASE_DEBUG_OPTS) --with-openssl
+	PG_CFLAGS += -O2 $(PG_RELEASE_DEBUG_CFLAGS) $(CFLAGS)
 	PG_LDFLAGS = $(LDFLAGS)
 	CARGO_PROFILE ?= --profile=release
 	# NEON_CARGO_ARTIFACT_TARGET_DIR is the directory where `cargo build` places

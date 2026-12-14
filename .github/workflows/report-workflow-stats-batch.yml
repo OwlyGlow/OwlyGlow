@@ -12,7 +12,7 @@ permissions:
 jobs:
   gh-workflow-stats-batch-2h:
     name: GitHub Workflow Stats Batch 2 hours
-    if: github.event.schedule == '*/15 * * * *'
+    if: ${{ (vars.NEON_INFRA == 'true') && (github.event.schedule == '*/15 * * * *') }}  # OwlyGlow: needs Neon infrastructure (release)
     runs-on: ubuntu-22.04
     permissions:
       actions: read
@@ -32,7 +32,7 @@ jobs:
 
   gh-workflow-stats-batch-48h:
     name: GitHub Workflow Stats Batch 48 hours
-    if: github.event.schedule == '25 0 * * *'
+    if: ${{ (vars.NEON_INFRA == 'true') && (github.event.schedule == '25 0 * * *') }}  # OwlyGlow: needs Neon infrastructure (release)
     runs-on: ubuntu-22.04
     permissions:
       actions: read
@@ -52,7 +52,7 @@ jobs:
 
   gh-workflow-stats-batch-30d:
     name: GitHub Workflow Stats Batch 30 days
-    if: github.event.schedule == '25 1 * * 6'
+    if: ${{ (vars.NEON_INFRA == 'true') && (github.event.schedule == '25 1 * * 6') }}  # OwlyGlow: needs Neon infrastructure (release)
     runs-on: ubuntu-22.04
     permissions:
       actions: read

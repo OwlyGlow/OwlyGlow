@@ -1,8 +1,20 @@
-[![Neon](https://github.com/user-attachments/assets/fd91da5f-44a9-41c7-9075-36a5b5608083)](https://neon.com)
+<p align="center">
+  <img src="docs/assets/owlyglow-logo.png" alt="OwlyGlow" width="360">
+</p>
 
+# OwlyGlow
 
-
-# Neon
+> **OwlyGlow is a community-maintained fork of [Neon](https://github.com/neondatabase/neon).**
+> The upstream Neon project is no longer actively maintained; OwlyGlow keeps the
+> codebase alive with up-to-date PostgreSQL releases and security fixes.
+> The vendored PostgreSQL sources come from [OwlyGlow/postgres](https://github.com/OwlyGlow/postgres),
+> a fork of the official [postgres/postgres](https://github.com/postgres/postgres)
+> repository that carries the Neon patches.
+>
+> OwlyGlow is not affiliated with or endorsed by Neon or Databricks. The original
+> code is © Neon and its contributors and is distributed under the Apache 2.0
+> license (see [LICENSE](LICENSE) and [NOTICE](NOTICE)); the documentation below
+> still largely refers to the upstream Neon project.
 
 Neon is an open-source serverless Postgres database platform. It separates storage and compute and substitutes the PostgreSQL storage layer by redistributing data across a cluster of nodes.
 
