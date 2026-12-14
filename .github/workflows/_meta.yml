@@ -81,6 +81,8 @@ jobs:
               || (inputs.github-event-name == 'pull_request' && github.base_ref == 'release-proxy')   && 'proxy-rc-pr'
               || (inputs.github-event-name == 'pull_request')                                         && 'pr'
               || (inputs.github-event-name == 'push'         && startsWith(github.ref_name, 'ci/'))   && 'pr'
+              || (inputs.github-event-name == 'push'         && startsWith(github.ref_name, 'security/')) && 'pr'
+              || (inputs.github-event-name == 'push'         && startsWith(github.ref_name, 'pg'))    && 'pr'
               || (inputs.github-event-name == 'workflow_dispatch')                                    && 'workflow-dispatch'
               || 'unknown'
             }}
