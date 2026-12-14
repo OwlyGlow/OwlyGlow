@@ -33,8 +33,8 @@ use pageserver_api::reltag::{BlockNumber, RelTag, SlruKind};
 use pageserver_api::shard::ShardIdentity;
 use postgres_ffi::walrecord::*;
 use postgres_ffi::{
-    MultiXactId, MultiXactOffset, PgMajorVersion, TransactionId, dispatch_pgversion,
-    enum_pgversion, enum_pgversion_dispatch, fsm_logical_to_physical, pg_constants,
+    PgMajorVersion, TransactionId, dispatch_pgversion, enum_pgversion, enum_pgversion_dispatch,
+    fsm_logical_to_physical, pg_constants,
 };
 use postgres_ffi_types::TimestampTz;
 use postgres_ffi_types::forknum::{FSM_FORKNUM, INIT_FORKNUM, MAIN_FORKNUM, VISIBILITYMAP_FORKNUM};
@@ -1702,8 +1702,8 @@ async fn get_relsize(
 #[cfg(test)]
 mod tests {
     use anyhow::Result;
-    use postgres_ffi::PgMajorVersion;
     use postgres_ffi::RELSEG_SIZE;
+    use postgres_ffi::{MultiXactId, MultiXactOffset, PgMajorVersion};
 
     use super::*;
     use crate::DEFAULT_PG_VERSION;
