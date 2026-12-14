@@ -198,9 +198,13 @@ def test_pageserver_gc_compaction_preempt(
     env.pageserver.allowed_errors.append(".*flush task cancelled.*")
     env.pageserver.allowed_errors.append(".*failed to pipe.*")
     # L0 compaction preempts gc-compaction over and over here, so a sub-compaction job can run
-    # out of attempts and be given up (as every preempted job was before it was re-queued).
-    env.pageserver.allowed_errors.append(
-        ".*abandoning gc-compaction subcompaction job .* preempted by L0 compaction.*"
+    # out of attempts and be given up (as every preempted job was before it was re-queued); the
+    # meta job then keeps l2_lsn where it was.
+    env.pageserver.allowed_errors.extend(
+        [
+            ".*abandoning gc-compaction subcompaction job .* preempted by L0 compaction.*",
+            ".*not updating l2_lsn to .*: .* sub-compaction jobs did not complete.*",
+        ]
     )
 
     tenant_id = env.initial_tenant
