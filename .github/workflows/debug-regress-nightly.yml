@@ -5,6 +5,9 @@ name: Debug regress tests (nightly)
 # split across 6 jobs of 2 pytest workers each (35-60 minutes per job on
 # hosted runners). Not a merge gate: the release
 # suite in Build and Test is.
+#
+# The release suite of the Postgres versions besides 17 (production) also runs
+# here, nightly; Build and Test only builds them and runs their unit tests.
 
 on:
   schedule:
@@ -14,6 +17,7 @@ on:
   push:
     branches:
       - 'ci/**'
+      - 'pg*/**'
     paths:
       - '.github/workflows/debug-regress-nightly.yml'
 
@@ -56,4 +60,23 @@ jobs:
          {"pg_version":"v17", "lfc_state": "without-lfc", "test_split": "4of6", "workers": 2},
          {"pg_version":"v17", "lfc_state": "without-lfc", "test_split": "5of6", "workers": 2},
          {"pg_version":"v17", "lfc_state": "without-lfc", "test_split": "6of6", "workers": 2}]
+    secrets: inherit
+
+  newer-pg-regress:
+    permissions:
+      packages: read
+      actions: read
+      contents: read
+      id-token: write
+      statuses: write
+    needs: [ build-build-tools-image ]
+    uses: ./.github/workflows/_build-and-test-locally.yml
+    with:
+      arch: x64
+      build-tools-image: ${{ needs.build-build-tools-image.outputs.image }}-bookworm
+      build-tag: nightly-${{ github.run_id }}
+      build-type: release
+      test-cfg: |
+        [{"pg_version":"v18", "lfc_state": "without-lfc", "test_split": "1of2"},
+         {"pg_version":"v18", "lfc_state": "without-lfc", "test_split": "2of2"}]
     secrets: inherit
