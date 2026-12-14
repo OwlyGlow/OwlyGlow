@@ -359,7 +359,7 @@ runs:
         if [ -f "$log" ]; then
           grep -E "crashed while running|node down|maximum crashed workers| RERUN " "$log" | sort -u | head -20 |
             while IFS= read -r line; do echo "::warning title=pytest worker crash or rerun::${line}"; done
-          # faulthandler_timeout dumps: one annotation per stuck test (first 5)
+          # faulthandler dumps: one annotation per stuck test or crashed worker (first 5 of each)
           python3 - "$log" <<'PY'
         import re, sys
         text = open(sys.argv[1], errors="replace").read()
@@ -367,6 +367,11 @@ runs:
         for d in dumps[:5]:
             d = d[:3800].replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
             print("::error title=stuck test (faulthandler dump)::" + d)
+        # a worker killed by a signal (segfault, abort): pytest's faulthandler prints its stacks
+        crashes = re.findall(r"Fatal Python error: .*?(?=\n\S*\[gw\d+\]|\nFatal Python error|\Z)", text, re.S)
+        for d in crashes[:5]:
+            d = d[:3800].replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+            print("::error title=crashed pytest worker (faulthandler dump)::" + d)
         PY
         fi
         # cgroup v2 counters of the job container: oom_kill > 0 means the kernel killed a process
