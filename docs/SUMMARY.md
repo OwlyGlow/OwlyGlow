@@ -39,6 +39,7 @@ in this repository.
 - [authentication.md](./authentication.md)
 - [multitenancy.md](./multitenancy.md) — how multitenancy is organized in the pageserver and Zenith CLI.
 - [settings.md](./settings.md)
+- [owlyglow-upgrade-notes.md](./owlyglow-upgrade-notes.md) — OwlyGlow: upgrade and rollback constraints (read before deploying a pageserver).
 #FIXME: move these under sourcetree.md
 #- [postgres_ffi/README.md](/libs/postgres_ffi/README.md)
 #- [test_runner/README.md](/test_runner/README.md)
