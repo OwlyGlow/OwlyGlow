@@ -31,10 +31,10 @@ Makefile). The headers of v14-v16 are still installed because the
 `postgres_ffi` crate generates bindings for every version; pass e.g.
 `POSTGRES_VERSIONS="v17 v16"` to build an older version locally.
 
-Pushing a `ci/*` branch runs `Build and Test` like a pull request.
-
-`owlyglow-ci.yml` is a lightweight, self-contained pipeline (build + targeted
-integration tests) for branches without a PR.
+Pushing a `ci/*`, `security/*` or `pg*/*` branch runs `Build and Test` like a
+pull request. The debug regression suite runs nightly
+(`debug-regress-nightly.yml`); see `docs/owlyglow-upgrade-notes.md` (on the
+PostgreSQL 17.12 branches) for deployment constraints.
 
 ## Neon infrastructure switch
 
