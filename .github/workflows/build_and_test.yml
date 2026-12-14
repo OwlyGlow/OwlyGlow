@@ -7,8 +7,10 @@ on:
       - release
       - release-proxy
       - release-compute
-      # OwlyGlow: pushing a ci/* branch runs the PR pipeline without opening a PR
+      # OwlyGlow: pushing a ci/*, security/* or pg*/* branch runs the PR pipeline without opening a PR
       - 'ci/**'
+      - 'security/**'
+      - 'pg*/**'
   pull_request:
 
 defaults:
