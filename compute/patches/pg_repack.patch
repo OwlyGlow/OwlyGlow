@@ -118,3 +118,101 @@ index 072f0fa..dbe60f8 100644
  
  REVOKE ALL ON ALL TABLES IN SCHEMA repack FROM nosuper;
  REVOKE USAGE ON SCHEMA repack FROM nosuper;
+
+From e3837046761789106b350eae525b103189b9dc31 Mon Sep 17 00:00:00 2001
+From: Zsolt Parragi <zsolt.parragi@percona.com>
+Date: Wed, 11 Nov 2026 12:50:50 +0000
+Subject: [PATCH] Ignore pg_attver in repack-check attoptions output
+
+The November 2026 minor releases (14 to 19) store a per-column version
+in pg_attribute.attoptions as pg_attver=<LSN>, as part of the fix for
+unsafe deforming of composite datums. The value is server-internal and
+differs on every run, so filter it out of the column options check.
+---
+ regress/expected/repack-check.out   | 5 ++++-
+ regress/expected/repack-check_1.out | 5 ++++-
+ regress/expected/repack-check_2.out | 5 ++++-
+ regress/expected/repack-check_3.out | 5 ++++-
+ regress/sql/repack-check.sql        | 5 ++++-
+ 5 files changed, 20 insertions(+), 5 deletions(-)
+
+diff --git a/regress/expected/repack-check.out b/regress/expected/repack-check.out
+index 3925b097..16a8e8db 100644
+--- a/regress/expected/repack-check.out
++++ b/regress/expected/repack-check.out
+@@ -127,7 +127,10 @@ SELECT oid, relname
+ (0 rows)
+ 
+ -- check columns options
+-SELECT attname, nullif(attstattarget, -1) as attstattarget, attoptions
++-- skip pg_attver, server-internal column version stored in attoptions
++SELECT attname, nullif(attstattarget, -1) as attstattarget,
++       nullif(array(SELECT o FROM unnest(attoptions) o
++                    WHERE o NOT LIKE 'pg\_attver=%'), '{}') as attoptions
+ FROM pg_attribute
+ WHERE attrelid = 'tbl_idxopts'::regclass
+ AND attnum > 0
+diff --git a/regress/expected/repack-check_1.out b/regress/expected/repack-check_1.out
+index ff7b527e..2059df2a 100644
+--- a/regress/expected/repack-check_1.out
++++ b/regress/expected/repack-check_1.out
+@@ -127,7 +127,10 @@ SELECT oid, relname
+ (0 rows)
+ 
+ -- check columns options
+-SELECT attname, nullif(attstattarget, -1) as attstattarget, attoptions
++-- skip pg_attver, server-internal column version stored in attoptions
++SELECT attname, nullif(attstattarget, -1) as attstattarget,
++       nullif(array(SELECT o FROM unnest(attoptions) o
++                    WHERE o NOT LIKE 'pg\_attver=%'), '{}') as attoptions
+ FROM pg_attribute
+ WHERE attrelid = 'tbl_idxopts'::regclass
+ AND attnum > 0
+diff --git a/regress/expected/repack-check_2.out b/regress/expected/repack-check_2.out
+index 059c93c4..6dd6b214 100644
+--- a/regress/expected/repack-check_2.out
++++ b/regress/expected/repack-check_2.out
+@@ -127,7 +127,10 @@ SELECT oid, relname
+ (0 rows)
+ 
+ -- check columns options
+-SELECT attname, nullif(attstattarget, -1) as attstattarget, attoptions
++-- skip pg_attver, server-internal column version stored in attoptions
++SELECT attname, nullif(attstattarget, -1) as attstattarget,
++       nullif(array(SELECT o FROM unnest(attoptions) o
++                    WHERE o NOT LIKE 'pg\_attver=%'), '{}') as attoptions
+ FROM pg_attribute
+ WHERE attrelid = 'tbl_idxopts'::regclass
+ AND attnum > 0
+diff --git a/regress/expected/repack-check_3.out b/regress/expected/repack-check_3.out
+index 079a756d..95d42a62 100644
+--- a/regress/expected/repack-check_3.out
++++ b/regress/expected/repack-check_3.out
+@@ -127,7 +127,10 @@ SELECT oid, relname
+ (0 rows)
+ 
+ -- check columns options
+-SELECT attname, nullif(attstattarget, -1) as attstattarget, attoptions
++-- skip pg_attver, server-internal column version stored in attoptions
++SELECT attname, nullif(attstattarget, -1) as attstattarget,
++       nullif(array(SELECT o FROM unnest(attoptions) o
++                    WHERE o NOT LIKE 'pg\_attver=%'), '{}') as attoptions
+ FROM pg_attribute
+ WHERE attrelid = 'tbl_idxopts'::regclass
+ AND attnum > 0
+diff --git a/regress/sql/repack-check.sql b/regress/sql/repack-check.sql
+index 1c3ef136..519e1f2d 100644
+--- a/regress/sql/repack-check.sql
++++ b/regress/sql/repack-check.sql
+@@ -44,7 +44,10 @@ SELECT oid, relname
+    AND reltoastrelid NOT IN (SELECT oid FROM pg_class WHERE relkind = 't');
+ 
+ -- check columns options
+-SELECT attname, nullif(attstattarget, -1) as attstattarget, attoptions
++-- skip pg_attver, server-internal column version stored in attoptions
++SELECT attname, nullif(attstattarget, -1) as attstattarget,
++       nullif(array(SELECT o FROM unnest(attoptions) o
++                    WHERE o NOT LIKE 'pg\_attver=%'), '{}') as attoptions
+ FROM pg_attribute
+ WHERE attrelid = 'tbl_idxopts'::regclass
+ AND attnum > 0
