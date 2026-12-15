@@ -220,7 +220,23 @@ jobs:
 
       - name: Build all
         # Note: the Makefile picks up BUILD_TYPE and CARGO_PROFILE from the env variables
-        run: mold -run make ${make_vars} all -j$(nproc) CARGO_BUILD_FLAGS="$CARGO_FLAGS"
+        # The output is also kept in a file, so that a failure can be annotated (job logs
+        # need authentication to read, annotations don't).
+        run: mold -run make ${make_vars} all -j$(nproc) CARGO_BUILD_FLAGS="$CARGO_FLAGS" 2>&1 | tee /tmp/build-all.log
+
+      - name: Annotate build errors
+        if: failure()
+        shell: bash -uo pipefail {0}
+        run: |
+          [ -f /tmp/build-all.log ] || exit 0
+          # Compiler and make errors, with a little context, newlines encoded for one annotation
+          msg=$(sed 's/\x1b\[[0-9;]*m//g' /tmp/build-all.log \
+            | grep -E -B2 -A6 '(error|Error)(\[E[0-9]+\])?:|\*\*\* \[|undefined reference|fatal error' \
+            | head -c 6000)
+          [ -n "$msg" ] || msg=$(tail -c 4000 /tmp/build-all.log)
+          msg=${msg//'%'/'%25'}
+          msg=${msg//$'\n'/'%0A'}
+          echo "::error title=build failed::${msg}"
 
       - name: Build walproposer-lib
         run: mold -run make ${make_vars} walproposer-lib -j$(nproc)
