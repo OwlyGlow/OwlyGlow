@@ -555,6 +555,15 @@ DecodeNeonDelete(LogicalDecodingContext *ctx, XLogRecordBuffer *buf)
 
 	xlrec = (xl_neon_heap_delete *) XLogRecGetData(r);
 
+#if PG_MAJORVERSION_NUM >= 19
+	/*
+	 * Skip changes that were marked as ignorable at origin, like DecodeDelete()
+	 * (the transient table of a concurrent REPACK).
+	 */
+	if (xlrec->flags & XLH_DELETE_NO_LOGICAL)
+		return;
+#endif
+
 	/* only interested in our database */
 	XLogRecGetBlockTag(r, 0, &target_locator, NULL, NULL);
 	if (target_locator.dbOid != ctx->slot->data.database)
