@@ -26,10 +26,17 @@ including compute images for PG14-16, are built on bookworm. Existing PG14-16
 databases created with bullseye-based computes need a `REINDEX` of indexes on
 collatable (text) columns, since glibc changes from 2.31 to 2.36.
 
-Only PostgreSQL 17 is built and tested (`POSTGRES_VERSIONS ?= v17` in the
-Makefile). The headers of v14-v16 are still installed because the
-`postgres_ffi` crate generates bindings for every version; pass e.g.
-`POSTGRES_VERSIONS="v17 v16"` to build an older version locally.
+PostgreSQL 17 (production, the default), 18 and 19 are built
+(`POSTGRES_VERSIONS ?= v17 v18 v19` in the Makefile). Every push runs the unit
+tests and the full regression suite on 17, and builds 18 and 19 and runs their
+unit tests; the regression suite of 18 and 19 runs nightly
+(`debug-regress-nightly.yml`, job `newer-pg-regress`). The headers of v14-v16
+are still installed because the `postgres_ffi` crate generates bindings for
+every version; pass e.g. `POSTGRES_VERSIONS="v17"` to build only 17 locally.
+
+The Postgres trees are in OwlyGlow/postgres: `REL_17_STABLE_neon_17.12`,
+`REL_18_STABLE_neon_18.7` and `REL_19_STABLE_neon_19.0` (the 18 and 19 trees
+come from the Peat fork, reviewed commit by commit before import).
 
 Pushing a `ci/*`, `security/*` or `pg*/*` branch runs `Build and Test` like a
 pull request. The debug regression suite runs nightly

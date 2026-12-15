@@ -44,3 +44,21 @@ What this means in practice:
 We kept this design (rather than the community fork's jclab-oss/neon 28487c348, which
 only uses existing redo records) because it keeps one record per key and LSN;
 its cost is this one-way upgrade.
+
+## PostgreSQL 18 and 19 computes
+
+- Computes on 18 and 19 run with `io_method=sync`: Neon's storage manager reads
+  pages synchronously, so asynchronous I/O workers bring nothing and are not
+  supported.
+- On 19, `COPY FREEZE` (and other multi-inserts that set a page all-frozen)
+  sets the visibility map bits in the compute only: Neon's insert record does
+  not carry them, so the pageserver's copy of the visibility map page lacks
+  them until the compute evicts the page, which always writes a full-page
+  image of visibility map pages. If the compute stops before that, the bits are
+  lost and a later VACUUM sets them again. This only costs index-only scans and
+  VACUUM work, never correctness (a missing bit is always safe).
+- 19 widens multixact offsets to 64 bits. Its WAL records use separate record
+  kinds in the pageserver (`*64` variants), so layer files written for 17 and
+  18 keep their encoding; a pageserver must run this version before it ingests
+  WAL from a 19 compute.
+
