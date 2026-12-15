@@ -30,7 +30,9 @@ PostgreSQL 17 (production, the default), 18 and 19 are built
 (`POSTGRES_VERSIONS ?= v17 v18 v19` in the Makefile). Every push runs the unit
 tests and the full regression suite on 17, and builds 18 and 19 and runs their
 unit tests; the regression suite of 18 and 19 runs nightly
-(`debug-regress-nightly.yml`, job `newer-pg-regress`). The headers of v14-v16
+(`debug-regress-nightly.yml`, jobs `newer-pg-regress` and
+`newer-pg-regress-arm64`): 18 on x64 and arm64, with and without the local
+file cache, like 17's release suite; 19 on x64 without it for now. The headers of v14-v16
 are still installed because the `postgres_ffi` crate generates bindings for
 every version; pass e.g. `POSTGRES_VERSIONS="v17"` to build only 17 locally.
 

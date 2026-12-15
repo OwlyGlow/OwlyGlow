@@ -8,6 +8,8 @@ name: Debug regress tests (nightly)
 #
 # The release suite of the Postgres versions besides 17 (production) also runs
 # here, nightly; Build and Test only builds them and runs their unit tests.
+# 18 runs on x64 and arm64, with and without the local file cache; 19 on x64
+# without it for now.
 
 on:
   schedule:
@@ -79,6 +81,31 @@ jobs:
       test-cfg: |
         [{"pg_version":"v18", "lfc_state": "without-lfc", "test_split": "1of2"},
          {"pg_version":"v18", "lfc_state": "without-lfc", "test_split": "2of2"},
+         {"pg_version":"v18", "lfc_state": "with-lfc", "test_split": "1of2"},
+         {"pg_version":"v18", "lfc_state": "with-lfc", "test_split": "2of2"},
          {"pg_version":"v19", "lfc_state": "without-lfc", "test_split": "1of2"},
          {"pg_version":"v19", "lfc_state": "without-lfc", "test_split": "2of2"}]
+    secrets: inherit
+
+  # Postgres 18 gets the same coverage as 17's release suite: both architectures,
+  # with and without the local file cache.
+  newer-pg-regress-arm64:
+    permissions:
+      packages: read
+      actions: read
+      contents: read
+      id-token: write
+      statuses: write
+    needs: [ build-build-tools-image ]
+    uses: ./.github/workflows/_build-and-test-locally.yml
+    with:
+      arch: arm64
+      build-tools-image: ${{ needs.build-build-tools-image.outputs.image }}-bookworm
+      build-tag: nightly-${{ github.run_id }}
+      build-type: release
+      test-cfg: |
+        [{"pg_version":"v18", "lfc_state": "without-lfc", "test_split": "1of2"},
+         {"pg_version":"v18", "lfc_state": "without-lfc", "test_split": "2of2"},
+         {"pg_version":"v18", "lfc_state": "with-lfc", "test_split": "1of2"},
+         {"pg_version":"v18", "lfc_state": "with-lfc", "test_split": "2of2"}]
     secrets: inherit
