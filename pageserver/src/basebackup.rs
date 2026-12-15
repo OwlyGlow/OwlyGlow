@@ -431,7 +431,8 @@ where
             let next_multixact_offset =
                 NextMultiXactOffset::from_checkpoint(pgversion, &checkpoint_bytes)
                     .context("failed to decode checkpoint")?;
-            let mut slru_builder = SlruSegmentsBuilder::new(&mut self.ar, next_multixact_offset, pgversion);
+            let mut slru_builder =
+                SlruSegmentsBuilder::new(&mut self.ar, next_multixact_offset, pgversion);
 
             for part in slru_partitions.parts {
                 let query = VersionedKeySpaceQuery::uniform(part, self.lsn);

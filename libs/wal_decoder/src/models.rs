@@ -32,8 +32,7 @@ use bytes::Bytes;
 use pageserver_api::reltag::{RelTag, SlruKind};
 use postgres_ffi::walrecord::{
     XlMultiXactCreate, XlMultiXactCreate64, XlMultiXactTruncate, XlMultiXactTruncate64,
-    XlRelmapUpdate, XlReploriginDrop, XlReploriginSet,
-    XlSmgrTruncate, XlXactParsedRecord,
+    XlRelmapUpdate, XlReploriginDrop, XlReploriginSet, XlSmgrTruncate, XlXactParsedRecord,
 };
 use postgres_ffi::{Oid, TransactionId};
 use serde::{Deserialize, Serialize};

@@ -893,9 +893,9 @@ impl MetadataRecord {
         } else if info == pg_constants::XLOG_MULTIXACT_TRUNCATE_ID {
             if pg_version >= PgMajorVersion::PG19 {
                 let xlrec = XlMultiXactTruncate64::decode(buf);
-                return Ok(Some(MetadataRecord::MultiXact(MultiXactRecord::Truncate64(
-                    xlrec,
-                ))));
+                return Ok(Some(MetadataRecord::MultiXact(
+                    MultiXactRecord::Truncate64(xlrec),
+                )));
             }
             let xlrec = XlMultiXactTruncate::decode(buf);
             return Ok(Some(MetadataRecord::MultiXact(MultiXactRecord::Truncate(

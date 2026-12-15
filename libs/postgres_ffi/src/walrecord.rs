@@ -1406,8 +1406,14 @@ mod tests {
         // OwlyGlow: adapted from the jclab-oss/neon fork's test (ae51d78b1) to our decoder.
         // xl_xact_stats_item has 12 bytes up to PG17 and 16 bytes since PG18.
         for with_gid in [false, true] {
-            check(&decode(commit_prepared_record(12, with_gid), PgMajorVersion::PG17));
-            check(&decode(commit_prepared_record(16, with_gid), PgMajorVersion::PG18));
+            check(&decode(
+                commit_prepared_record(12, with_gid),
+                PgMajorVersion::PG17,
+            ));
+            check(&decode(
+                commit_prepared_record(16, with_gid),
+                PgMajorVersion::PG18,
+            ));
         }
     }
 }

@@ -3166,7 +3166,11 @@ impl NextMultiXactOffset {
         let value = next_offset.max(1);
 
         let per_page = pg_constants::multixact_offsets_per_page(pg_version);
-        let entry_size = if pg_version >= PgMajorVersion::PG19 { 8 } else { 4 };
+        let entry_size = if pg_version >= PgMajorVersion::PG19 {
+            8
+        } else {
+            4
+        };
         let pageno = mid / per_page;
         Ok(Some(Self {
             segno: pageno / pg_constants::SLRU_PAGES_PER_SEGMENT,

@@ -1291,9 +1291,8 @@ impl WalIngest {
                 let startsegment: i32 = pgv::nonrelfile_utils::mx_offset_to_member_segment(
                     xlrec.start_trunc_memb.into(),
                 );
-                let endsegment: i32 = pgv::nonrelfile_utils::mx_offset_to_member_segment(
-                    xlrec.end_trunc_memb.into(),
-                );
+                let endsegment: i32 =
+                    pgv::nonrelfile_utils::mx_offset_to_member_segment(xlrec.end_trunc_memb.into());
                 (maxsegment, startsegment, endsegment)
             });
 
