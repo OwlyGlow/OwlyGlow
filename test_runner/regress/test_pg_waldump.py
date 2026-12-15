@@ -5,8 +5,6 @@ import re
 import shutil
 from typing import TYPE_CHECKING
 
-import pytest
-from fixtures.pg_version import PgVersion
 from fixtures.utils import subprocess_capture
 
 if TYPE_CHECKING:
@@ -73,14 +71,9 @@ def test_pg_waldump(neon_simple_env: NeonEnv, test_output_dir, pg_bin: PgBin):
 # compute's WAL segment gets one byte flipped inside a record in its middle (so the
 # record's checksum fails); with --ignore, records after it must still be listed.
 def test_pg_waldump_ignore_skips_corrupt_record(
-    neon_simple_env: NeonEnv, test_output_dir, pg_bin: PgBin, request: pytest.FixtureRequest
+    neon_simple_env: NeonEnv, test_output_dir, pg_bin: PgBin
 ):
     env = neon_simple_env
-    if env.pg_version < PgVersion.V18:
-        # The fix is in our Postgres 18 and 19 trees only; the 17 tree keeps the defect.
-        request.node.add_marker(
-            pytest.mark.xfail(strict=True, reason="pg_waldump --ignore fix is in Postgres 18+ only")
-        )
     endpoint = env.endpoints.create_start("main")
     cur = endpoint.connect().cursor()
     cur.execute("CREATE TABLE t(i int primary key, n int)")
