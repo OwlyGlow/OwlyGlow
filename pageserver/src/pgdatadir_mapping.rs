@@ -3142,6 +3142,8 @@ pub(crate) struct NextMultiXactOffset {
 }
 
 impl NextMultiXactOffset {
+    // The checkpoint is read per Postgres version: casts are no-ops for some.
+    #[allow(clippy::unnecessary_cast)]
     pub(crate) fn from_checkpoint(
         pg_version: PgMajorVersion,
         checkpoint: &[u8],

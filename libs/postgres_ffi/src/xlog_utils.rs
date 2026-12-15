@@ -435,6 +435,8 @@ impl CheckPoint {
             modified = true;
         }
 
+        // Compiled once per Postgres version: the cast is a no-op where offsets are 32 bits.
+        #[allow(clippy::unnecessary_cast)]
         let offset_advanced = if MultiXactOffset::BITS == 32 {
             multi_offset.wrapping_sub(self.nextMultiOffset) as u32 as i32 > 0
         } else {

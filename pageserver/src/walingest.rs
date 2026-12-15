@@ -1270,6 +1270,8 @@ impl WalIngest {
         Ok(())
     }
 
+    // Dispatched per Postgres version: the conversions are no-ops for some.
+    #[allow(clippy::useless_conversion)]
     async fn ingest_multixact_truncate(
         &mut self,
         modification: &mut DatadirModification<'_>,

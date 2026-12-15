@@ -57,19 +57,24 @@ pub fn slru_may_delete_clogsegment(segpage: u32, cutoff_page: u32) -> bool {
 
 // The multixact members are addressed by a MultiXactOffset, which is 32 bits wide up to
 // Postgres 18 and 64 bits wide since 19. The members' pages are laid out the same in both.
+// This file is compiled once per Postgres version, so the casts to u64 below are no-ops
+// only for some versions.
 
+#[allow(clippy::unnecessary_cast)]
 pub fn mx_offset_to_flags_offset(offset: MultiXactOffset) -> usize {
     ((offset as u64 / pg_constants::MULTIXACT_MEMBERS_PER_MEMBERGROUP as u64)
         % pg_constants::MULTIXACT_MEMBERGROUPS_PER_PAGE as u64
         * pg_constants::MULTIXACT_MEMBERGROUP_SIZE as u64) as usize
 }
 
+#[allow(clippy::unnecessary_cast)]
 pub fn mx_offset_to_flags_bitshift(offset: MultiXactOffset) -> u16 {
     (offset as u64 % pg_constants::MULTIXACT_MEMBERS_PER_MEMBERGROUP as u64) as u16
         * pg_constants::MXACT_MEMBER_BITS_PER_XACT
 }
 
 /* Location (byte offset within page) of TransactionId of given member */
+#[allow(clippy::unnecessary_cast)]
 pub fn mx_offset_to_member_offset(offset: MultiXactOffset) -> usize {
     mx_offset_to_flags_offset(offset)
         + (pg_constants::MULTIXACT_FLAGBYTES_PER_GROUP
@@ -77,6 +82,7 @@ pub fn mx_offset_to_member_offset(offset: MultiXactOffset) -> usize {
             as usize
 }
 
+#[allow(clippy::unnecessary_cast)]
 fn mx_offset_to_member_page(offset: MultiXactOffset) -> u64 {
     offset as u64 / pg_constants::MULTIXACT_MEMBERS_PER_PAGE as u64
 }

@@ -925,6 +925,8 @@ fn new_tar_header_dir(path: &str) -> anyhow::Result<Header> {
 
 /// The SLRU segments that the next XID, multixid and multixact member go to,
 /// i.e. the segments that the compute writes to first.
+// Dispatched per Postgres version: the casts are no-ops for some.
+#[allow(clippy::unnecessary_cast)]
 fn current_slru_segments(
     pg_version: PgMajorVersion,
     checkpoint: &[u8],
