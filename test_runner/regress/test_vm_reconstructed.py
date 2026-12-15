@@ -14,7 +14,7 @@ bit is set"); on 18 only VACUUM reports it.
 from __future__ import annotations
 
 import io
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
 from fixtures.log_helper import log
@@ -22,8 +22,15 @@ from fixtures.pg_version import PgVersion
 
 if TYPE_CHECKING:
     from fixtures.neon_fixtures import Endpoint, NeonEnvBuilder
+    from psycopg2.extensions import cursor
 
 ROWS = 100_000
+
+
+def fetch_one(cur: cursor) -> tuple[Any, ...]:
+    row = cur.fetchone()
+    assert row is not None
+    return row
 
 
 def check(endpoint: Endpoint, phase: str) -> dict[str, int]:
@@ -32,23 +39,23 @@ def check(endpoint: Endpoint, phase: str) -> dict[str, int]:
         cur.execute(
             "select count(*) from pg_visibility('t') where all_visible and not pd_all_visible"
         )
-        found["map_set_page_clear"] = cur.fetchone()[0]
+        found["map_set_page_clear"] = fetch_one(cur)[0]
         cur.execute("select count(*) from pg_visibility('t') where all_visible")
-        found["map_set"] = cur.fetchone()[0]
+        found["map_set"] = fetch_one(cur)[0]
         cur.execute("select count(*) from pg_check_visible('t')")
-        found["check_visible"] = cur.fetchone()[0]
+        found["check_visible"] = fetch_one(cur)[0]
         cur.execute("select count(*) from pg_check_frozen('t')")
-        found["check_frozen"] = cur.fetchone()[0]
+        found["check_frozen"] = fetch_one(cur)[0]
         cur.execute(
             "set enable_indexscan = off; set enable_indexonlyscan = off; set enable_bitmapscan = off"
         )
         cur.execute("select count(*) from t")
-        found["seq_count"] = cur.fetchone()[0]
+        found["seq_count"] = fetch_one(cur)[0]
         cur.execute("reset all; set enable_seqscan = off; set enable_bitmapscan = off")
         cur.execute("explain select count(*) from t where id > 0")
         assert "Index Only Scan" in " ".join(r[0] for r in cur.fetchall())
         cur.execute("select count(*) from t where id > 0")
-        found["index_only_count"] = cur.fetchone()[0]
+        found["index_only_count"] = fetch_one(cur)[0]
     log.info(f"{phase}: {found}")
     return found
 
