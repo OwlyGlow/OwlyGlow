@@ -78,5 +78,7 @@ jobs:
       build-type: release
       test-cfg: |
         [{"pg_version":"v18", "lfc_state": "without-lfc", "test_split": "1of2"},
-         {"pg_version":"v18", "lfc_state": "without-lfc", "test_split": "2of2"}]
+         {"pg_version":"v18", "lfc_state": "without-lfc", "test_split": "2of2"},
+         {"pg_version":"v19", "lfc_state": "without-lfc", "test_split": "1of2"},
+         {"pg_version":"v19", "lfc_state": "without-lfc", "test_split": "2of2"}]
     secrets: inherit
