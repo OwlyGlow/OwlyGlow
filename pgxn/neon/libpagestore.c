@@ -44,6 +44,11 @@
 #ifdef __linux__
 #include <sys/ioctl.h>
 #include <linux/sockios.h>
+
+/* Postgres 19 defines it; -Wimplicit-fallthrough=5 needs the attribute, not a comment */
+#ifndef pg_fallthrough
+#define pg_fallthrough __attribute__((fallthrough))
+#endif
 #endif
 
 #define PageStoreTrace DEBUG5
@@ -577,7 +582,7 @@ pageserver_connect(shardno_t shard_no, int elevel)
 		}
 		shard->state = PS_Connecting_Startup;
 	}
-	/* FALLTHROUGH */
+	pg_fallthrough;
 	case PS_Connecting_Startup:
 	{
 		char	   *pagestream_query;
@@ -722,7 +727,7 @@ pageserver_connect(shardno_t shard_no, int elevel)
 
 		shard->state = PS_Connecting_PageStream;
 	}
-	/* FALLTHROUGH */
+	pg_fallthrough;
 	case PS_Connecting_PageStream:
 	{
 		neon_shard_log(shard_no, DEBUG5, "Connection state: Connecting_PageStream");
@@ -773,7 +778,7 @@ pageserver_connect(shardno_t shard_no, int elevel)
 		INSTR_TIME_SET_ZERO(shard->receive_last_log_time);
 		shard->receive_logged = false;
 	}
-	/* FALLTHROUGH */
+	pg_fallthrough;
 	case PS_Connected:
 		/*
 		 * We successfully connected. Future connections to this PageServer
@@ -1056,7 +1061,7 @@ static uint64 first_recorded_refresh_error_usec = 0;
 // is already in the configuration state. The function returns true if the caller needs to cancel the
 // current query to avoid dead/live lock.
 static bool
-hadron_request_configuration_refresh() {
+hadron_request_configuration_refresh(void) {
 	static CURL	   *handle = NULL;
 	CURLcode	res;
 	char	   *compute_ctl_url;

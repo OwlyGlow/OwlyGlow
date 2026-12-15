@@ -135,7 +135,7 @@ PushKeyValue(NeonJsonbBuildState *state, char *key, char *value)
 }
 
 static char *
-ConstructDeltaMessage()
+ConstructDeltaMessage(void)
 {
 #if PG_MAJORVERSION_NUM >= 19
 	NeonJsonbBuildState state = {0};
@@ -268,7 +268,7 @@ ErrorWriteCallback(char *ptr, size_t size, size_t nmemb, void *userdata)
 }
 
 static void
-SendDeltasToControlPlane()
+SendDeltasToControlPlane(void)
 {
 	static CURL		*handle = NULL;
 
@@ -359,7 +359,7 @@ SendDeltasToControlPlane()
 }
 
 static void
-InitCurrentDdlTableIfNeeded()
+InitCurrentDdlTableIfNeeded(void)
 {
 	/* Lazy construction of DllHashTable chain */
 	if (SubtransLevel > CurrentDdlTable->subtrans_level)
@@ -374,7 +374,7 @@ InitCurrentDdlTableIfNeeded()
 }
 
 static void
-InitDbTableIfNeeded()
+InitDbTableIfNeeded(void)
 {
 	InitCurrentDdlTableIfNeeded();
 	if (!CurrentDdlTable->db_table)
@@ -393,7 +393,7 @@ InitDbTableIfNeeded()
 }
 
 static void
-InitRoleTableIfNeeded()
+InitRoleTableIfNeeded(void)
 {
 	InitCurrentDdlTableIfNeeded();
 	if (!CurrentDdlTable->role_table)
@@ -412,13 +412,13 @@ InitRoleTableIfNeeded()
 }
 
 static void
-PushTable()
+PushTable(void)
 {
 	SubtransLevel += 1;
 }
 
 static void
-MergeTable()
+MergeTable(void)
 {
 	DdlHashTable *old_table;
 
@@ -519,7 +519,7 @@ MergeTable()
 }
 
 static void
-PopTable()
+PopTable(void)
 {
 	Assert(SubtransLevel >= CurrentDdlTable->subtrans_level);
 	if (--SubtransLevel < CurrentDdlTable->subtrans_level)
@@ -1394,7 +1394,7 @@ neon_event_triggers_assign_hook(bool newval, void *extra)
 
 
 void
-InitDDLHandler()
+InitDDLHandler(void)
 {
 	PreviousProcessUtilityHook = ProcessUtility_hook;
 	ProcessUtility_hook = NeonProcessUtility;

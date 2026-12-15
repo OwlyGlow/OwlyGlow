@@ -121,7 +121,7 @@ pq_sendint64_le(StringInfo buf, uint64 i)
  * Disables core dump for the current process.
  */
 void
-disable_core_dump()
+disable_core_dump(void)
 {
 	struct rlimit rlim;
 

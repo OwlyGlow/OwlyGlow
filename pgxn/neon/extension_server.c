@@ -75,7 +75,7 @@ neon_download_extension_file_http(const char *filename, bool is_library)
 }
 
 void
-pg_init_extension_server()
+pg_init_extension_server(void)
 {
 	/* Port to connect to compute_ctl on localhost */
 	/* to request extension files. */

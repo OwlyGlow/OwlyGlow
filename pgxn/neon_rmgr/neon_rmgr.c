@@ -31,7 +31,7 @@ static void redo_neon_heap_update(XLogReaderState *record, bool hot_update);
 static void redo_neon_heap_lock(XLogReaderState *record);
 static void redo_neon_heap_multi_insert(XLogReaderState *record);
 
-const static RmgrData NeonRmgr = {
+static const RmgrData NeonRmgr = {
 	.rm_name = "neon",
 	.rm_redo = neon_rm_redo,
 	.rm_desc = neon_rm_desc,

@@ -471,7 +471,7 @@ smgr_inmem(ProcNumber backend, NRelFileInfo rinfo)
 #endif
 
 void
-smgr_init_inmem()
+smgr_init_inmem(void)
 {
 	inmem_init();
 }
