@@ -33,9 +33,12 @@ jobs:
           # Failures of the runner or of GitHub itself, as GitHub reports them.
           infra='lost communication with the server|runner has received a shutdown signal|was not acquired by Runner|An error occurred while provisioning resources|Failed to download action|Unable to download artifact|Internal Server Error|Service Unavailable|Bad Gateway'
 
-          # Failed jobs of this attempt; 'conclusion' only reports the others.
+          # Failed jobs of this attempt. 'conclusion' only reports the others, and
+          # 'create-test-report' fails whenever a job it needs died (it then pulls a
+          # build-tools image that was never checked); re-running the failed jobs
+          # runs both again.
           gh api --paginate "/repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/attempts/${RUN_ATTEMPT}/jobs?per_page=100" \
-            --jq '.jobs[] | select(.conclusion == "failure" and .name != "conclusion") | "\(.id)\t\(.name)"' > failed.tsv
+            --jq '.jobs[] | select(.conclusion == "failure" and .name != "conclusion" and .name != "create-test-report") | "\(.id)\t\(.name)"' > failed.tsv
           if [ ! -s failed.tsv ]; then
             echo "::notice::no failed job besides 'conclusion'; not re-running"
             exit 0
