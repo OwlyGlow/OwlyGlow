@@ -235,7 +235,10 @@ runs:
         json.dump(durations, open(sys.argv[2], "w"))
         print(f"test durations: {len(durations)} tests, {sum(v > 60 for v in durations.values())} weighted")
         PY
-          EXTRA_PARAMS="--splits ${TEST_SPLIT#*of} --group ${TEST_SPLIT%of*} --splitting-algorithm least_duration --durations-path $TEST_OUTPUT/test_durations.json $EXTRA_PARAMS"
+          SPLIT_PARAMS="--splits ${TEST_SPLIT#*of} --group ${TEST_SPLIT%of*} --splitting-algorithm least_duration --durations-path $TEST_OUTPUT/test_durations.json"
+          # the tests of this group, to name the unfinished ones if the run is cut short
+          ./scripts/pytest --collect-only -q $SPLIT_PARAMS $TEST_SELECTION > $TEST_OUTPUT/group.txt 2>&1 || true
+          EXTRA_PARAMS="$SPLIT_PARAMS $EXTRA_PARAMS"
         fi
 
         # OwlyGlow: dump the stacks of a test stuck for 15 minutes. The pytest timeout only
@@ -326,6 +329,26 @@ runs:
                     failed.append((name, tag, body))
         if not failed:
             print("::warning::no failed test found in the pytest JUnit report")
+            # cut short (hard timeout, crashed controller): name the tests that never finished
+            done = set()
+            for tc in ET.parse(path).getroot().iter("testcase"):
+                done.add(f"{tc.get('classname')}::{tc.get('name')}")
+            group = "/tmp/test_output/group.txt"
+            if os.path.exists(group):
+                todo = []
+                for line in open(group, errors="replace"):
+                    nodeid = line.strip()
+                    if "::" not in nodeid or " " in nodeid:
+                        continue
+                    path_part, _, name = nodeid.rpartition("::")
+                    classname = path_part.replace(".py::", ".").replace("/", ".").removesuffix(".py")
+                    if f"{classname}::{name}" not in done:
+                        todo.append(nodeid)
+                if todo:
+                    print(f"::error title={esc_prop(f'unfinished tests: {len(todo)}')}::" + esc("\n".join(todo)[:3800]))
+            if os.path.exists("/tmp/test_output/pytest-output.log"):
+                tail = open("/tmp/test_output/pytest-output.log", errors="replace").read()[-3800:]
+                print("::error title=pytest output (tail)::" + esc(tail))
             raise SystemExit(0)
         # Annotations are limited (10 errors per step, ~4 KB each): pack one
         # line per failed test (test name + last error line) into chunks.
