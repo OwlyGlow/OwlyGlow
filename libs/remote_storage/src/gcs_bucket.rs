@@ -381,7 +381,7 @@ impl GCSBucket {
         match res {
             Ok(res) => {
                 if !res.status().is_success() {
-                    Err(anyhow::anyhow!("GCS PUT error \n\t {:?}", res))
+                    Err(anyhow::anyhow!("GCS PUT error \n\t {res:?}"))
                 } else {
                     let body = res
                         .text()
