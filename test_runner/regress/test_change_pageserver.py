@@ -7,6 +7,7 @@ import pytest
 from fixtures.log_helper import log
 from fixtures.neon_fixtures import NeonEnvBuilder
 from fixtures.remote_storage import RemoteStorageKind
+from fixtures.utils import wait_until
 
 if TYPE_CHECKING:
     from fixtures.neon_fixtures import Endpoint, NeonEnvBuilder
@@ -98,12 +99,21 @@ def test_change_pageserver(
     # compute-initiated reconfiguration scenario upon detecting failures.
     reconfigure_endpoint(endpoint, pageserver_id=alt_pageserver_id, use_explicit_reconfigure=True)
 
-    # Verify that the neon.pageserver_connstring GUC is set to the correct thing
-    execute("SELECT setting FROM pg_settings WHERE name='neon.pageserver_connstring'")
-    connstring = fetchone()
-    assert connstring is not None
-    expected_connstring = f"postgresql://no_user:@localhost:{env.pageservers[1].service_port.pg}"
-    assert expected_connstring == expected_connstring
+    # Verify that the neon.pageserver_connstring GUC is set to the correct thing.
+    #
+    # OwlyGlow: pg_reload_conf() only signals the backends, and each one reloads its
+    # configuration before its next command. A backend that the postmaster signals
+    # late still answers this query with the old value, which made the test fail on
+    # loaded runners. Wait until every connection sees the new pageserver. (The old
+    # check compared expected_connstring with itself.)
+    alt_port = f":{env.pageservers[1].service_port.pg}"
+
+    def all_connections_use_alt_pageserver():
+        execute("SELECT setting FROM pg_settings WHERE name='neon.pageserver_connstring'")
+        settings = [cur.fetchone() for cur in curs]
+        assert all(s is not None and alt_port in s[0] for s in settings), settings
+
+    wait_until(all_connections_use_alt_pageserver)
 
     env.pageservers[
         0
