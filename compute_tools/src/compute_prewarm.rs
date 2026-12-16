@@ -7,10 +7,10 @@ use http::StatusCode;
 use reqwest::Client;
 use std::mem::replace;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use tokio::{io::AsyncReadExt, select, spawn};
 use tokio_util::sync::CancellationToken;
-use tracing::{error, info};
+use tracing::{error, info, warn};
 
 /// A pair of url and a token to query endpoint storage for LFC prewarm-related tasks
 struct EndpointStoragePair {
@@ -154,11 +154,21 @@ impl ComputeNode {
         let pg_token = client.cancel_token();
 
         let params: Vec<&(dyn postgres_types::ToSql + Sync)> = vec![&uncompressed];
+        let prewarm = client.query_one("select neon.prewarm_local_cache($1)", &params);
+        tokio::pin!(prewarm);
         select! {
-            res = client.query_one("select neon.prewarm_local_cache($1)", &params) => res,
+            res = &mut prewarm => res,
             _ = token.cancelled() => {
                 pg_token.cancel_query(postgres::NoTls).await
                     .context("cancelling neon.prewarm_local_cache()")?;
+                // OwlyGlow: neon.prewarm_local_cache() returns only once its prewarm workers
+                // have stopped, and until then Postgres refuses another prewarm ("another
+                // prewarm is still active"). Report the cancellation when it is over, so that
+                // a prewarm asked right after it does not fail.
+                match tokio::time::timeout(Duration::from_secs(60), &mut prewarm).await {
+                    Ok(_) => info!("neon.prewarm_local_cache() ended after its cancellation"),
+                    Err(_) => warn!("neon.prewarm_local_cache() still runs 60 s after its cancellation"),
+                }
                 return Ok(LfcPrewarmState::Cancelled)
             }
         }
