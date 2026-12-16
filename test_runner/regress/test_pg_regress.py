@@ -528,7 +528,8 @@ def test_tx_abort_with_many_relations(
     rollback_and_wait()
     elapsed = time.monotonic() - started
     # Generous budget for shared CI runners: still far below the pathological case (minutes).
-    budget = 60 if reldir_type == "v1" else 120
+    # The stop and restart alone took 2 to 40 s on 4-CPU hosted runners (measured by Peat).
+    budget = 90 if reldir_type == "v1" else 120
     assert elapsed < budget, f"rollback took {elapsed:.0f}s, more than {budget}s"
 
     # Do the check after everything is done, because the reldirv2 transition won't happen until create table.
