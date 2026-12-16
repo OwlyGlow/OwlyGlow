@@ -208,6 +208,25 @@ def mock_s3_server(port_distributor: PortDistributor) -> Iterator[MockS3Server]:
     mock_s3_server.kill()
 
 
+@pytest.fixture(autouse=True)
+def reset_mock_s3_server(request: FixtureRequest) -> Iterator[None]:
+    """
+    OwlyGlow: empty the worker's mock S3 server after each test (see MockS3Server.reset).
+
+    Autouse fixtures are set up before the test's other function-scoped fixtures and torn
+    down after them, so the storage processes of the test are stopped by then. A worker
+    runs one test at a time, and no fixture shared between tests keeps data in mock S3.
+    """
+    yield
+    if "mock_s3_server" not in request.fixturenames:
+        return
+    server = request.getfixturevalue("mock_s3_server")
+    try:
+        server.reset()
+    except Exception as e:
+        log.warning(f"could not reset the mock S3 server: {e}")
+
+
 @pytest.fixture(scope="session")
 def mock_kms(mock_s3_server: MockS3Server) -> Iterator[KMSClient]:
     yield boto3.client(

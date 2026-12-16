@@ -10,6 +10,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING
 
 import boto3
+import requests
 import toml
 from moto.server import ThreadedMotoServer
 from typing_extensions import override
@@ -74,6 +75,18 @@ class MockS3Server:
 
     def session_token(self) -> str:
         return "test"
+
+    def reset(self):
+        """
+        Drop everything the server holds (buckets, objects, KMS keys).
+
+        OwlyGlow: moto keeps every object in the memory of the process that runs the server,
+        i.e. the pytest worker, and mock S3 buckets are never emptied after a test (unlike
+        real S3 ones), so a worker grew to 1-3 GB over a regression run on hosted runners
+        (16 GB for four workers and all their storage processes). A rerun also found the
+        bucket of its failed attempt, which has the same name, still full.
+        """
+        requests.post(f"{self.endpoint()}/moto-api/reset", timeout=60).raise_for_status()
 
     def kill(self):
         self.server.stop()
