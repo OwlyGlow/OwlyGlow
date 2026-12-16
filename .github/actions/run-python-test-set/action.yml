@@ -293,6 +293,20 @@ runs:
         # in parallel and logs are mixed between different tests
         #
         mkdir -p $TEST_OUTPUT/allure/results
+        # OwlyGlow: keep the processes using the most memory at the container's peak
+        # (annotated afterwards: a worker killed for memory leaves no trace in the report).
+        (
+          set +x
+          peak=0
+          while sleep 20; do
+            used=$(awk '/^MemTotal/ {t = $2} /^MemAvailable/ {a = $2} END {print t - a}' /proc/meminfo)
+            if [ "${used}" -gt "${peak}" ]; then
+              peak=${used}
+              { date -u +%H:%M:%S; echo "used ${used} kB"; ps -eo rss=,pid=,args= --sort=-rss 2>/dev/null | head -12 | cut -c1-200; } \
+                > $TEST_OUTPUT/mem-peak.txt.tmp && mv $TEST_OUTPUT/mem-peak.txt.tmp $TEST_OUTPUT/mem-peak.txt
+            fi
+          done
+        ) &
         "${timeout_prefix[@]}" "${cov_prefix[@]}" ./scripts/pytest \
           --alluredir=$TEST_OUTPUT/allure/results \
           --junitxml=$TEST_OUTPUT/pytest-junit.xml \
@@ -303,7 +317,7 @@ runs:
     # OwlyGlow: job logs are not readable without authentication, so report
     # the failed tests as annotations (from pytest's JUnit report).
     - name: Annotate failed python tests
-      if: ${{ failure() }}
+      if: ${{ failure() || cancelled() }}
       shell: bash -euo pipefail {0}
       run: |
         python3 - <<'PY'
@@ -375,7 +389,7 @@ runs:
     # OwlyGlow: diagnose crashed xdist workers even when their re-run passed
     # (crash lines only appear in the job log, which needs authentication).
     - name: Annotate crashed pytest workers and OOM kills
-      if: ${{ !cancelled() }}
+      if: ${{ always() }}
       shell: bash -uo pipefail {0}
       run: |
         log=/tmp/test_output/pytest-output.log
@@ -396,6 +410,9 @@ runs:
             d = d[:3800].replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
             print("::error title=crashed pytest worker (faulthandler dump)::" + d)
         PY
+        fi
+        if [ -f /tmp/test_output/mem-peak.txt ]; then
+          echo "::notice title=memory peak (top processes)::$(sed 's/%/%25/g' /tmp/test_output/mem-peak.txt | sed ':a;N;$!ba;s/\n/%0A/g')"
         fi
         # cgroup v2 counters of the job container: oom_kill > 0 means the kernel killed a process
         for f in /sys/fs/cgroup/memory.events /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.max; do
