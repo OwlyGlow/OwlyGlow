@@ -79,12 +79,12 @@ jobs:
       build-tag: nightly-${{ github.run_id }}
       build-type: release
       test-cfg: |
-        [{"pg_version":"v18", "lfc_state": "without-lfc", "test_split": "1of2"},
-         {"pg_version":"v18", "lfc_state": "without-lfc", "test_split": "2of2"},
-         {"pg_version":"v18", "lfc_state": "with-lfc", "test_split": "1of2"},
-         {"pg_version":"v18", "lfc_state": "with-lfc", "test_split": "2of2"},
-         {"pg_version":"v19", "lfc_state": "without-lfc", "test_split": "1of2"},
-         {"pg_version":"v19", "lfc_state": "without-lfc", "test_split": "2of2"}]
+        [{"pg_version":"v18", "lfc_state": "without-lfc", "test_split": "1of2", "workers": 3},
+         {"pg_version":"v18", "lfc_state": "without-lfc", "test_split": "2of2", "workers": 3},
+         {"pg_version":"v18", "lfc_state": "with-lfc", "test_split": "1of2", "workers": 3},
+         {"pg_version":"v18", "lfc_state": "with-lfc", "test_split": "2of2", "workers": 3},
+         {"pg_version":"v19", "lfc_state": "without-lfc", "test_split": "1of2", "workers": 3},
+         {"pg_version":"v19", "lfc_state": "without-lfc", "test_split": "2of2", "workers": 3}]
     secrets: inherit
 
   # Postgres 18 gets the same coverage as 17's release suite: both architectures,
@@ -104,8 +104,8 @@ jobs:
       build-tag: nightly-${{ github.run_id }}
       build-type: release
       test-cfg: |
-        [{"pg_version":"v18", "lfc_state": "without-lfc", "test_split": "1of2"},
-         {"pg_version":"v18", "lfc_state": "without-lfc", "test_split": "2of2"},
-         {"pg_version":"v18", "lfc_state": "with-lfc", "test_split": "1of2"},
-         {"pg_version":"v18", "lfc_state": "with-lfc", "test_split": "2of2"}]
+        [{"pg_version":"v18", "lfc_state": "without-lfc", "test_split": "1of2", "workers": 3},
+         {"pg_version":"v18", "lfc_state": "without-lfc", "test_split": "2of2", "workers": 3},
+         {"pg_version":"v18", "lfc_state": "with-lfc", "test_split": "1of2", "workers": 3},
+         {"pg_version":"v18", "lfc_state": "with-lfc", "test_split": "2of2", "workers": 3}]
     secrets: inherit

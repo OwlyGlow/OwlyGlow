@@ -277,10 +277,15 @@ jobs:
       # OwlyGlow: only PG17 is built and tested (with and without LFC in release builds).
       # Debug builds still run the Rust tests here; their Python regression tests overload
       # 4-CPU hosted runners and run nightly instead (debug-regress-nightly.yml).
+      # Each release suite is split in two jobs of 3 pytest workers: with 4 workers on the
+      # 4 CPUs of a hosted runner, timing-sensitive tests failed or needed reruns on most
+      # runs, and one job took up to 115 minutes on arm64.
       run-regress-tests: ${{ matrix.build-type == 'release' }}
       test-cfg: |
-        ${{ matrix.build-type == 'release' && '[{"pg_version":"v17", "lfc_state": "with-lfc"},
-                                                {"pg_version":"v17", "lfc_state": "without-lfc"}]'
+        ${{ matrix.build-type == 'release' && '[{"pg_version":"v17", "lfc_state": "with-lfc", "test_split": "1of2", "workers": 3},
+                                                {"pg_version":"v17", "lfc_state": "with-lfc", "test_split": "2of2", "workers": 3},
+                                                {"pg_version":"v17", "lfc_state": "without-lfc", "test_split": "1of2", "workers": 3},
+                                                {"pg_version":"v17", "lfc_state": "without-lfc", "test_split": "2of2", "workers": 3}]'
                                            || '[{"pg_version":"v17", "lfc_state": "without-lfc"}]' }}
     secrets: inherit
 

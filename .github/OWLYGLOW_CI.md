@@ -71,6 +71,12 @@ workers, longer runs), and tests that use real S3/Azure remote storage run
 against the mocked storage only (unless `vars.DEV_AWS_OIDC_ROLE_ARN` and the
 Azure secrets are configured).
 
+Hosted runners have 4 CPUs and 16 GB: each release regression suite (17 in
+`build_and_test.yml`, 18 and 19 nightly) is split in two jobs of 3 pytest
+workers each, leaving a CPU for the storage processes the tests start. The
+mock S3 server runs inside each pytest worker and is emptied after every test
+(`reset_mock_s3_server` in `test_runner/fixtures/neon_fixtures.py`).
+
 Skipped without `NEON_INFRA` (need Neon Cloud or Neon's data):
 
 | Workflow | Why | What is lost |
