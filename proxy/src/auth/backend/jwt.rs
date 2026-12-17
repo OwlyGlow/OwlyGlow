@@ -751,14 +751,32 @@ pub(crate) enum JwtError {
     SignatureAlgorithmNotSupported,
 
     #[error("signature error: {0}")]
-    Signature(#[from] signature::Error),
-
-    /// p256 0.14 uses a newer `signature` crate than rsa 0.9.
-    #[error("signature error: {0}")]
-    EcSignature(#[from] p256::ecdsa::Error),
+    Signature(#[from] SignatureError),
 
     #[error("failed to fetch auth rules: {0}")]
     FetchAuthRules(#[from] FetchAuthRulesError),
+}
+
+/// rsa 0.9 and p256 0.14 depend on different versions of the `signature` crate.
+#[derive(Error, Debug)]
+pub enum SignatureError {
+    #[error(transparent)]
+    Rsa(#[from] signature::Error),
+
+    #[error(transparent)]
+    Ec(#[from] p256::ecdsa::Error),
+}
+
+impl From<signature::Error> for JwtError {
+    fn from(err: signature::Error) -> Self {
+        SignatureError::from(err).into()
+    }
+}
+
+impl From<p256::ecdsa::Error> for JwtError {
+    fn from(err: p256::ecdsa::Error) -> Self {
+        SignatureError::from(err).into()
+    }
 }
 
 impl From<base64::DecodeError> for JwtError {
