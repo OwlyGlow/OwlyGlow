@@ -20,7 +20,6 @@
     clippy::rc_mutex,
     clippy::rest_pat_in_fully_bound_structs,
     clippy::string_add,
-    clippy::string_to_string,
     clippy::todo,
     clippy::unimplemented,
     clippy::unwrap_used,
@@ -54,7 +53,6 @@
     clippy::module_name_repetitions,
     clippy::needless_pass_by_value,
     clippy::redundant_closure_for_method_calls,
-    clippy::similar_names,
     clippy::single_match_else,
     clippy::struct_excessive_bools,
     clippy::struct_field_names,
@@ -65,9 +63,13 @@
     clippy::unsafe_derive_deserialize,
     reason = "false positive: https://github.com/rust-lang/rust-clippy/issues/15120"
 )]
+// OwlyGlow: lints new in or changed by Rust 1.100's clippy. `similar_names` only
+// fires in some targets, so it cannot stay in the `expect` list above.
+#![allow(clippy::similar_names, clippy::unused_async_trait_impl)]
 #![cfg_attr(
     any(test, feature = "testing"),
     allow(
+        clippy::assert_is_empty,
         clippy::needless_raw_string_hashes,
         clippy::unreadable_literal,
         clippy::unused_async,

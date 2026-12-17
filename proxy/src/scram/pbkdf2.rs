@@ -2,15 +2,15 @@
 //! PRF=HMAC-SHA2-256, producing only 1 block (32 bytes) of output key.
 
 use hmac::Mac as _;
-use hmac::digest::consts::U32;
-use hmac::digest::generic_array::GenericArray;
 use zeroize::Zeroize as _;
 
 use crate::metrics::Metrics;
 
 /// The Psuedo-random function used during PBKDF2 and the SCRAM-SHA-256 handshake.
 pub type Prf = hmac::Hmac<sha2::Sha256>;
-pub(crate) type Block = GenericArray<u8, U32>;
+/// One HMAC-SHA-256 output (32 bytes). OwlyGlow: named through `digest::Output`,
+/// as generic-array 0.14.8+ deprecates naming `GenericArray` directly.
+pub(crate) type Block = hmac::digest::Output<sha2::Sha256>;
 
 pub(crate) struct Pbkdf2 {
     hmac: Prf,

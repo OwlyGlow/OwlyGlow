@@ -14,8 +14,8 @@ use clap::Arg;
 use futures::future::Either;
 use futures::{FutureExt, TryFutureExt};
 use itertools::Itertools;
-use rustls::crypto::ring;
-use rustls::pki_types::{DnsName, PrivateKeyDer};
+use rustls::pki_types::pem::PemObject as _;
+use rustls::pki_types::{CertificateDer, DnsName, PrivateKeyDer, PrivatePkcs8KeyDer};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::net::TcpListener;
 use tokio_rustls::TlsConnector;
@@ -145,17 +145,14 @@ pub async fn run() -> anyhow::Result<()> {
     // the main task can error, or can succeed on cancellation.
     // we want to immediately exit on either of these cases
     let main = futures::future::try_join(main, main_tls);
-    let signal = match futures::future::select(signals_task, main).await {
-        Either::Left((res, _)) => crate::error::flatten_err(res)?,
+    match futures::future::select(signals_task, main).await {
+        // the signal task returns an `Infallible` success value, so this can only be an error
+        Either::Left((res, _)) => match crate::error::flatten_err(res)? {},
         Either::Right((res, _)) => {
             res?;
-            return Ok(());
+            Ok(())
         }
-    };
-
-    // maintenance tasks return `Infallible` success values, this is an impossible value
-    // so this match statically ensures that there are no possibilities for that value
-    match signal {}
+    }
 }
 
 pub(super) fn parse_tls(
@@ -165,7 +162,7 @@ pub(super) fn parse_tls(
     let key = {
         let key_bytes = std::fs::read(key_path).context("TLS key file")?;
 
-        let mut keys = rustls_pemfile::pkcs8_private_keys(&mut &key_bytes[..]).collect_vec();
+        let mut keys = PrivatePkcs8KeyDer::pem_slice_iter(&key_bytes).collect_vec();
 
         ensure!(keys.len() == 1, "keys.len() = {} (should be 1)", keys.len());
         PrivateKeyDer::Pkcs8(
@@ -184,7 +181,7 @@ pub(super) fn parse_tls(
     ))?;
 
     let cert_chain: Vec<_> = {
-        rustls_pemfile::certs(&mut &cert_chain_bytes[..])
+        CertificateDer::pem_slice_iter(&cert_chain_bytes)
             .try_collect()
             .with_context(|| {
                 format!(
@@ -195,7 +192,7 @@ pub(super) fn parse_tls(
     };
 
     let tls_config =
-        rustls::ServerConfig::builder_with_provider(Arc::new(ring::default_provider()))
+        rustls::ServerConfig::builder_with_provider(Arc::new(crate::tls::ring_provider()))
             .with_protocol_versions(&[&rustls::version::TLS13, &rustls::version::TLS12])
             .context("ring should support TLS1.2 and TLS1.3")?
             .with_no_client_auth()

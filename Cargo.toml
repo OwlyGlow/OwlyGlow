@@ -118,7 +118,9 @@ http-types = { version = "2", default-features = false }
 http-body-util = "0.1.2"
 humantime = "2.2"
 humantime-serde = "1.1.1"
-hyper0 = { package = "hyper", version = "0.14" }
+# OwlyGlow: the hyper 0.14 features the crates use, declared here instead of relying
+# on workspace_hack. No "http2": it would bring back h2 0.3 (RUSTSEC-2026-0258).
+hyper0 = { package = "hyper", version = "0.14", features = ["client", "http1", "runtime", "server", "stream", "tcp"] }
 hyper = "1.4"
 hyper-util = "0.1"
 tokio-tungstenite = "0.21.0"
@@ -127,7 +129,7 @@ indoc = "2"
 ipnet = "2.10.0"
 itertools = "0.10"
 itoa = "1.0.11"
-jemalloc_pprof = { version = "0.7", features = ["symbolize", "flamegraph"] }
+jemalloc_pprof = { version = "0.9", features = ["symbolize", "flamegraph"] }
 jsonwebtoken = "9"
 lasso = "0.7"
 libc = "0.2"
@@ -148,12 +150,16 @@ opentelemetry_sdk = "0.30"
 opentelemetry-otlp = { version = "0.30", default-features = false, features = ["http-proto", "trace", "http", "reqwest-blocking-client"] }
 opentelemetry-semantic-conventions = "0.30"
 parking_lot = "0.12"
-parquet = { version = "53", default-features = false, features = ["zstd"] }
-parquet_derive = "53"
+parquet = { version = "60.2", default-features = false, features = ["zstd"] }
+parquet_derive = "60.2"
 pbkdf2 = { version = "0.12.1", features = ["simple", "std"] }
 pem = "3.0.3"
 pin-project-lite = "0.2"
-pprof = { version = "0.14", features = ["criterion", "flamegraph", "frame-pointer", "prost-codec"] }
+# OwlyGlow: no "flamegraph" feature: it pulls inferno 0.11 and its vulnerable
+# quick-xml 0.26 (RUSTSEC-2026-0194/0195). CPU flamegraphs are drawn with inferno
+# 0.12 instead (http_utils::write_cpu_flamegraph).
+pprof = { version = "0.14", features = ["criterion", "frame-pointer", "prost-codec"] }
+inferno = { version = "0.12.8", default-features = false }
 procfs = "0.16"
 prometheus = {version = "0.13", default-features=false, features = ["process"]} # removes protobuf dependency
 prost = "0.13.5"
@@ -171,7 +177,6 @@ routerify = "3"
 rpds = "0.13"
 rustc-hash = "2.1.1"
 rustls = { version = "0.23.16", default-features = false }
-rustls-pemfile = "2"
 rustls-pki-types = "1.11"
 scopeguard = "1.1"
 sysinfo = "0.29.2"
@@ -198,15 +203,16 @@ sync_wrapper = "0.1.2"
 tar = "0.4"
 test-context = "0.3"
 thiserror = "1.0"
-tikv-jemallocator = { version = "0.6", features = ["profiling", "stats", "unprefixed_malloc_on_supported_platforms"] }
-tikv-jemalloc-ctl = { version = "0.6", features = ["stats"] }
+tikv-jemallocator = { version = "0.7", features = ["profiling", "stats", "unprefixed_malloc_on_supported_platforms"] }
+tikv-jemalloc-ctl = { version = "0.7", features = ["stats"] }
 tokio = { version = "1.43.1", features = ["macros"] }
 tokio-epoll-uring = { git = "https://github.com/neondatabase/tokio-epoll-uring.git" , branch = "main" }
 tokio-io-timeout = "1.2.0"
 tokio-postgres-rustls = "0.12.0"
 tokio-rustls = { version = "0.26.0", default-features = false, features = ["tls12", "ring"]}
 tokio-stream = { version = "0.1", features = ["sync"] }
-tokio-tar = "0.3"
+# OwlyGlow: tokio-tar is unmaintained (RUSTSEC-2025-0111); astral-tokio-tar is its maintained fork.
+tokio-tar = { package = "astral-tokio-tar", version = "0.7.1" }
 tokio-util = { version = "0.7.10", features = ["io", "io-util", "rt"] }
 toml = "0.8"
 toml_edit = "0.22"

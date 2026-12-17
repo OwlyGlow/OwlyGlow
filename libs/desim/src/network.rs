@@ -209,21 +209,20 @@ impl VirtualConnection {
         // has not received any messages for a long time.
         if let Some(timeout) = net.options.keepalive_timeout {
             let mut to_close = [false, false];
-            for direction in 0..2 {
-                let buffer = &mut state.buffers[direction];
+            for (direction, buffer) in state.buffers.iter_mut().enumerate() {
                 if buffer.recv_closed {
                     continue;
                 }
-                if let Some(last_recv) = buffer.last_recv {
-                    if now - last_recv >= timeout {
-                        debug!(
-                            "NET: connection {} timed out at {}",
-                            self.connection_id,
-                            receiver_str(direction as MessageDirection)
-                        );
-                        let node_idx = direction ^ 1;
-                        to_close[node_idx] = true;
-                    }
+                if let Some(last_recv) = buffer.last_recv
+                    && now - last_recv >= timeout
+                {
+                    debug!(
+                        "NET: connection {} timed out at {}",
+                        self.connection_id,
+                        receiver_str(direction as MessageDirection)
+                    );
+                    let node_idx = direction ^ 1;
+                    to_close[node_idx] = true;
                 }
             }
             drop(state);

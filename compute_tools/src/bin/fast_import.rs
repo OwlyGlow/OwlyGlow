@@ -611,6 +611,9 @@ pub(crate) async fn main() -> anyhow::Result<()> {
     // Initialize AWS clients only if s3_prefix is specified
     let (s3_client, kms_client) = if args.s3_prefix.is_some() {
         // Create AWS config with enhanced retry settings
+        // OwlyGlow: v2024_03_28 is deprecated in favour of v2025_01_17, which changes the
+        // HTTPS client stack; keep the current behaviour until that is tested on its own.
+        #[allow(deprecated)]
         let config = aws_config::defaults(BehaviorVersion::v2024_03_28())
             .retry_config(
                 aws_config::retry::RetryConfig::standard()

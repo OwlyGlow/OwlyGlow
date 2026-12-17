@@ -73,7 +73,7 @@ pub(crate) async fn scram_sha_256_salt(
 
     // stored key
     let mut hash = Sha256::default();
-    hash.update(client_key.as_slice());
+    hash.update(&client_key[..]);
     let stored_key = hash.finalize_fixed();
 
     // server key

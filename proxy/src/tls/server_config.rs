@@ -4,7 +4,8 @@ use std::sync::Arc;
 
 use anyhow::{Context, bail};
 use itertools::Itertools;
-use rustls::crypto::ring::{self, sign};
+use rustls::crypto::ring::sign;
+use rustls::pki_types::pem::PemObject as _;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
 use rustls::sign::CertifiedKey;
 use x509_cert::der::{Reader, SliceReader};
@@ -52,7 +53,7 @@ pub fn configure_tls(
 
     // allow TLS 1.2 to be compatible with older client libraries
     let mut config =
-        rustls::ServerConfig::builder_with_provider(Arc::new(ring::default_provider()))
+        rustls::ServerConfig::builder_with_provider(Arc::new(crate::tls::ring_provider()))
             .with_protocol_versions(&[&rustls::version::TLS13, &rustls::version::TLS12])
             .context("ring should support TLS1.2 and TLS1.3")?
             .with_no_client_auth()
@@ -130,8 +131,7 @@ fn parse_key_cert(
     let priv_key = {
         let key_bytes = std::fs::read(key_path)
             .with_context(|| format!("Failed to read TLS keys at '{}'", key_path.display()))?;
-        rustls_pemfile::private_key(&mut &key_bytes[..])
-            .with_context(|| format!("Failed to parse TLS keys at '{}'", key_path.display()))?
+        PrivateKeyDer::from_pem_slice(&key_bytes)
             .with_context(|| format!("Failed to parse TLS keys at '{}'", key_path.display()))?
     };
 
@@ -141,7 +141,7 @@ fn parse_key_cert(
     ))?;
 
     let cert_chain = {
-        rustls_pemfile::certs(&mut &cert_chain_bytes[..])
+        CertificateDer::pem_slice_iter(&cert_chain_bytes)
             .try_collect()
             .with_context(|| {
                 format!(
@@ -232,18 +232,17 @@ impl CertResolver {
                     return self.default.clone();
                 }
             }
-        } else {
-            // No SNI, use the default certificate, otherwise we can't get to
-            // options parameter which can be used to set endpoint name too.
-            // That means that non-SNI flow will not work for CNAME domains in
-            // verify-full mode.
-            //
-            // If that will be a problem we can:
-            //
-            // a) Instead of multi-cert approach use single cert with extra
-            //    domains listed in Subject Alternative Name (SAN).
-            // b) Deploy separate proxy instances for extra domains.
-            self.default.clone()
         }
+        // No SNI, use the default certificate, otherwise we can't get to
+        // options parameter which can be used to set endpoint name too.
+        // That means that non-SNI flow will not work for CNAME domains in
+        // verify-full mode.
+        //
+        // If that will be a problem we can:
+        //
+        // a) Instead of multi-cert approach use single cert with extra
+        //    domains listed in Subject Alternative Name (SAN).
+        // b) Deploy separate proxy instances for extra domains.
+        self.default.clone()
     }
 }

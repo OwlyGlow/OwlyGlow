@@ -484,15 +484,41 @@ impl Default for JwkCache {
     }
 }
 
+/// The P-256 public key of a JWK, checked as jose-jwk's `crypto` feature did.
+///
+/// OwlyGlow: that feature pulls p256 0.13 and crypto-bigint 0.5 (RUSTSEC-2026-0387),
+/// so the conversion is done here with p256 0.14.
+fn p256_public_key(key: &jose_jwk::Ec) -> Result<p256::PublicKey, jose_jwk::crypto::Error> {
+    const COORDINATE_LEN: usize = 32;
+    if key.crv != jose_jwk::EcCurves::P256 {
+        return Err(jose_jwk::crypto::Error::AlgMismatch);
+    }
+    if key.x.len() != COORDINATE_LEN || key.y.len() != COORDINATE_LEN {
+        return Err(jose_jwk::crypto::Error::Invalid);
+    }
+    // SEC1 uncompressed point; from_sec1_bytes checks that it is on the curve.
+    let mut point = Vec::with_capacity(1 + 2 * COORDINATE_LEN);
+    point.push(0x04);
+    point.extend_from_slice(&key.x);
+    point.extend_from_slice(&key.y);
+    p256::PublicKey::from_sec1_bytes(&point).map_err(|_| jose_jwk::crypto::Error::Invalid)
+}
+
+/// The RSA public key of a JWK, as jose-jwk's `crypto` feature built it.
+fn rsa_public_key(key: &jose_jwk::Rsa) -> Result<rsa::RsaPublicKey, jose_jwk::crypto::Error> {
+    let n = rsa::BigUint::from_bytes_be(&key.n);
+    let e = rsa::BigUint::from_bytes_be(&key.e);
+    rsa::RsaPublicKey::new(n, e).map_err(|_| jose_jwk::crypto::Error::Invalid)
+}
+
 fn verify_ec_signature(data: &[u8], sig: &[u8], key: &jose_jwk::Ec) -> Result<(), JwtError> {
-    use ecdsa::Signature;
-    use signature::Verifier;
+    use p256::ecdsa::signature::Verifier;
 
     match key.crv {
         jose_jwk::EcCurves::P256 => {
-            let pk = p256::PublicKey::try_from(key).map_err(JwtError::InvalidP256Key)?;
+            let pk = p256_public_key(key).map_err(JwtError::InvalidP256Key)?;
             let key = p256::ecdsa::VerifyingKey::from(&pk);
-            let sig = Signature::from_slice(sig)?;
+            let sig = p256::ecdsa::Signature::from_slice(sig)?;
             key.verify(data, &sig)?;
         }
         key => return Err(JwtError::UnsupportedEcKeyType(key)),
@@ -508,10 +534,9 @@ fn verify_rsa_signature(
     alg: &jose_jwa::Algorithm,
 ) -> Result<(), JwtError> {
     use jose_jwa::{Algorithm, Signing};
-    use rsa::RsaPublicKey;
     use rsa::pkcs1v15::{Signature, VerifyingKey};
 
-    let key = RsaPublicKey::try_from(key).map_err(JwtError::InvalidRsaKey)?;
+    let key = rsa_public_key(key).map_err(JwtError::InvalidRsaKey)?;
 
     match alg {
         Algorithm::Signing(Signing::Rs256) => {
@@ -728,6 +753,10 @@ pub(crate) enum JwtError {
     #[error("signature error: {0}")]
     Signature(#[from] signature::Error),
 
+    /// p256 0.14 uses a newer `signature` crate than rsa 0.9.
+    #[error("signature error: {0}")]
+    EcSignature(#[from] p256::ecdsa::Error),
+
     #[error("failed to fetch auth rules: {0}")]
     FetchAuthRules(#[from] FetchAuthRulesError),
 }
@@ -803,7 +832,6 @@ mod tests {
     use http_body_util::Full;
     use hyper::service::service_fn;
     use hyper_util::rt::TokioIo;
-    use rand_core::OsRng;
     use rsa::pkcs8::DecodePrivateKey;
     use serde::Serialize;
     use serde_json::json;
@@ -814,8 +842,16 @@ mod tests {
     use crate::types::RoleName;
 
     fn new_ec_jwk(kid: String) -> (p256::SecretKey, jose_jwk::Jwk) {
-        let sk = p256::SecretKey::random(&mut OsRng);
-        let pk = sk.public_key().into();
+        let sk = p256::SecretKey::from_slice(&rand::random::<[u8; 32]>())
+            .expect("a random 32-byte scalar is a valid P-256 key");
+        let point = sk.public_key().to_sec1_bytes();
+        assert_eq!(point.len(), 65, "uncompressed SEC1 point");
+        let pk = jose_jwk::Ec {
+            crv: jose_jwk::EcCurves::P256,
+            x: point[1..33].to_vec().into(),
+            y: point[33..65].to_vec().into(),
+            d: None,
+        };
         let jwk = jose_jwk::Jwk {
             key: jose_jwk::Key::Ec(pk),
             prm: jose_jwk::Parameters {
@@ -829,7 +865,12 @@ mod tests {
 
     fn new_rsa_jwk(key: &str, kid: String) -> (rsa::RsaPrivateKey, jose_jwk::Jwk) {
         let sk = rsa::RsaPrivateKey::from_pkcs8_pem(key).unwrap();
-        let pk = sk.to_public_key().into();
+        let pk = sk.to_public_key();
+        let pk = jose_jwk::Rsa {
+            n: rsa::traits::PublicKeyParts::n(&pk).to_bytes_be().into(),
+            e: rsa::traits::PublicKeyParts::e(&pk).to_bytes_be().into(),
+            prv: None,
+        };
         let jwk = jose_jwk::Jwk {
             key: jose_jwk::Key::Rsa(pk),
             prm: jose_jwk::Parameters {
@@ -879,6 +920,7 @@ mod tests {
     }
 
     fn new_ec_jwt(kid: String, key: &p256::SecretKey) -> String {
+        use p256::ecdsa::signature::Signer as _;
         use p256::ecdsa::{Signature, SigningKey};
 
         let payload = build_jwt_payload(kid, jose_jwa::Signing::Es256);
@@ -889,6 +931,7 @@ mod tests {
     }
 
     fn new_custom_ec_jwt(kid: String, key: &p256::SecretKey, body: impl Serialize) -> String {
+        use p256::ecdsa::signature::Signer as _;
         use p256::ecdsa::{Signature, SigningKey};
 
         let payload = build_custom_jwt_payload(kid, body, jose_jwa::Signing::Es256);

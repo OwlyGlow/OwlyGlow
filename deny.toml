@@ -53,6 +53,12 @@ exceptions = [
     # Zlib license has some restrictions if we decide to change sth
     { allow = ["Zlib"], name = "const_format_proc_macros", version = "*" },
     { allow = ["Zlib"], name = "const_format", version = "*" },
+    # OwlyGlow: permissive licenses of crates pulled by the 2026 dependency updates.
+    { allow = ["Zlib"], name = "foldhash", version = "*" },
+    { allow = ["Zlib"], name = "konst", version = "*" },
+    { allow = ["Zlib"], name = "konst_macro_rules", version = "*" },
+    # The Mozilla CA certificate list shipped by webpki-roots.
+    { allow = ["CDLA-Permissive-2.0"], name = "webpki-roots", version = "*" },
 ]
 
 [licenses.private]

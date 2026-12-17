@@ -6,7 +6,7 @@ use hyper_util::rt::{TokioExecutor, TokioIo, TokioTimer};
 use jose_jwk::jose_b64;
 use postgres_client::error::SqlState;
 use postgres_client::maybe_tls_stream::MaybeTlsStream;
-use rand_core::OsRng;
+use rand::TryRngCore as _;
 use tracing::field::display;
 use tracing::{debug, info};
 
@@ -402,7 +402,11 @@ impl PoolingBackend {
 }
 
 fn create_random_jwk() -> (SigningKey, jose_jwk::Key) {
-    let key = SigningKey::generate(&mut OsRng);
+    let mut secret = zeroize::Zeroizing::new([0u8; 32]);
+    rand::rngs::OsRng
+        .try_fill_bytes(&mut *secret)
+        .expect("the OS random number generator should not fail");
+    let key = SigningKey::from_bytes(&secret);
 
     let jwk = jose_jwk::Key::Okp(jose_jwk::Okp {
         crv: jose_jwk::OkpCurves::Ed25519,

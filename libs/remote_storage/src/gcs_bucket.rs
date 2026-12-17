@@ -214,7 +214,7 @@ impl GCSBucket {
         loop {
             match &continuation_token {
                 Some(token) => {
-                    uri = format!("{}&pageToken={}", &versions_base_uri, token);
+                    uri = format!("{}&pageToken={}", versions_base_uri, token);
                 }
                 None => {
                     uri = versions_base_uri.clone();
@@ -289,10 +289,10 @@ impl GCSBucket {
 
             versions.versions.extend(version_listing?);
 
-            if let Some(max_keys) = max_keys {
-                if versions.versions.len() >= max_keys.get().try_into().unwrap() {
-                    return Err(DownloadError::Other(anyhow::anyhow!("max keys reached")));
-                }
+            if let Some(max_keys) = max_keys
+                && versions.versions.len() >= max_keys.get().try_into().unwrap()
+            {
+                return Err(DownloadError::Other(anyhow::anyhow!("max keys reached")));
             }
 
             if continuation_token.is_none() {

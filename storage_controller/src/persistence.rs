@@ -28,7 +28,6 @@ use pageserver_api::shard::{
 };
 use rustls::client::WebPkiServerVerifier;
 use rustls::client::danger::{ServerCertVerified, ServerCertVerifier};
-use rustls::crypto::ring;
 use safekeeper_api::membership::SafekeeperGeneration;
 use scoped_futures::ScopedBoxFuture;
 use serde::{Deserialize, Serialize};
@@ -75,12 +74,6 @@ const MIGRATIONS: EmbeddedMigrations = embed_migrations!("./migrations");
 /// we can UPDATE a node's scheduling mode reasonably quickly to mark a bad node offline.
 pub struct Persistence {
     connection_pool: Pool<AsyncPgConnection>,
-}
-
-/// Legacy format, for use in JSON compat objects in test environment
-#[derive(Serialize, Deserialize)]
-struct JsonPersistence {
-    tenants: HashMap<TenantShardId, TenantShardPersistence>,
 }
 
 #[derive(thiserror::Error, Debug)]
@@ -335,7 +328,7 @@ impl Persistence {
             match conn
                 .build_transaction()
                 .serializable()
-                .run(|c| func(c))
+                .run(async |c| func(c).await)
                 .await
             {
                 Ok(r) => break Ok(r),
@@ -851,7 +844,7 @@ impl Persistence {
                     })
                 })
                 .await?;
-            rows.extend(chunk_rows.into_iter())
+            rows.extend(chunk_rows)
         }
 
         Ok(rows
@@ -2203,10 +2196,11 @@ impl ServerCertVerifier for AcceptAll {
 /// Loads the root certificates and constructs a client config suitable for connecting.
 /// This function is blocking.
 fn client_config_with_root_certs() -> anyhow::Result<rustls::ClientConfig> {
-    let client_config =
-        rustls::ClientConfig::builder_with_provider(Arc::new(ring::default_provider()))
-            .with_safe_default_protocol_versions()
-            .expect("ring should support the default protocol versions");
+    let client_config = rustls::ClientConfig::builder_with_provider(Arc::new(
+        http_utils::tls_certs::ring_provider(),
+    ))
+    .with_safe_default_protocol_versions()
+    .expect("ring should support the default protocol versions");
     static DO_CERT_CHECKS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     let do_cert_checks =
         DO_CERT_CHECKS.get_or_init(|| std::env::var("STORCON_DB_CERT_CHECKS").is_ok());
@@ -2218,7 +2212,7 @@ fn client_config_with_root_certs() -> anyhow::Result<rustls::ClientConfig> {
         let verifier = AcceptAll(
             WebPkiServerVerifier::builder_with_provider(
                 load_certs()?,
-                Arc::new(ring::default_provider()),
+                Arc::new(http_utils::tls_certs::ring_provider()),
             )
             .build()?,
         );
@@ -2229,7 +2223,7 @@ fn client_config_with_root_certs() -> anyhow::Result<rustls::ClientConfig> {
     })
 }
 
-fn establish_connection_rustls(config: &str) -> BoxFuture<ConnectionResult<AsyncPgConnection>> {
+fn establish_connection_rustls(config: &str) -> BoxFuture<'_, ConnectionResult<AsyncPgConnection>> {
     let fut = async {
         // We first set up the way we want rustls to work.
         let rustls_config = client_config_with_root_certs()

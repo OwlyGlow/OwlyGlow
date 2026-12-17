@@ -558,8 +558,8 @@ where
             "called finish_shrink before enough entries were removed"
         );
 
-        for i in (num_buckets as usize)..map.buckets.len() {
-            if map.buckets[i].inner.is_some() {
+        for (i, bucket) in map.buckets.iter().enumerate().skip(num_buckets as usize) {
+            if bucket.inner.is_some() {
                 return Err(HashMapShrinkError::RemainingEntries(i));
             }
         }

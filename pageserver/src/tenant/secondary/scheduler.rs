@@ -115,7 +115,7 @@ where
 }
 
 /// [`JobGenerator`] returns this to provide pending jobs, and hints about scheduling
-pub(super) struct SchedulingResult<PJ> {
+pub(crate) struct SchedulingResult<PJ> {
     pub(super) jobs: Vec<PJ>,
     /// The job generator would like to be called again this soon
     pub(super) want_interval: Option<Duration>,

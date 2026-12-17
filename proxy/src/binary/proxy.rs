@@ -590,7 +590,7 @@ pub async fn run() -> anyhow::Result<()> {
         .info
         .set_label(ServiceInfo::running());
 
-    let maintenance = loop {
+    loop {
         // get one complete task
         match futures::future::select(
             pin!(maintenance_tasks.join_next()),
@@ -599,7 +599,8 @@ pub async fn run() -> anyhow::Result<()> {
         .await
         {
             // exit immediately on maintenance task completion
-            Either::Left((Some(res), _)) => break crate::error::flatten_err(res)?,
+            // (maintenance tasks return `Infallible` success values, so this can only be an error)
+            Either::Left((Some(res), _)) => match crate::error::flatten_err(res)? {},
             // exit with error immediately if all maintenance tasks have ceased (should be caught by branch above)
             Either::Left((None, _)) => bail!("no maintenance tasks running. invalid state"),
             // exit immediately on client task error
@@ -607,11 +608,7 @@ pub async fn run() -> anyhow::Result<()> {
             // exit if all our client tasks have shutdown gracefully
             Either::Right((None, _)) => return Ok(()),
         }
-    };
-
-    // maintenance tasks return Infallible success values, this is an impossible value
-    // so this match statically ensures that there are no possibilities for that value
-    match maintenance {}
+    }
 }
 
 /// ProxyConfig is created at proxy startup, and lives forever.

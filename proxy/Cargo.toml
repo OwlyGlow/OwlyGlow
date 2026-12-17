@@ -34,7 +34,8 @@ framed-websockets.workspace = true
 futures.workspace = true
 hashbrown.workspace = true
 hex.workspace = true
-hmac.workspace = true
+# "reset": finalize_reset() in scram::pbkdf2 (was only enabled through workspace_hack)
+hmac = { workspace = true, features = ["reset"] }
 hostname.workspace = true
 http.workspace = true
 http-utils.workspace = true
@@ -76,7 +77,6 @@ reqwest-tracing.workspace = true
 rustc-hash.workspace = true
 rustls.workspace = true
 rustls-native-certs.workspace = true
-rustls-pemfile.workspace = true
 scopeguard.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -116,11 +116,14 @@ ouroboros = { version = "0.18", optional = true }
 
 # jwt stuff
 jose-jwa = "0.1.2"
-jose-jwk = { version = "0.1.2", features = ["p256", "p384", "rsa"] }
+# OwlyGlow: no jose-jwk crypto features. They pull p256/p384 0.13 and crypto-bigint
+# 0.5 (RUSTSEC-2026-0387); the JWK -> key conversions are done in auth::backend::jwt
+# with p256 0.14 and rsa instead.
+jose-jwk = { version = "0.1.2", default-features = false }
+# signature 2 is the trait version of rsa 0.9; p256 0.14 brings its own (signature 3).
 signature = "2"
-ecdsa = "0.16"
-p256 = { version = "0.13", features = ["jwk"] }
-ed25519-dalek = { version = "2", default-features = false, features = ["rand_core"] }
+p256 = "0.14"
+ed25519-dalek = { version = "3", default-features = false, features = ["zeroize"] }
 rsa = "0.9"
 
 workspace_hack.workspace = true

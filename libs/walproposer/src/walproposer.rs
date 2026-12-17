@@ -368,7 +368,7 @@ mod tests {
         }
 
         fn update_donor(&self, donor: &mut crate::bindings::Safekeeper, donor_lsn: u64) {
-            let mut shmem = unsafe { *self.get_shmem_state() };
+            let shmem = unsafe { &mut *self.get_shmem_state() };
             shmem.propEpochStartLsn.value = donor_lsn;
             shmem.donor_conninfo = donor.conninfo;
             shmem.donor_lsn = donor_lsn;
