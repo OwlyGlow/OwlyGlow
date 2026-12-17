@@ -89,7 +89,22 @@ jobs:
           if [[ "${HAS_SUBZERO}" != "true" ]]; then
             EXCLUDE="--exclude-features rest_broker"
           fi
-          cargo hack --features default --ignore-unknown-features --feature-powerset ${EXCLUDE} clippy $CLIPPY_COMMON_ARGS
+          set -o pipefail
+          cargo hack --features default --ignore-unknown-features --feature-powerset ${EXCLUDE} clippy $CLIPPY_COMMON_ARGS 2>&1 | tee /tmp/clippy.log
+
+      # OwlyGlow: job logs need authentication to read, annotations don't.
+      - name: Annotate clippy errors
+        if: failure()
+        shell: bash -uo pipefail {0}
+        run: |
+          [ -f /tmp/clippy.log ] || exit 0
+          # cargo hack stops at the first failing package: report from its last
+          # "info: running" line (crate and feature set) to the end.
+          msg=$(sed 's/\x1b\[[0-9;]*m//g' /tmp/clippy.log | tac | sed '/^info: running/q' | tac | head -c 6000)
+          [ -n "$msg" ] || msg=$(tail -c 4000 /tmp/clippy.log)
+          msg=${msg//'%'/'%25'}
+          msg=${msg//$'\n'/'%0A'}
+          echo "::error title=clippy failed::${msg}"
 
       - name: Check documentation generation
         run: cargo doc --workspace --no-deps --document-private-items
