@@ -98,9 +98,12 @@ jobs:
         shell: bash -uo pipefail {0}
         run: |
           [ -f /tmp/clippy.log ] || exit 0
-          # cargo hack stops at the first failing package: report from its last
-          # "info: running" line (crate and feature set) to the end.
-          msg=$(sed 's/\x1b\[[0-9;]*m//g' /tmp/clippy.log | tac | sed '/^info: running/q' | tac | head -c 6000)
+          # cargo hack stops at the first failing package: report its last
+          # "running `cargo clippy ...` on <crate>" line (printed as "::group::running"
+          # on GitHub Actions, "info: running" elsewhere) and the error blocks after it.
+          section=$(sed 's/\x1b\[[0-9;]*m//g' /tmp/clippy.log | tac | sed '/running `cargo/q' | tac)
+          msg=$(printf '%s\n' "$section" | head -n1 | sed 's/^::group:://'
+                printf '%s\n' "$section" | grep -E -A14 '^error' | head -c 6000)
           [ -n "$msg" ] || msg=$(tail -c 4000 /tmp/clippy.log)
           msg=${msg//'%'/'%25'}
           msg=${msg//$'\n'/'%0A'}
