@@ -2561,7 +2561,7 @@ struct InsertUpdateSafekeeper<'a> {
 }
 
 #[derive(Serialize, Deserialize, FromSqlRow, AsExpression, Eq, PartialEq, Debug, Copy, Clone)]
-#[diesel(sql_type = crate::schema::sql_types::PgLsn)]
+#[diesel(sql_type = diesel::sql_types::PgLsn)]
 pub(crate) struct LsnWrapper(pub(crate) Lsn);
 
 impl From<Lsn> for LsnWrapper {
@@ -2570,7 +2570,7 @@ impl From<Lsn> for LsnWrapper {
     }
 }
 
-impl FromSql<crate::schema::sql_types::PgLsn, Pg> for LsnWrapper {
+impl FromSql<diesel::sql_types::PgLsn, Pg> for LsnWrapper {
     fn from_sql(
         bytes: <Pg as diesel::backend::Backend>::RawValue<'_>,
     ) -> diesel::deserialize::Result<Self> {
@@ -2582,7 +2582,7 @@ impl FromSql<crate::schema::sql_types::PgLsn, Pg> for LsnWrapper {
     }
 }
 
-impl ToSql<crate::schema::sql_types::PgLsn, Pg> for LsnWrapper {
+impl ToSql<diesel::sql_types::PgLsn, Pg> for LsnWrapper {
     fn to_sql<'b>(
         &'b self,
         out: &mut diesel::serialize::Output<'b, '_, Pg>,
