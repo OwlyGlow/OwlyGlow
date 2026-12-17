@@ -1,10 +1,10 @@
 use std::env;
-use std::io::Cursor;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use anyhow::{Context, bail};
-use rustls::crypto::ring;
+use rustls::pki_types::CertificateDer;
+use rustls::pki_types::pem::PemObject as _;
 
 /// We use an internal certificate authority when establishing a TLS connection with compute.
 fn load_internal_certs(store: &mut rustls::RootCertStore) -> anyhow::Result<()> {
@@ -16,7 +16,7 @@ fn load_internal_certs(store: &mut rustls::RootCertStore) -> anyhow::Result<()> 
     let ca = std::fs::read(&ca_file)
         .with_context(|| format!("could not read CA from {}", ca_file.display()))?;
 
-    for cert in rustls_pemfile::certs(&mut Cursor::new(&*ca)) {
+    for cert in CertificateDer::pem_slice_iter(&ca) {
         store
             .add(cert.context("could not parse internal CA certificate")?)
             .context("could not parse internal CA certificate")?;
@@ -51,7 +51,7 @@ fn load_compute_certs() -> anyhow::Result<Arc<rustls::RootCertStore>> {
 /// This function is blocking.
 pub fn compute_client_config_with_root_certs() -> anyhow::Result<rustls::ClientConfig> {
     Ok(
-        rustls::ClientConfig::builder_with_provider(Arc::new(ring::default_provider()))
+        rustls::ClientConfig::builder_with_provider(Arc::new(crate::tls::ring_provider()))
             .with_safe_default_protocol_versions()
             .expect("ring should support the default protocol versions")
             .with_root_certificates(load_compute_certs()?)
@@ -66,7 +66,7 @@ pub fn compute_client_config_with_certs(
     let mut store = rustls::RootCertStore::empty();
     store.add_parsable_certificates(certs);
 
-    rustls::ClientConfig::builder_with_provider(Arc::new(ring::default_provider()))
+    rustls::ClientConfig::builder_with_provider(Arc::new(crate::tls::ring_provider()))
         .with_safe_default_protocol_versions()
         .expect("ring should support the default protocol versions")
         .with_root_certificates(store)

@@ -365,8 +365,9 @@ pub async fn import_basebackup_from_tar(
     let mut entries = Archive::new(reader).entries()?;
     while let Some(base_tar_entry) = entries.next().await {
         let mut entry = base_tar_entry?;
+        // The size from a PAX header, if any, overrides the one in the ustar header.
+        let len = entry.effective_size() as usize;
         let header = entry.header();
-        let len = header.entry_size()? as usize;
         let file_path = header.path()?.into_owned();
 
         match header.entry_type() {

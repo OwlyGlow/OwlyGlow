@@ -19,6 +19,5 @@ pq_proto.workspace = true
 
 [dev-dependencies]
 once_cell.workspace = true
-rustls-pemfile.workspace = true
 tokio-postgres.workspace = true
 tokio-postgres-rustls.workspace = true

@@ -56,7 +56,7 @@ where
         // if there's no default provider and both ring+aws-lc-rs are enabled
         // this the tls settings on tonic will not work.
         // erroring is ok.
-        rustls::crypto::ring::default_provider()
+        http_utils::tls_certs::ring_provider()
             .install_default()
             .ok();
         tonic_endpoint = tonic_endpoint.tls_config(tls_config)?;

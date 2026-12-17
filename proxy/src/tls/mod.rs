@@ -10,6 +10,16 @@ use sha2::{Digest, Sha256};
 use tracing::{error, info};
 use x509_cert::der::{Reader, SliceReader, oid};
 
+/// The *ring* rustls crypto provider the proxy has always used.
+///
+/// OwlyGlow: rustls 0.23.48 deprecated `ring::default_provider()` because *ring*
+/// has no post-quantum key exchange. Switching the provider (to aws-lc-rs) is a
+/// separate decision; until then the deprecation is allowed in this one place.
+#[allow(deprecated)]
+pub fn ring_provider() -> rustls::crypto::CryptoProvider {
+    rustls::crypto::ring::default_provider()
+}
+
 /// <https://github.com/postgres/postgres/blob/ca481d3c9ab7bf69ff0c8d71ad3951d407f6a33c/src/include/libpq/pqcomm.h#L159>
 pub const PG_ALPN_PROTOCOL: &[u8] = b"postgresql";
 

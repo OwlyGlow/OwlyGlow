@@ -6,19 +6,39 @@ use camino::Utf8Path;
 use metrics::{IntCounterVec, UIntGaugeVec, register_int_counter_vec, register_uint_gauge_vec};
 use once_cell::sync::Lazy;
 use rustls::{
-    pki_types::{CertificateDer, PrivateKeyDer, UnixTime},
+    pki_types::{
+        CertificateDer, PrivateKeyDer, UnixTime,
+        pem::{self, PemObject as _},
+    },
     server::{ClientHello, ResolvesServerCert},
     sign::CertifiedKey,
 };
 use x509_cert::der::Reader;
 
+/// The *ring* rustls crypto provider, the only one the workspace enables.
+///
+/// OwlyGlow: rustls 0.23.48 deprecated `ring::default_provider()` (no post-quantum
+/// key exchange) and `ServerConfig::builder()`. Moving to aws-lc-rs is a separate
+/// decision; until then the deprecation is allowed here only.
+#[allow(deprecated)]
+pub fn ring_provider() -> rustls::crypto::CryptoProvider {
+    rustls::crypto::ring::default_provider()
+}
+
+/// What `rustls::ServerConfig::builder()` did: the *ring* provider and the safe
+/// default protocol versions (TLS 1.2 and 1.3).
+pub fn server_config_builder() -> rustls::ConfigBuilder<rustls::ServerConfig, rustls::WantsVerifier>
+{
+    rustls::ServerConfig::builder_with_provider(Arc::new(ring_provider()))
+        .with_safe_default_protocol_versions()
+        .expect("ring supports the default protocol versions")
+}
+
 pub async fn load_cert_chain(filename: &Utf8Path) -> anyhow::Result<Vec<CertificateDer<'static>>> {
     let cert_data = tokio::fs::read(filename)
         .await
         .context(format!("failed reading certificate file {filename:?}"))?;
-    let mut reader = std::io::Cursor::new(&cert_data);
-
-    let cert_chain = rustls_pemfile::certs(&mut reader)
+    let cert_chain = CertificateDer::pem_slice_iter(&cert_data)
         .collect::<Result<Vec<_>, _>>()
         .context(format!("failed parsing certificate from file {filename:?}"))?;
 
@@ -29,15 +49,14 @@ pub async fn load_private_key(filename: &Utf8Path) -> anyhow::Result<PrivateKeyD
     let key_data = tokio::fs::read(filename)
         .await
         .context(format!("failed reading private key file {filename:?}"))?;
-    let mut reader = std::io::Cursor::new(&key_data);
-
-    let key = rustls_pemfile::private_key(&mut reader)
-        .context(format!("failed parsing private key from file {filename:?}"))?;
-
-    key.ok_or(anyhow::anyhow!(
-        "no private key found in {}",
-        filename.as_str(),
-    ))
+    match PrivateKeyDer::from_pem_slice(&key_data) {
+        Ok(key) => Ok(key),
+        Err(pem::Error::NoItemsFound) => Err(anyhow::anyhow!(
+            "no private key found in {}",
+            filename.as_str(),
+        )),
+        Err(e) => Err(e).context(format!("failed parsing private key from file {filename:?}")),
+    }
 }
 
 pub async fn load_certified_key(
@@ -47,9 +66,7 @@ pub async fn load_certified_key(
     let cert_chain = load_cert_chain(cert_filename).await?;
     let key = load_private_key(key_filename).await?;
 
-    let key = rustls::crypto::ring::default_provider()
-        .key_provider
-        .load_private_key(key)?;
+    let key = ring_provider().key_provider.load_private_key(key)?;
 
     let certified_key = CertifiedKey::new(cert_chain, key);
     certified_key.keys_match()?;

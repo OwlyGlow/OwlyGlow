@@ -440,29 +440,29 @@ impl WalIngest {
             );
             return Ok(());
         };
-        if let Some(blknum) = new_vm_blk {
-            if blknum >= vm_size {
-                critical_timeline!(
-                    modification.tline.tenant_shard_id,
-                    modification.tline.timeline_id,
-                    // Hadron: No need to raise the corruption flag here; the caller of `ingest_record()` will do it.
-                    None::<&AtomicBool>,
-                    "new_vm_blk {blknum} not in {vm_rel} of size {vm_size}"
-                );
-                new_vm_blk = None;
-            }
+        if let Some(blknum) = new_vm_blk
+            && blknum >= vm_size
+        {
+            critical_timeline!(
+                modification.tline.tenant_shard_id,
+                modification.tline.timeline_id,
+                // Hadron: No need to raise the corruption flag here; the caller of `ingest_record()` will do it.
+                None::<&AtomicBool>,
+                "new_vm_blk {blknum} not in {vm_rel} of size {vm_size}"
+            );
+            new_vm_blk = None;
         }
-        if let Some(blknum) = old_vm_blk {
-            if blknum >= vm_size {
-                critical_timeline!(
-                    modification.tline.tenant_shard_id,
-                    modification.tline.timeline_id,
-                    // Hadron: No need to raise the corruption flag here; the caller of `ingest_record()` will do it.
-                    None::<&AtomicBool>,
-                    "old_vm_blk {blknum} not in {vm_rel} of size {vm_size}"
-                );
-                old_vm_blk = None;
-            }
+        if let Some(blknum) = old_vm_blk
+            && blknum >= vm_size
+        {
+            critical_timeline!(
+                modification.tline.tenant_shard_id,
+                modification.tline.timeline_id,
+                // Hadron: No need to raise the corruption flag here; the caller of `ingest_record()` will do it.
+                None::<&AtomicBool>,
+                "old_vm_blk {blknum} not in {vm_rel} of size {vm_size}"
+            );
+            old_vm_blk = None;
         }
 
         if new_vm_blk.is_none() && old_vm_blk.is_none() {
@@ -1262,10 +1262,10 @@ impl WalIngest {
             }
         });
 
-        if let Some(max_xid) = max_mbr_xid {
-            if self.checkpoint.update_next_xid(max_xid) {
-                self.checkpoint_modified = true;
-            }
+        if let Some(max_xid) = max_mbr_xid
+            && self.checkpoint.update_next_xid(max_xid)
+        {
+            self.checkpoint_modified = true;
         }
         Ok(())
     }
@@ -1455,15 +1455,14 @@ impl WalIngest {
         // Postgres 19: a checkpoint record also carries whether logical decoding is on, which
         // the checkpoint kept here, like oldestXid below, takes from it. (The dispatch below
         // reads the record's bytes too; this reads them first, without consuming them.)
-        if info == pg_constants::XLOG_CHECKPOINT_ONLINE
-            || info == pg_constants::XLOG_CHECKPOINT_SHUTDOWN
+        if (info == pg_constants::XLOG_CHECKPOINT_ONLINE
+            || info == pg_constants::XLOG_CHECKPOINT_SHUTDOWN)
+            && let CheckPoint::V19(cp) = &mut self.checkpoint
         {
-            if let CheckPoint::V19(cp) = &mut self.checkpoint {
-                let xlog_checkpoint = postgres_ffi::v19::CheckPoint::decode(
-                    &buf[..postgres_ffi::v19::xlog_utils::SIZEOF_CHECKPOINT],
-                )?;
-                cp.logicalDecodingEnabled = xlog_checkpoint.logicalDecodingEnabled;
-            }
+            let xlog_checkpoint = postgres_ffi::v19::CheckPoint::decode(
+                &buf[..postgres_ffi::v19::xlog_utils::SIZEOF_CHECKPOINT],
+            )?;
+            cp.logicalDecodingEnabled = xlog_checkpoint.logicalDecodingEnabled;
         }
 
         enum_pgversion_dispatch!(&mut self.checkpoint, CheckPoint, cp, {
@@ -1756,10 +1755,11 @@ impl WalIngest {
                 }
 
                 static LOGGED: RateLimitPerPgVersion = RateLimitPerPgVersion::new();
-                if let Some(rate_limiter) = LOGGED.rate_limiter(modification.tline.pg_version) {
-                    if let Ok(mut locked) = rate_limiter.try_lock() {
-                        locked.call(|| {
-                            info!(
+                if let Some(rate_limiter) = LOGGED.rate_limiter(modification.tline.pg_version)
+                    && let Ok(mut locked) = rate_limiter.try_lock()
+                {
+                    locked.call(|| {
+                        info!(
                                 lsn=%modification.get_lsn(),
                                 pg_version=%modification.tline.pg_version,
                                 rel=%rel,
@@ -1767,8 +1767,7 @@ impl WalIngest {
                                 gap_blocks_filled,
                                 new_nblocks,
                                 old_nblocks);
-                        });
-                    }
+                    });
                 }
             }
         }

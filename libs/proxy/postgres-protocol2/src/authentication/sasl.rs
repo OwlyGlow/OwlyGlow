@@ -241,7 +241,7 @@ impl ScramSha256 {
                     hmac.update(name);
 
                     let mut key = [0u8; 32];
-                    key.copy_from_slice(hmac.finalize().into_bytes().as_slice());
+                    key.copy_from_slice(&hmac.finalize().into_bytes());
                     key
                 };
 

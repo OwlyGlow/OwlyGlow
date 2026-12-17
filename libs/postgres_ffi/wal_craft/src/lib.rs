@@ -15,7 +15,9 @@ use postgres_ffi::{
 
 macro_rules! xlog_utils_test {
     ($version:ident) => {
-        #[path = "."]
+        // Only the test build has file modules under this one; elsewhere rustc
+        // reports the attribute as unused.
+        #[cfg_attr(test, path = ".")]
         mod $version {
             #[allow(unused_imports)]
             pub use postgres_ffi::$version::wal_craft_test_export::*;

@@ -44,8 +44,7 @@ impl ProjectInfoCache {
         let endpoints = self
             .project2ep
             .get(&project_id)
-            .map(|kv| kv.value().clone())
-            .unwrap_or_default();
+            .map_or_default(|kv| kv.value().clone());
         for endpoint_id in endpoints {
             self.ep_controls.invalidate(&endpoint_id);
         }
@@ -56,8 +55,7 @@ impl ProjectInfoCache {
         let endpoints = self
             .account2ep
             .get(&account_id)
-            .map(|kv| kv.value().clone())
-            .unwrap_or_default();
+            .map_or_default(|kv| kv.value().clone());
         for endpoint_id in endpoints {
             self.ep_controls.invalidate(&endpoint_id);
         }
@@ -75,8 +73,7 @@ impl ProjectInfoCache {
         let endpoints = self
             .project2ep
             .get(&project_id)
-            .map(|kv| kv.value().clone())
-            .unwrap_or_default();
+            .map_or_default(|kv| kv.value().clone());
         for endpoint_id in endpoints {
             self.role_controls.invalidate(&(endpoint_id, role_name));
         }

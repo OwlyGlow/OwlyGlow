@@ -454,7 +454,7 @@ fn start_pageserver(
         .with_context(|| {
             format!(
                 "create broker client for uri={:?} keepalive_interval={:?}",
-                &conf.broker_endpoint, conf.broker_keepalive_interval,
+                conf.broker_endpoint, conf.broker_keepalive_interval,
             )
         })?;
 
@@ -497,7 +497,7 @@ fn start_pageserver(
             conf.ssl_cert_reload_period,
         ))?;
 
-        let server_config = rustls::ServerConfig::builder()
+        let server_config = http_utils::tls_certs::server_config_builder()
             .with_no_client_auth()
             .with_cert_resolver(resolver);
 

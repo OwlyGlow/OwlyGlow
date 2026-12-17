@@ -17,3 +17,8 @@ disallowed-macros = [
 ]
 
 allow-unwrap-in-tests = true
+
+# OwlyGlow: after the 2026 dependency updates `tonic::Status` and a few pageserver
+# error enums exceed clippy's default 128 bytes, and boxing every gRPC error is not
+# worth it for these paths.
+large-error-threshold = 512

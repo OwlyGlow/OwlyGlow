@@ -41,8 +41,12 @@ where
         g.lfc_used.set(lfc_metrics.lfc_used);
         g.lfc_writes.set(lfc_metrics.lfc_writes);
 
-        for i in 0..60 {
-            let val = lfc_metrics.lfc_approximate_working_set_size_windows[i];
+        for (i, &val) in lfc_metrics
+            .lfc_approximate_working_set_size_windows
+            .iter()
+            .enumerate()
+            .take(60)
+        {
             g.lfc_approximate_working_set_size_windows
                 .set(MinuteAsSeconds(i), val);
         }

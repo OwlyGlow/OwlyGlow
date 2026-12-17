@@ -253,6 +253,8 @@ async fn load_timelines_from_db(
 
     // Use rustls (Neon requires TLS)
     let root_store = TLS_ROOTS.get_or_try_init(load_certs)?.clone();
+    // OwlyGlow: rustls 0.23.48 deprecated ring's provider (no post-quantum key exchange).
+    #[allow(deprecated)]
     let client_config =
         rustls::ClientConfig::builder_with_provider(Arc::new(ring::default_provider()))
             .with_safe_default_protocol_versions()

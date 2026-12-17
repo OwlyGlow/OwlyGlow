@@ -84,7 +84,7 @@ fn main() -> anyhow::Result<()> {
         let report = profiler.report().build()?;
         drop(profiler); // stop profiling
         let file = File::create("profile.svg")?;
-        report.flamegraph(file)?;
+        http_utils::flamegraph::write_cpu_flamegraph(&report, file)?;
         info!("wrote CPU profile flamegraph to profile.svg")
     }
 

@@ -1,6 +1,7 @@
 pub mod endpoint;
 pub mod error;
 pub mod failpoints;
+pub mod flamegraph;
 pub mod json;
 pub mod request;
 pub mod server;

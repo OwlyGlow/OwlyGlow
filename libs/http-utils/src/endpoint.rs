@@ -446,9 +446,8 @@ pub async fn profile_cpu_handler(req: Request<Body>) -> Result<Response<Body>, A
 
         Format::Svg => {
             let mut body = Vec::new();
-            report
-                .flamegraph(&mut body)
-                .map_err(|err| ApiError::InternalServerError(err.into()))?;
+            crate::flamegraph::write_cpu_flamegraph(&report, &mut body)
+                .map_err(ApiError::InternalServerError)?;
             Response::builder()
                 .status(200)
                 .header(CONTENT_TYPE, "image/svg+xml")

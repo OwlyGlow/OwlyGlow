@@ -267,10 +267,7 @@ impl NeonOptions {
     const ENDPOINT_TYPE: &'static str = "endpoint_type";
 
     pub(crate) fn parse_params(params: &StartupMessageParams) -> Self {
-        params
-            .options_raw()
-            .map(Self::parse_from_iter)
-            .unwrap_or_default()
+        params.options_raw().map_or_default(Self::parse_from_iter)
     }
 
     pub(crate) fn parse_options_raw(options: &str) -> Self {

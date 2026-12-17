@@ -18,7 +18,9 @@ use std::time::Duration;
 
 use base64::Engine as _;
 use base64::prelude::BASE64_URL_SAFE_NO_PAD;
-use ed25519_dalek::{Signature, Signer, SigningKey};
+use ed25519_dalek::SigningKey;
+use ed25519_dalek::ed25519::Signature;
+use ed25519_dalek::ed25519::signature::Signer as _;
 use futures::future::poll_fn;
 use futures::{Future, FutureExt};
 use indexmap::IndexMap;

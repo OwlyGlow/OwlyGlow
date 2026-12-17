@@ -162,7 +162,7 @@ pub(crate) async fn handle(
                 _ => None,
             };
             fn get<'a, T: Default>(db: Option<&'a DbError>, x: impl FnOnce(&'a DbError) -> T) -> T {
-                db.map(x).unwrap_or_default()
+                db.map_or_default(x)
             }
 
             if let Some(db_error) = db_error {
