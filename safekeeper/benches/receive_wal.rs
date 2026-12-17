@@ -182,10 +182,10 @@ fn bench_wal_acceptor(c: &mut Criterion) {
                     }
                     // Wait for the last message to get flushed.
                     while let Some(reply) = reply_rx.recv().await {
-                        if let AcceptorProposerMessage::AppendResponse(resp) = reply {
-                            if resp.flush_lsn >= final_lsn {
-                                return;
-                            }
+                        if let AcceptorProposerMessage::AppendResponse(resp) = reply
+                            && resp.flush_lsn >= final_lsn
+                        {
+                            return;
                         }
                     }
                     panic!("disconnected")
@@ -280,10 +280,10 @@ fn bench_wal_acceptor_throughput(c: &mut Criterion) {
 
                 // Wait for last message to get flushed.
                 while let Some(reply) = reply_rx.recv().await {
-                    if let AcceptorProposerMessage::AppendResponse(resp) = reply {
-                        if resp.flush_lsn >= walgen.lsn {
-                            return;
-                        }
+                    if let AcceptorProposerMessage::AppendResponse(resp) = reply
+                        && resp.flush_lsn >= walgen.lsn
+                    {
+                        return;
                     }
                 }
                 panic!("disconnected")

@@ -432,6 +432,10 @@ jobs:
             echo >&2 "Uncommitted changes in diesel schema"
 
             git diff .
+            msg=$(git diff storage_controller/src/schema.rs | head -c 4000)
+            msg=${msg//'%'/'%25'}
+            msg=${msg//$'\n'/'%0A'}
+            echo "::error title=diesel schema differs::${msg}"
             exit 1
           fi
 
