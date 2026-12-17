@@ -1,11 +1,5 @@
 // @generated automatically by Diesel CLI.
 
-pub mod sql_types {
-    #[derive(diesel::query_builder::QueryId, diesel::sql_types::SqlType)]
-    #[diesel(postgres_type(name = "pg_lsn", schema = "pg_catalog"))]
-    pub struct PgLsn;
-}
-
 diesel::table! {
     controllers (address, started_at) {
         address -> Varchar,
@@ -106,9 +100,6 @@ diesel::table! {
 }
 
 diesel::table! {
-    use diesel::sql_types::*;
-    use super::sql_types::PgLsn;
-
     timelines (tenant_id, timeline_id) {
         tenant_id -> Varchar,
         timeline_id -> Varchar,
