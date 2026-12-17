@@ -140,8 +140,9 @@ mod tests {
         // probably numbers are too small to truly represent the probabilities.
         assert_eq!(eval_precision(100, 4096.0, 0.90), 100);
         assert_eq!(eval_precision(1000, 4096.0, 0.90), 1000);
-        assert_eq!(eval_precision(100, 4096.0, 0.1), 100);
-        assert_eq!(eval_precision(1000, 4096.0, 0.1), 978);
+        // The exact counts depend on ahash's output for the fixed seeds.
+        assert_eq!(eval_precision(100, 4096.0, 0.1), 99);
+        assert_eq!(eval_precision(1000, 4096.0, 0.1), 994);
     }
 
     // returns memory usage in bytes, and the time complexity per insert.
