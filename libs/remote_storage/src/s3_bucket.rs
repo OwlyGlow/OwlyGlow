@@ -135,6 +135,18 @@ impl S3Bucket {
             .set_mode(Some(RetryMode::Adaptive));
         s3_config_builder = s3_config_builder.retry_config(retry_config.build());
 
+        // Since aws-sdk-s3 1.69 the SDK checksums every request and response by default and
+        // sends uploads as `aws-chunked`. Many S3-compatible stores (and the moto mock used by
+        // the tests) store such bodies with the chunk framing, which corrupts the objects. Only
+        // compute checksums where the API requires them, as the SDK did before.
+        s3_config_builder = s3_config_builder
+            .request_checksum_calculation(
+                aws_sdk_s3::config::RequestChecksumCalculation::WhenRequired,
+            )
+            .response_checksum_validation(
+                aws_sdk_s3::config::ResponseChecksumValidation::WhenRequired,
+            );
+
         let s3_config = s3_config_builder.build();
         let client = aws_sdk_s3::Client::from_conf(s3_config);
 
