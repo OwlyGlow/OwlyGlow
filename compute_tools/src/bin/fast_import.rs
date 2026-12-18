@@ -611,11 +611,12 @@ pub(crate) async fn main() -> anyhow::Result<()> {
     // Initialize AWS clients only if s3_prefix is specified
     let (s3_client, kms_client) = if args.s3_prefix.is_some() {
         // Create AWS config with enhanced retry settings
-        // OwlyGlow: v2025_01_17 selects the hyper 1.x HTTPS client, the only one this build
-        // ships (older versions fall back to it with a warning). Later versions also read
-        // HTTP(S)_PROXY and change retries and timeouts; not wanted here.
+        // OwlyGlow: behavior versions before v2026_01_12 ask for the legacy hyper 0.14 client,
+        // which this build doesn't ship (the SDK falls back to hyper 1.x with a warning).
+        // v2026_01_12 also adds a 3.1s connect timeout and honours HTTP(S)_PROXY/NO_PROXY;
+        // its default retries are overridden below.
         #[allow(deprecated)]
-        let config = aws_config::defaults(BehaviorVersion::v2025_01_17())
+        let config = aws_config::defaults(BehaviorVersion::v2026_01_12())
             .retry_config(
                 aws_config::retry::RetryConfig::standard()
                     .with_max_attempts(5) // Retry up to 5 times

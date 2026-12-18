@@ -94,13 +94,15 @@ impl S3Bucket {
         // AWS SDK requires us to specify how the RetryConfig should sleep when it wants to back off
         let sleep_impl: Arc<dyn AsyncSleep> = Arc::new(TokioSleep::new());
 
-        // OwlyGlow: v2025_01_17 selects the hyper 1.x HTTPS client, which is the one this build
-        // ships (with v2023_11_09 the SDK falls back to it anyway, logging a warning on every
-        // client). v2024_03_28 also enabled stalled stream protection for uploads: keep it off
-        // for uploads, as with v2023_11_09 (https://github.com/neondatabase/neon/issues/7665).
+        // OwlyGlow: behavior versions before v2026_01_12 ask for the legacy hyper 0.14 client,
+        // which this build doesn't ship: the SDK then uses hyper 1.x anyway but logs a warning,
+        // which fails the pageserver log checks. v2026_01_12 also adds a 3.1s connect timeout,
+        // honours HTTP(S)_PROXY/NO_PROXY and turns retries on by default (we set our own below).
+        // v2024_03_28 enabled stalled stream protection for uploads: keep it off for uploads,
+        // as with v2023_11_09 (https://github.com/neondatabase/neon/issues/7665).
         let sdk_config_loader: aws_config::ConfigLoader = aws_config::defaults(
             #[allow(deprecated)]
-            BehaviorVersion::v2025_01_17(),
+            BehaviorVersion::v2026_01_12(),
         )
         .stalled_stream_protection(
             aws_config::stalled_stream_protection::StalledStreamProtectionConfig::enabled()
