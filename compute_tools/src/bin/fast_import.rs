@@ -621,6 +621,13 @@ pub(crate) async fn main() -> anyhow::Result<()> {
                     .with_initial_backoff(std::time::Duration::from_millis(200)) // Start with 200ms delay
                     .with_max_backoff(std::time::Duration::from_secs(5)), // Cap at 5 seconds
             )
+            // Checksums only where required, as before aws-sdk-s3 1.69 (see remote_storage's s3_bucket.rs)
+            .request_checksum_calculation(
+                aws_sdk_s3::config::RequestChecksumCalculation::WhenRequired,
+            )
+            .response_checksum_validation(
+                aws_sdk_s3::config::ResponseChecksumValidation::WhenRequired,
+            )
             .load()
             .await;
 
