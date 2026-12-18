@@ -256,15 +256,17 @@ impl MemoryStatus {
     /// by 1/8 of the smaller value, and within 128MiB.
     /// See tests::check_similarity_behaviour for examples of behaviour
     fn status_is_close_or_similar(&self, other: &MemoryStatus) -> bool {
-        let margin;
-        let diff;
-        if self.non_reclaimable >= other.non_reclaimable {
-            margin = other.non_reclaimable / 8;
-            diff = self.non_reclaimable - other.non_reclaimable;
+        let (margin, diff) = if self.non_reclaimable >= other.non_reclaimable {
+            (
+                other.non_reclaimable / 8,
+                self.non_reclaimable - other.non_reclaimable,
+            )
         } else {
-            margin = self.non_reclaimable / 8;
-            diff = other.non_reclaimable - self.non_reclaimable;
-        }
+            (
+                self.non_reclaimable / 8,
+                other.non_reclaimable - self.non_reclaimable,
+            )
+        };
 
         diff < margin && diff < 128 * 1024 * 1024
     }
