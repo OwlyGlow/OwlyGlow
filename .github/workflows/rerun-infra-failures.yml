@@ -3,8 +3,11 @@ name: Rerun infrastructure failures
 # OwlyGlow: GitHub-hosted runners sometimes die under a job ("The hosted runner
 # lost communication with the server") or fail to start it. Those failures say
 # nothing about the code, so the failed jobs of such a run are re-run, at most
-# twice. A run with any other failure is left alone: a real failure must stay
-# visible, and re-running the regression suite costs hours.
+# twice. A real failure is not re-run: it must stay visible, and re-running the
+# regression suite costs hours. When a run has both (cargo-deny fails for real on
+# every run until the advisories are fixed), only the first infrastructure-failed
+# job is re-run, with the jobs that depend on it: GitHub cannot re-run a chosen
+# set of jobs at once, and a single-job re-run needs the run to be completed.
 #
 # workflow_run only fires for this file as it is on the default branch.
 
@@ -45,19 +48,26 @@ jobs:
           fi
 
           real=0
+          infra_id=
           while IFS=$'\t' read -r id name; do
             msgs=$(gh api "/repos/${GITHUB_REPOSITORY}/check-runs/${id}/annotations?per_page=100" \
               --jq '.[] | select(.annotation_level == "failure") | .message')
             if grep -qE "${infra}" <<< "${msgs}"; then
               echo "::notice title=infrastructure failure::${name}"
+              infra_id=${infra_id:-${id}}
             else
               echo "::notice title=real failure::${name}"
               real=1
             fi
           done < failed.tsv
 
+          if [ -z "${infra_id}" ]; then
+            echo "::notice::no job failed because of the infrastructure; not re-running"
+            exit 0
+          fi
           if [ "${real}" -ne 0 ]; then
-            echo "::notice::at least one job failed for a reason other than the infrastructure; not re-running"
+            echo "::notice::some jobs failed for real; re-running only job ${infra_id} and its dependents"
+            gh api -X POST "/repos/${GITHUB_REPOSITORY}/actions/jobs/${infra_id}/rerun"
             exit 0
           fi
           echo "::notice::re-running the failed jobs of run ${RUN_ID} (attempt ${RUN_ATTEMPT})"
