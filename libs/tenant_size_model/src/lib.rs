@@ -34,7 +34,7 @@ pub struct StorageModel {
 ///
 #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Segment {
-    /// Previous segment index into ['Storage::segments`], if any.
+    /// Previous segment index into [`StorageModel::segments`], if any.
     pub parent: Option<usize>,
 
     /// LSN at this point
