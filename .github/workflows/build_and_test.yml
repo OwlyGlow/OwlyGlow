@@ -1132,6 +1132,22 @@ jobs:
         with:
           path: /tmp/compose-test.log
           title: docker-compose test (${{ matrix.arch }}, ${{ matrix.pg_version }})
+      # The tail above usually shows the contrib run, which comes after the extension
+      # tests: report the failed tests and their diffs (postgis writes *_diff files) too.
+      - name: Extract docker-compose test failures
+        if: failure()
+        run: |
+          [ -f /tmp/compose-test.log ] || exit 0
+          awk '/^not ok/ { print; next }
+               /_diff:$|^diff |^--- .*regression|^\*\*\* .*expected/ { left = 40 }
+               left > 0 { print; left-- }' /tmp/compose-test.log | head -n 400 > /tmp/compose-failures.log
+      - name: Annotate docker-compose test failure details
+        if: failure()
+        uses: ./.github/actions/annotate-log-tail
+        with:
+          path: /tmp/compose-failures.log
+          title: docker-compose failed tests (${{ matrix.arch }}, ${{ matrix.pg_version }})
+          lines: '150'
       - name: Annotate docker-compose services logs
         if: failure()
         uses: ./.github/actions/annotate-log-tail
