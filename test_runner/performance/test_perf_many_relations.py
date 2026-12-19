@@ -6,7 +6,7 @@ from fixtures.benchmark_fixture import NeonBenchmarker
 from fixtures.compare_fixtures import RemoteCompare
 from fixtures.log_helper import log
 from fixtures.neon_fixtures import NeonEnvBuilder, wait_for_last_flush_lsn
-from fixtures.utils import shared_buffers_for_max_cu
+from fixtures.utils import on_hosted_runner, shared_buffers_for_max_cu
 
 
 def get_num_relations(default: int = 1000) -> list[int]:
@@ -146,7 +146,10 @@ def test_perf_simple_many_relations_reldir(
                 END $$;
                 """,
                     "COMMIT",
-                ]
+                ],
+                # OwlyGlow: a batch of 5000 legacy (v1) relations takes longer than the
+                # default 120s statement timeout on a hosted runner
+                **({"options": "-cstatement_timeout=900s"} if on_hosted_runner() else {}),
             )
             begin = end
             if begin >= n:

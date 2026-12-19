@@ -388,6 +388,16 @@ def start_in_background(
         return spawned_process
 
 
+def on_hosted_runner() -> bool:
+    """
+    OwlyGlow: whether the benchmarks run on a GitHub-hosted runner (4 vCPU, 16 GB RAM),
+    much smaller than the machines Neon sized them for. The workflow sets
+    OWLYGLOW_HOSTED_RUNNER=true; the heaviest benchmarks then use smaller data sets and
+    longer waits, so their numbers only compare with other hosted-runner runs.
+    """
+    return os.getenv("OWLYGLOW_HOSTED_RUNNER") == "true"
+
+
 def wait_until(
     func: Callable[[], WaitUntilRet],
     name: str | None = None,

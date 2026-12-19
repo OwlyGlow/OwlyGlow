@@ -11,6 +11,7 @@ import pytest
 from fixtures.benchmark_fixture import NeonBenchmarker, PgBenchRunResult
 from fixtures.log_helper import log
 from fixtures.neon_api import NeonAPI, connstr_to_env
+from fixtures.utils import on_hosted_runner
 
 from performance.test_perf_pgbench import utc_now_timestamp
 
@@ -31,9 +32,11 @@ def test_compare_prewarmed_pgbench_perf(neon_compare: NeonCompare):
     ep_ordinary: Endpoint = neon_compare.endpoint
     ep_prewarmed: Endpoint = env.endpoints.create_start("prewarmed")
 
+    # OwlyGlow: scale 100 doesn't initialize twice within the 300s timeout on a hosted runner
+    scale = 20 if on_hosted_runner() else 100
     for ep in [ep_ordinary, ep_prewarmed]:
         connstr: str = ep.connstr()
-        pg_bin.run(["pgbench", "-i", "-I", "dtGvp", connstr, "-s100"])
+        pg_bin.run(["pgbench", "-i", "-I", "dtGvp", connstr, f"-s{scale}"])
         ep.safe_psql("CREATE SCHEMA neon; CREATE EXTENSION neon WITH SCHEMA neon")
         if ep == ep_prewarmed:
             client = ep.http_client()

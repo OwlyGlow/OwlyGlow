@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from fixtures.benchmark_fixture import MetricReport, PgBenchInitResult, PgBenchRunResult
-from fixtures.utils import get_scale_for_db
+from fixtures.utils import get_scale_for_db, on_hosted_runner
 
 if TYPE_CHECKING:
     from fixtures.compare_fixtures import PgCompare
@@ -198,6 +198,9 @@ def get_durations_matrix(default: int = 45) -> list[int]:
 
 
 def get_scales_matrix(default: int = 10) -> list[int]:
+    # OwlyGlow: a tenth of the data on GitHub-hosted runners (scale 1000 is ~15 GB)
+    if on_hosted_runner():
+        default = max(1, default // 10)
     scales = os.getenv("TEST_PG_BENCH_SCALES_MATRIX", default=str(default))
     rv = []
     for s in scales.split(","):

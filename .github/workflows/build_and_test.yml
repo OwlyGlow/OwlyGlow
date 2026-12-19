@@ -38,7 +38,7 @@ jobs:
   cancel-previous-e2e-tests:
     needs: [ check-permissions ]
     if: ${{ (vars.NEON_INFRA == 'true') && (github.event_name == 'pull_request') }}  # OwlyGlow: Neon infrastructure only
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Harden the runner (Audit all outbound calls)
@@ -159,7 +159,7 @@ jobs:
   # corresponding REL_*_STABLE_neon branches.
   check-submodules:
     needs: [ check-permissions ]
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     steps:
       - name: Harden the runner (Audit all outbound calls)
         uses: step-security/harden-runner@4d991eb9b905ef189e4c376166672c3f2f230481 # v2.11.0
@@ -346,6 +346,10 @@ jobs:
       contents: write
       pull-requests: write
     runs-on: ubuntu-24.04-arm
+    # OwlyGlow: benchmarks measure performance, they don't decide whether a build is
+    # good: a failed benchmark is reported (job annotations, test report) but doesn't
+    # fail the run, so main can be green and later runs find its artifacts.
+    continue-on-error: true
     container:
       image: ${{ needs.build-build-tools-image.outputs.image }}-bookworm
       credentials:
@@ -386,13 +390,16 @@ jobs:
           TEST_RESULT_CONNSTR: "${{ secrets.REGRESS_TEST_RESULT_CONNSTR_NEW }}"
           PAGESERVER_VIRTUAL_FILE_IO_ENGINE: tokio-epoll-uring
           SYNC_BETWEEN_TESTS: true
+          # OwlyGlow: smaller data sets and longer waits for the heaviest benchmarks
+          # (test_runner/fixtures/utils.py: on_hosted_runner)
+          OWLYGLOW_HOSTED_RUNNER: "true"
       # XXX: no coverage data handling here, since benchmarks are run on release builds,
       # while coverage is currently collected for the debug ones
 
   report-benchmarks-results-to-slack:
     needs: [ benchmarks, create-test-report ]
     if: ${{ (vars.NEON_INFRA == 'true') && (github.ref_name == 'main' && !cancelled() && contains(fromJSON('["success", "failure"]'), needs.benchmarks.result)) }}  # OwlyGlow: Neon infrastructure only
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
 
     steps:
     - name: Harden the runner (Audit all outbound calls)
@@ -703,7 +710,7 @@ jobs:
   neon-image:
     needs: [ neon-image-arch, meta ]
     if: ${{ contains(fromJSON('["push-main", "pr", "storage-rc-pr", "proxy-rc-pr"]'), needs.meta.outputs.run-kind) }}
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     permissions:
       id-token: write # aws-actions/configure-aws-credentials
       statuses: write
@@ -865,7 +872,7 @@ jobs:
       statuses: write
       contents: read
       packages: write
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
 
     strategy:
       matrix:
@@ -972,7 +979,7 @@ jobs:
     if: ${{ contains(fromJSON('["push-main", "pr", "compute-rc-pr"]'), needs.meta.outputs.run-kind) }}
     permissions:
       packages: write
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     strategy:
       matrix:
         version:
@@ -1240,7 +1247,7 @@ jobs:
 
   generate-image-maps:
     needs: [ meta ]
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     outputs:
       neon-dev: ${{ steps.generate.outputs.neon-dev }}
       neon-prod: ${{ steps.generate.outputs.neon-prod }}
@@ -1429,7 +1436,7 @@ jobs:
   trigger-custom-extensions-build-and-wait:
     needs: [ check-permissions, meta ]
     if: ${{ (vars.NEON_INFRA == 'true') && (contains(fromJSON('["push-main", "pr", "compute-release", "compute-rc-pr"]'), needs.meta.outputs.run-kind)) }}  # OwlyGlow: Neon infrastructure only
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     permissions:
       id-token: write # aws-actions/configure-aws-credentials
       statuses: write
@@ -1678,7 +1685,7 @@ jobs:
     needs: [ meta, deploy ]
     # We want this to run even if (transitive) dependencies are skipped, because deploy should really be successful on release branch workflow runs.
     if: ${{ (vars.NEON_INFRA == 'true') && (contains(fromJSON('["storage-release", "compute-release", "proxy-release"]'), needs.meta.outputs.run-kind) && needs.deploy.result != 'success' && always()) }}  # OwlyGlow: Neon infrastructure only
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     steps:
       - name: Harden the runner (Audit all outbound calls)
         uses: step-security/harden-runner@4d991eb9b905ef189e4c376166672c3f2f230481 # v2.11.0
@@ -1731,7 +1738,7 @@ jobs:
     # `!failure() && !cancelled()` is required because the workflow transitively depends on the job that can be skipped: `push-neon-image-prod` and `push-compute-image-prod`
     if: ${{ (vars.NEON_INFRA == 'true') && (github.ref_name == 'release' && !failure() && !cancelled()) }}  # OwlyGlow: Neon infrastructure only
 
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     steps:
       - name: Harden the runner (Audit all outbound calls)
         uses: step-security/harden-runner@4d991eb9b905ef189e4c376166672c3f2f230481 # v2.11.0
@@ -1825,7 +1832,7 @@ jobs:
       - check-dependencies-rust
       - files-changed
       - test-images
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     steps:
       # The list of possible results:
       # https://docs.github.com/en/actions/learn-github-actions/contexts#needs-context

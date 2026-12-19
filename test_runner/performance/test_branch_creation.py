@@ -14,7 +14,7 @@ from fixtures.benchmark_fixture import MetricReport, NeonBenchmarker
 from fixtures.common_types import Lsn
 from fixtures.log_helper import log
 from fixtures.pageserver.utils import wait_for_last_record_lsn
-from fixtures.utils import wait_until
+from fixtures.utils import on_hosted_runner, wait_until
 
 if TYPE_CHECKING:
     from fixtures.compare_fixtures import NeonCompare
@@ -170,6 +170,8 @@ def test_branch_creation_many(neon_compare: NeonCompare, n_branches: int, shape:
         lambda: env.pageserver.assert_log_contains(
             f".*tenant_id={env.initial_tenant}.*: compaction iteration complete.*", second_start
         ),
+        # OwlyGlow: compacting hundreds of branches takes minutes on a 4 vCPU hosted runner
+        timeout=300 if on_hosted_runner() else 20,
     )
     needle = re.search(" elapsed_ms=([0-9]+)", msg)
     assert needle is not None, "failed to find the elapsed time"
