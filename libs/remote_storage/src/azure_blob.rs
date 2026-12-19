@@ -13,7 +13,7 @@ use std::{env, io};
 use anyhow::{Context, Result, anyhow};
 use azure_core::request_options::{IfMatchCondition, MaxResults, Metadata, Range};
 use azure_core::{Continuable, HttpClient, RetryOptions, TransportOptions};
-use azure_storage::StorageCredentials;
+use azure_storage::{CloudLocation, StorageCredentials};
 use azure_storage_blobs::blob::BlobBlockType;
 use azure_storage_blobs::blob::BlockList;
 use azure_storage_blobs::blob::{Blob, CopyStatus};
@@ -90,7 +90,21 @@ impl AzureBlobStorage {
             StorageCredentials::token_credential(token_credential)
         };
 
-        let builder = ClientBuilder::new(account, credentials)
+        let builder = match &azure_config.endpoint {
+            Some(uri) => {
+                // Validate early: the SDK only parses the URL when building a request.
+                Url::parse(uri).with_context(|| format!("invalid Azure endpoint {uri:?}"))?;
+                ClientBuilder::with_location(
+                    CloudLocation::Custom {
+                        account,
+                        uri: uri.clone(),
+                    },
+                    credentials,
+                )
+            }
+            None => ClientBuilder::new(account, credentials),
+        };
+        let builder = builder
             // we have an outer retry
             .retry(RetryOptions::none())
             // Customize transport to configure conneciton pooling
