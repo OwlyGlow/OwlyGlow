@@ -41,7 +41,7 @@ jobs:
       pull-requests: write # For `gh pr edit`
 
     if: ${{ (vars.NEON_INFRA == 'true') && (contains(fromJSON('["opened", "synchronize", "reopened", "closed"]'), github.event.action) && contains(github.event.pull_request.labels.*.name, 'approved-for-ci-run')) }}  # OwlyGlow: needs Neon infrastructure (release)
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Harden the runner (Audit all outbound calls)
@@ -59,7 +59,7 @@ jobs:
       # For `git push` and `gh pr create` we use CI_ACCESS_TOKEN
 
     if: ${{ (vars.NEON_INFRA == 'true') && (github.event.action == 'labeled' && contains(github.event.pull_request.labels.*.name, 'approved-for-ci-run')) }}  # OwlyGlow: needs Neon infrastructure (release)
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Harden the runner (Audit all outbound calls)
@@ -151,7 +151,7 @@ jobs:
       pull-requests: write # for `gh pr close`
 
     if: ${{ (vars.NEON_INFRA == 'true') && (github.event.action == 'closed' && github.event.pull_request.head.repo.full_name != github.repository) }}  # OwlyGlow: needs Neon infrastructure (release)
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Harden the runner (Audit all outbound calls)

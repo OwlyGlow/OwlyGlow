@@ -44,7 +44,7 @@ defaults:
 
 jobs:
   push-to-container-registry:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     permissions:
       id-token: write  # Required for aws/azure login
       packages: write  # required for pushing to GHCR

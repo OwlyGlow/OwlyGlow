@@ -35,7 +35,7 @@ permissions: {}
 
 jobs:
   check-manifests:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     permissions:
       packages: read # OwlyGlow: GHCR packages of the organization are private by default
     outputs:

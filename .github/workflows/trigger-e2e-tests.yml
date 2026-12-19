@@ -31,7 +31,7 @@ jobs:
   cancel-previous-e2e-tests:
     needs: [ check-permissions ]
     if: ${{ (vars.NEON_INFRA == 'true') && (github.event_name == 'pull_request') }}  # OwlyGlow: needs Neon infrastructure (cloud)
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Harden the runner (Audit all outbound calls)
@@ -57,7 +57,7 @@ jobs:
   trigger-e2e-tests:
     if: ${{ vars.NEON_INFRA == 'true' }}  # OwlyGlow: needs Neon infrastructure (cloud)
     needs: [ meta ]
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     env:
       EVENT_ACTION: ${{ github.event.action }}
       GH_TOKEN: ${{ secrets.CI_ACCESS_TOKEN }}

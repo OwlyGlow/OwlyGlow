@@ -22,7 +22,7 @@ env:
 jobs:
   check-user:
     if: ${{ vars.NEON_INFRA == 'true' }}  # OwlyGlow: needs Neon infrastructure (release)
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
 
     outputs:
       is-member: ${{ steps.check-user.outputs.is-member }}
@@ -69,7 +69,7 @@ jobs:
     if: ${{ (vars.NEON_INFRA == 'true') && (needs.check-user.outputs.is-member == 'false') }}  # OwlyGlow: needs Neon infrastructure (release)
     needs: [ check-user ]
 
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     permissions:
       pull-requests: write # for `gh pr edit`
       issues: write        # for `gh issue edit`

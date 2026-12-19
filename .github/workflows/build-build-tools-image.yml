@@ -41,7 +41,7 @@ permissions: {}
 
 jobs:
   check-image:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     outputs:
       archs: ${{ steps.set-variables.outputs.archs }}
       debians: ${{ steps.set-variables.outputs.debians }}
@@ -162,7 +162,7 @@ jobs:
 
   merge-images:
     needs: [ check-image, build-image ]
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
 
     permissions:
       packages: write
