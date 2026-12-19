@@ -1701,7 +1701,7 @@ impl Persistence {
     ) -> DatabaseResult<()> {
         use crate::schema::timelines;
 
-        let deletion_time = chrono::Local::now().to_utc();
+        let deletion_time = chrono::Utc::now();
         self.with_measured_conn(DatabaseOperation::InsertTimeline, move |conn| {
             Box::pin(async move {
                 let updated = diesel::update(timelines::table)
