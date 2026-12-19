@@ -814,6 +814,28 @@ jobs:
           tags: |
             ghcr.io/owlyglow/compute-node-${{ matrix.version.pg }}:${{ needs.meta.outputs.build-tag }}-${{ matrix.version.debian }}-${{ matrix.arch }}
 
+      # OwlyGlow: buildx's annotation only names the failed RUN command; the compiler
+      # output is in the job log, which needs authentication to read. The failed build
+      # is the latest one in the builder's history.
+      - name: Extract compute-node image build errors
+        if: failure()
+        shell: bash -uo pipefail {0}
+        run: |
+          if ! docker buildx history logs > /tmp/compute-build.log 2>&1; then
+            echo "::warning title=compute-node build log::docker buildx history logs failed: $(tail -c 300 /tmp/compute-build.log | tr '\n' ' ')"
+            exit 0
+          fi
+          { grep -n -E -B3 -A25 'error(\[E[0-9]+\])?:|Error [0-9]+|Killed|signal: 9|No space left' /tmp/compute-build.log | head -n 130
+            echo '--- end of build log ---'
+            tail -n 40 /tmp/compute-build.log; } > /tmp/compute-build-errors.log
+      - name: Annotate compute-node image build errors
+        if: failure()
+        uses: ./.github/actions/annotate-log-tail
+        with:
+          path: /tmp/compute-build-errors.log
+          title: compute-node build (${{ matrix.version.pg }}, ${{ matrix.version.debian }}, ${{ matrix.arch }})
+          lines: '180'
+
       - name: Build neon extensions test image
         if: matrix.version.pg >= 'v16'
         uses: docker/build-push-action@471d1dc4e07e5cdedd4c2171150001c434f0b7a4 # v6.15.0
