@@ -5,7 +5,6 @@ use std::sync::Arc;
 
 use anyhow::{Context, Result, anyhow, bail};
 use bytes::Bytes;
-use camino::Utf8PathBuf;
 use chrono::{DateTime, Utc};
 use futures::{SinkExt, StreamExt, TryStreamExt};
 use http::StatusCode;
@@ -215,6 +214,22 @@ pub async fn stream_snapshot_resident_guts(
     ar.finish().await?;
 
     Ok(())
+}
+
+/// Name of the file a snapshot archive entry is extracted to. Snapshots only contain WAL
+/// segments and the control file, all directly in the timeline directory: anything else
+/// (absolute paths, `..`, subdirectories, non-UTF-8 names) is rejected.
+fn snapshot_entry_file_name(path: &std::path::Path) -> Result<&str> {
+    let mut components = path.components();
+    match (components.next(), components.next()) {
+        (Some(std::path::Component::Normal(name)), None) => name
+            .to_str()
+            .ok_or_else(|| anyhow::anyhow!("non-UTF-8 entry name {path:?} in snapshot archive")),
+        _ => bail!(
+            "entry {} in snapshot archive is not a plain file name",
+            path.display()
+        ),
+    }
 }
 
 impl Timeline {
@@ -728,9 +743,10 @@ async fn pull_timeline(
         let file_path = header.path()?.into_owned();
         match header.entry_type() {
             tokio_tar::EntryType::Regular => {
-                let utf8_file_path =
-                    Utf8PathBuf::from_path_buf(file_path).expect("non-Unicode path");
-                let dst_path = tli_dir_path.join(utf8_file_path);
+                // OwlyGlow: the archive comes from another safekeeper over HTTP; never let an
+                // entry name write outside the temporary timeline directory.
+                let file_name = snapshot_entry_file_name(&file_path)?;
+                let dst_path = tli_dir_path.join(file_name);
                 let mut f = OpenOptions::new()
                     .create(true)
                     .truncate(true)
@@ -783,4 +799,38 @@ async fn pull_timeline(
     Ok(PullTimelineResponse {
         safekeeper_host: Some(host),
     })
+}
+
+#[cfg(test)]
+mod snapshot_entry_tests {
+    use std::path::Path;
+
+    use super::snapshot_entry_file_name;
+
+    #[test]
+    fn plain_file_names_are_accepted() {
+        for name in [
+            "safekeeper.control",
+            "000000010000000000000001",
+            "000000010000000000000002.partial",
+        ] {
+            assert_eq!(snapshot_entry_file_name(Path::new(name)).unwrap(), name);
+        }
+    }
+
+    #[test]
+    fn paths_escaping_the_timeline_directory_are_rejected() {
+        for path in [
+            "../safekeeper.control",
+            "/etc/passwd",
+            "sub/000000010000000000000001",
+            "..",
+            "",
+        ] {
+            assert!(
+                snapshot_entry_file_name(Path::new(path)).is_err(),
+                "{path:?} should be rejected"
+            );
+        }
+    }
 }
