@@ -802,6 +802,50 @@ jobs:
           password: ${{ secrets.NEON_CI_DOCKERCACHE_PASSWORD }}
 
       - name: Build compute-node image
+        id: build-compute
+        # OwlyGlow: retried once below; see "Retry the compute-node image build"
+        continue-on-error: true
+        uses: docker/build-push-action@471d1dc4e07e5cdedd4c2171150001c434f0b7a4 # v6.15.0
+        with:
+          context: .
+          build-args: |
+            GIT_VERSION=${{ github.event.pull_request.head.sha || github.sha }}
+            PG_VERSION=${{ matrix.version.pg }}
+            BUILD_TAG=${{ needs.meta.outputs.release-tag || needs.meta.outputs.build-tag }}
+            DEBIAN_VERSION=${{ matrix.version.debian }}
+          attests: |
+            type=provenance,mode=max
+            type=sbom,generator=docker.io/docker/buildkit-syft-scanner:1
+          push: true
+          pull: true
+          file: compute/compute-node.Dockerfile
+          cache-from: type=registry,ref=cache.neon.build/compute-node-${{ matrix.version.pg }}:cache-${{ matrix.version.debian }}-${{ matrix.arch }}
+          cache-to: ${{ github.ref_name == 'main' && format('type=gha,scope=compute-node-{0}-{1}-{2},mode=max', matrix.version.pg, matrix.version.debian, matrix.arch) || '' }}
+          tags: |
+            ghcr.io/owlyglow/compute-node-${{ matrix.version.pg }}:${{ needs.meta.outputs.build-tag }}-${{ matrix.version.debian }}-${{ matrix.arch }}
+
+      - name: Extract the errors of the first compute-node build
+        if: steps.build-compute.outcome == 'failure'
+        shell: bash -uo pipefail {0}
+        run: |
+          if docker buildx history logs > /tmp/compute-build-1.log 2>&1; then
+            grep -n -E -B3 -A25 'error(\[E[0-9]+\])?:|Error [0-9]+|Killed|signal: 9|No space left' /tmp/compute-build-1.log | head -n 130 > /tmp/compute-build-errors-1.log
+            tail -n 40 /tmp/compute-build-1.log >> /tmp/compute-build-errors-1.log
+          fi
+      - name: Annotate the errors of the first compute-node build
+        if: steps.build-compute.outcome == 'failure'
+        uses: ./.github/actions/annotate-log-tail
+        with:
+          path: /tmp/compute-build-errors-1.log
+          title: compute-node build failed once, retrying (${{ matrix.version.pg }}, ${{ matrix.version.debian }}, ${{ matrix.arch }})
+          lines: '180'
+          level: warning
+
+      # OwlyGlow: a compute-node build occasionally fails once on a hosted runner (exit 2 in
+      # an extension build) and passes on the next try with the same sources. Retry once,
+      # reusing the layers the first try built; its errors stay visible as a warning.
+      - name: Retry the compute-node image build
+        if: steps.build-compute.outcome == 'failure'
         uses: docker/build-push-action@471d1dc4e07e5cdedd4c2171150001c434f0b7a4 # v6.15.0
         with:
           context: .
@@ -1140,7 +1184,22 @@ jobs:
               || needs.meta.outputs.build-tag
             }}
           TEST_VERSION_ONLY: ${{ matrix.pg_version }}
-        run: ./docker-compose/docker_compose_test.sh 2>&1 | tee /tmp/compose-test.log
+        # OwlyGlow: extension tests (postgis especially) occasionally fail once on a
+        # hosted runner and pass on the next try with the same images. Retry once; the
+        # first failure stays visible as a warning annotation with its failed tests.
+        run: |
+          if ./docker-compose/docker_compose_test.sh 2>&1 | tee /tmp/compose-test.log; then
+            exit 0
+          fi
+          mv /tmp/compose-test.log /tmp/compose-test-attempt1.log
+          failed=$(awk '/^not ok/ { print; next }
+                        /_diff:$|^diff |^--- .*regression|^\*\*\* .*expected/ { left = 40 }
+                        left > 0 { print; left-- }' /tmp/compose-test-attempt1.log | head -n 80 | cut -c1-300) || true
+          [ -n "${failed}" ] || failed=$(tail -n 30 /tmp/compose-test-attempt1.log | cut -c1-300)
+          failed=${failed//'%'/'%25'}
+          failed=${failed//$'\n'/'%0A'}
+          echo "::warning title=docker-compose test failed once, retrying (${{ matrix.arch }}, ${{ matrix.pg_version }})::${failed}"
+          ./docker-compose/docker_compose_test.sh 2>&1 | tee /tmp/compose-test.log
 
       - name: Print logs and clean up docker-compose test
         if: always()

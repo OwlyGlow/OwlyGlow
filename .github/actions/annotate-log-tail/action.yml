@@ -14,6 +14,10 @@ inputs:
     description: 'Number of lines to report'
     required: false
     default: '60'
+  level:
+    description: 'Annotation level: error or warning'
+    required: false
+    default: 'error'
 
 runs:
   using: composite
@@ -23,6 +27,7 @@ runs:
         LOG_PATH: ${{ inputs.path }}
         TITLE: ${{ inputs.title }}
         LINES: ${{ inputs.lines }}
+        LEVEL: ${{ inputs.level }}
       run: |
         if [ ! -s "${LOG_PATH}" ]; then
           echo "::warning title=${TITLE}::${LOG_PATH} is missing or empty"
@@ -30,4 +35,4 @@ runs:
         fi
         # Escape for workflow commands: %, CR and LF
         msg=$(tail -n "${LINES}" "${LOG_PATH}" | cut -c1-300 | sed 's/%/%25/g; s/\r/%0D/g' | awk '{printf "%s%%0A", $0}')
-        echo "::error title=${TITLE}::${msg}"
+        echo "::${LEVEL} title=${TITLE}::${msg}"
