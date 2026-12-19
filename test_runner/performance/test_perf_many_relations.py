@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fixtures.benchmark_fixture import NeonBenchmarker
@@ -123,6 +124,11 @@ def test_perf_simple_many_relations_reldir(
 
     n = num_relations
     step = 5000
+    # OwlyGlow: a batch of 5000 legacy (v1) relations takes longer than the
+    # default 120s statement timeout on a hosted runner
+    connect_kwargs: dict[str, Any] = (
+        {"options": "-cstatement_timeout=900s"} if on_hosted_runner() else {}
+    )
     # Create many relations
     log.info(f"Creating {n} relations...")
     begin = 0
@@ -147,9 +153,7 @@ def test_perf_simple_many_relations_reldir(
                 """,
                     "COMMIT",
                 ],
-                # OwlyGlow: a batch of 5000 legacy (v1) relations takes longer than the
-                # default 120s statement timeout on a hosted runner
-                **({"options": "-cstatement_timeout=900s"} if on_hosted_runner() else {}),
+                **connect_kwargs,
             )
             begin = end
             if begin >= n:
