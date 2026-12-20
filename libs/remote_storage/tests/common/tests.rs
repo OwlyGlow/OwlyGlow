@@ -497,7 +497,8 @@ async fn upload_download_works(ctx: &mut MaybeEnabledStorage) -> anyhow::Result<
     let dl = ctx
         .client
         .download(&path, &DownloadOpts::default(), &cancel)
-        .await?;
+        .await
+        .context("normal download")?;
     let buf = download_to_vec(dl).await?;
     assert_eq!(&buf, &orig);
 
@@ -513,7 +514,8 @@ async fn upload_download_works(ctx: &mut MaybeEnabledStorage) -> anyhow::Result<
             },
             &cancel,
         )
-        .await?;
+        .await
+        .context("full range (end specified)")?;
     let buf = download_to_vec(dl).await?;
     assert_eq!(&buf, &orig);
 
@@ -529,7 +531,8 @@ async fn upload_download_works(ctx: &mut MaybeEnabledStorage) -> anyhow::Result<
             },
             &cancel,
         )
-        .await?;
+        .await
+        .context("partial range (end specified)")?;
     let buf = download_to_vec(dl).await?;
     assert_eq!(&buf, &orig[4..10]);
 
@@ -545,7 +548,8 @@ async fn upload_download_works(ctx: &mut MaybeEnabledStorage) -> anyhow::Result<
             },
             &cancel,
         )
-        .await?;
+        .await
+        .context("partial range (end beyond real end)")?;
     let buf = download_to_vec(dl).await?;
     assert_eq!(&buf, &orig[8..]);
 
@@ -560,7 +564,8 @@ async fn upload_download_works(ctx: &mut MaybeEnabledStorage) -> anyhow::Result<
             },
             &cancel,
         )
-        .await?;
+        .await
+        .context("partial range (end unspecified)")?;
     let buf = download_to_vec(dl).await?;
     assert_eq!(&buf, &orig[4..]);
 
@@ -575,7 +580,8 @@ async fn upload_download_works(ctx: &mut MaybeEnabledStorage) -> anyhow::Result<
             },
             &cancel,
         )
-        .await?;
+        .await
+        .context("full range (end unspecified)")?;
     let buf = download_to_vec(dl).await?;
     assert_eq!(&buf, &orig);
 

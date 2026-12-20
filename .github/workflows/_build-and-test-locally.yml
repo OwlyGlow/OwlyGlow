@@ -396,8 +396,10 @@ jobs:
                       el = tc.find(tag)
                       if el is not None:
                           msg = (el.get("message") or (el.text or "")).strip().splitlines()
-                          first = msg[0][:300] if msg else ""
-                          print(f"::error title=rust test failed::{tc.get('classname')} {tc.get('name')}: {first}")
+                          # the error and its "Caused by:" chain, as a multi-line annotation
+                          lines = [l[:300] for l in msg if l.strip()][:15]
+                          text = "\n".join(lines).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+                          print(f"::error title=rust test failed::{tc.get('classname')} {tc.get('name')}: {text}")
                           n += 1
           if n == 0:
               print("::warning::no failed test found in the nextest JUnit report")
