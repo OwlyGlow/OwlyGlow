@@ -335,9 +335,12 @@ jobs:
 
   benchmarks:
     # `!failure() && !cancelled()` is required because the workflow depends on the job that can be skipped: `deploy` in PRs
-    if: github.ref_name == 'main' || (contains(github.event.pull_request.labels.*.name, 'run-benchmarks') && !failure() && !cancelled())
+    # OwlyGlow: they need the arm64 release build (its artifact), which `deploy` used to wait for
+    if: >-
+      !cancelled() && needs.build-and-test-locally.result == 'success'
+      && (github.ref_name == 'main' || contains(github.event.pull_request.labels.*.name, 'run-benchmarks'))
     # OwlyGlow: no dependency on `deploy` (Neon infrastructure only)
-    needs: [ check-permissions, build-build-tools-image, get-benchmarks-durations ]
+    needs: [ check-permissions, build-build-tools-image, get-benchmarks-durations, build-and-test-locally ]
     permissions:
       packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
       actions: read # OwlyGlow: download artifacts (actions/download)
