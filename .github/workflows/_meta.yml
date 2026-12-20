@@ -165,15 +165,19 @@ jobs:
           # storage, compute and proxy releases (neondatabase/neon has thousands
           # of releases, paginating them all hits API rate limits).
           # The API calls fail now and then: try a few times before giving up.
+          # Annotations go to fd 3 (the step's stdout): get_releases' stdout is captured.
+          exec 3>&1
+          errors=$(mktemp)
           get_releases() {
             local body attempt
+            : >"${errors}"
             for attempt in 1 2 3 4; do
               body=$(gh api \
                 -H "Accept: application/vnd.github+json" \
                 -H "X-GitHub-Api-Version: 2022-11-28" \
-                "/repos/$1/releases?per_page=100") \
-              || body=$(curl -fsSL "${GITHUB_API_URL}/repos/$1/releases?per_page=100") \
-              || body=""
+                "/repos/$1/releases?per_page=100" 2>>"${errors}") \
+              || body=$(curl -sSL --fail-with-body "${GITHUB_API_URL}/repos/$1/releases?per_page=100" 2>>"${errors}") \
+              || { echo "curl: ${body:0:300}" >>"${errors}"; body=""; }
               if [ -n "${body}" ]; then
                 jq -f .github/scripts/previous-releases.jq -r <<<"${body}"
                 return
@@ -181,7 +185,7 @@ jobs:
               echo "cannot list releases of $1 (attempt ${attempt})" >&2
               sleep $((attempt * 15))
             done
-            echo "::warning::cannot list releases of $1"
+            echo "::warning title=Cannot list releases of $1::$(tail -c 600 "${errors}" | tr '\n' ' ')" >&3
             return 1
           }
           if out=$(get_releases "${GITHUB_REPOSITORY}"); then
