@@ -91,12 +91,6 @@ jobs:
         - /usr/local/share/boost:/host-unused/boost
         - /usr/share/swift:/host-unused/swift
         - /opt/ghc:/host-unused/ghc
-    # OwlyGlow: Azure Blob Storage is the production storage, so the remote_storage
-    # Azure tests run against the Azurite emulator when no real Azure account is
-    # configured. x64 only (an empty image skips the service).
-    services:
-      azurite:
-        image: ${{ inputs.arch == 'x64' && 'mcr.microsoft.com/azure-storage/azurite:3.34.0' || '' }}
     env:
       BUILD_TYPE: ${{ inputs.build-type }}
       GIT_VERSION: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -369,17 +363,38 @@ jobs:
             export REMOTE_STORAGE_AZURE_CONTAINER="${{ vars.REMOTE_STORAGE_AZURE_CONTAINER }}"
             export REMOTE_STORAGE_AZURE_REGION="${{ vars.REMOTE_STORAGE_AZURE_REGION }}"
             ${cov_prefix} cargo nextest run $CARGO_FLAGS $CARGO_PROFILE -E 'package(remote_storage)' -E 'test(test_real_azure)'
-          elif [[ "${{ inputs.arch }}" == "x64" ]]; then
+          else
+            # OwlyGlow: Azure Blob Storage is the production storage, so without a real
+            # Azure account the tests run against the Azurite emulator. It is started
+            # here rather than as a service container because it must run in loose mode:
+            # in its default strict mode it rejects with a 500 the headers it does not
+            # implement, such as x-ms-range-get-content-crc64, which the Azure SDK sends
+            # for ranged reads under 4 MiB and which real Azure supports. A service
+            # container cannot be given command-line arguments.
+            azurite_dir=$(mktemp -d)
+            npx --yes --package=azurite@3.34.0 -- azurite-blob --loose \
+              --blobHost 127.0.0.1 --blobPort 10000 --location "${azurite_dir}" \
+              >"${azurite_dir}/azurite.log" 2>&1 &
+            azurite_pid=$!
+            for _ in $(seq 1 60); do
+              curl -s -o /dev/null http://127.0.0.1:10000/ && break
+              sleep 2
+            done
             # The emulator's well-known development account and key (public, not a secret)
             export ENABLE_REAL_AZURE_REMOTE_STORAGE=y
             export AZURE_STORAGE_ACCOUNT=devstoreaccount1
             export AZURE_STORAGE_ACCESS_KEY="Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw=="
-            export REMOTE_STORAGE_AZURE_ENDPOINT=http://azurite:10000/devstoreaccount1
+            export REMOTE_STORAGE_AZURE_ENDPOINT=http://127.0.0.1:10000/devstoreaccount1
             export REMOTE_STORAGE_AZURE_CONTAINER=neon-ci-tests
             export REMOTE_STORAGE_AZURE_REGION=local
-            ${cov_prefix} cargo nextest run $CARGO_FLAGS $CARGO_PROFILE -E 'package(remote_storage)' -E 'test(test_real_azure)'
-          else
-            echo "::notice::Skipping Azure Blob Storage tests (no Azure credentials configured, no Azurite on arm64)"
+            azurite_rc=0
+            ${cov_prefix} cargo nextest run $CARGO_FLAGS $CARGO_PROFILE -E 'package(remote_storage)' -E 'test(test_real_azure)' || azurite_rc=$?
+            kill "${azurite_pid}" 2>/dev/null || true
+            if [[ ${azurite_rc} -ne 0 ]]; then
+              echo "--- Azurite log (last 100 lines) ---"
+              tail -n 100 "${azurite_dir}/azurite.log"
+              exit "${azurite_rc}"
+            fi
           fi
 
       # OwlyGlow: job logs are not readable without authentication, so report
