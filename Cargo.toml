@@ -1,5 +1,7 @@
 [workspace]
 resolver = "2"
+# OwlyGlow: the embedded Azure SDK is a workspace of its own (third_party/azure-sdk-for-rust/README.owlyglow.md)
+exclude = ["third_party/azure-sdk-for-rust"]
 members = [
     "compute_tools",
     "control_plane",
@@ -114,7 +116,6 @@ hex-literal = "0.4"
 hmac = "0.12.1"
 hostname = "0.4"
 http = {version = "1.1.0", features = ["std"]}
-http-types = { version = "2", default-features = false }
 http-body-util = "0.1.2"
 humantime = "2.2"
 humantime-serde = "1.1.1"
@@ -255,10 +256,10 @@ postgres-types = { git = "https://github.com/neondatabase/rust-postgres.git", br
 tokio-postgres = { git = "https://github.com/neondatabase/rust-postgres.git", branch = "neon" }
 
 ## Azure SDK crates
-azure_core = { git = "https://github.com/neondatabase/azure-sdk-for-rust.git", branch = "neon", default-features = false, features = ["enable_reqwest_rustls", "hmac_rust"] }
-azure_identity = { git = "https://github.com/neondatabase/azure-sdk-for-rust.git", branch = "neon", default-features = false, features = ["enable_reqwest_rustls"] }
-azure_storage = { git = "https://github.com/neondatabase/azure-sdk-for-rust.git", branch = "neon", default-features = false, features = ["enable_reqwest_rustls"] }
-azure_storage_blobs = { git = "https://github.com/neondatabase/azure-sdk-for-rust.git", branch = "neon", default-features = false, features = ["enable_reqwest_rustls"] }
+azure_core = { path = "third_party/azure-sdk-for-rust/sdk/core", default-features = false, features = ["enable_reqwest_rustls", "hmac_rust"] }
+azure_identity = { path = "third_party/azure-sdk-for-rust/sdk/identity", default-features = false, features = ["enable_reqwest_rustls"] }
+azure_storage = { path = "third_party/azure-sdk-for-rust/sdk/storage", default-features = false, features = ["enable_reqwest_rustls"] }
+azure_storage_blobs = { path = "third_party/azure-sdk-for-rust/sdk/storage_blobs", default-features = false, features = ["enable_reqwest_rustls"] }
 
 ## Local libraries
 compute_api = { version = "0.1", path = "./libs/compute_api/" }

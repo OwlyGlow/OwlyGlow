@@ -30,7 +30,6 @@ use bytes::Bytes;
 use futures::stream::Stream;
 use futures_util::StreamExt;
 use http_body_util::StreamBody;
-use http_types::StatusCode;
 use hyper::body::Frame;
 use scopeguard::ScopeGuard;
 use tokio_util::sync::CancellationToken;
@@ -308,8 +307,8 @@ impl S3Bucket {
             Err(SdkError::ServiceError(e))
                 // aws_smithy_runtime_api::http::response::StatusCode isn't
                 // re-exported by any aws crates, so just check the numeric
-                // status against http_types::StatusCode instead of pulling it.
-                if e.raw().status().as_u16() == StatusCode::NotModified =>
+                // status against http::StatusCode instead of pulling it.
+                if e.raw().status().as_u16() == http::StatusCode::NOT_MODIFIED.as_u16() =>
             {
                 // Count an unmodified file as a success.
                 crate::metrics::BUCKET_METRICS.req_seconds.observe_elapsed(

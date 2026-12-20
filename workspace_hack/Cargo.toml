@@ -68,6 +68,7 @@ once_cell = { version = "1" }
 portable-atomic = { version = "1", features = ["require-cas"] }
 prost-594e8ee84c453af0 = { package = "prost", version = "0.13", features = ["prost-derive"] }
 prost-5ef9efb8ec2df382 = { package = "prost", version = "0.12", features = ["prost-derive"] }
+quick-xml = { version = "0.41", features = ["serde-types", "serialize"] }
 rand = { version = "0.9" }
 regex = { version = "1" }
 regex-automata = { version = "0.4", default-features = false, features = ["dfa-build", "dfa-onepass", "hybrid", "meta", "nfa-backtrack", "perf-inline", "perf-literal", "std", "unicode"] }

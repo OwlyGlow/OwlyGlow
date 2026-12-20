@@ -1,0 +1,18 @@
+# OwlyGlow: the parts of the Azure SDK that remote_storage uses, embedded in the
+# repository (see README.owlyglow.md). A workspace of its own, excluded from the
+# OwlyGlow workspace, so that the SDK keeps its own lints and edition.
+[workspace]
+members = [
+  "sdk/core",
+  "sdk/identity",
+  "sdk/storage",
+  "sdk/storage_blobs",
+  "services/svc/blobstorage",
+  "eng/test/mock_transport",
+]
+resolver = "2"
+
+# Third-party code, built with OwlyGlow's newer compiler: its warnings are not
+# ours to fix (Cargo only silences dependencies from registries and git).
+[workspace.lints.rust]
+warnings = "allow"

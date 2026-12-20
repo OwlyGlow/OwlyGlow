@@ -12,7 +12,7 @@ use std::{env, io};
 
 use anyhow::{Context, Result, anyhow};
 use azure_core::request_options::{IfMatchCondition, MaxResults, Metadata, Range};
-use azure_core::{Continuable, HttpClient, RetryOptions, TransportOptions};
+use azure_core::{Continuable, HttpClient, RetryOptions, StatusCode, TransportOptions, Url};
 use azure_storage::{CloudLocation, StorageCredentials};
 use azure_storage_blobs::blob::BlobBlockType;
 use azure_storage_blobs::blob::BlockList;
@@ -28,7 +28,6 @@ use futures::FutureExt;
 use futures::future::Either;
 use futures::stream::Stream;
 use futures_util::{StreamExt, TryStreamExt};
-use http_types::{StatusCode, Url};
 use scopeguard::ScopeGuard;
 use tokio::fs::File;
 use tokio::io::AsyncReadExt;

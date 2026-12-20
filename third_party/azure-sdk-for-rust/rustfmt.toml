@@ -1,0 +1,2 @@
+# OwlyGlow: embedded third-party code, kept as close to upstream as possible: not reformatted.
+disable_all_formatting = true
