@@ -164,15 +164,25 @@ jobs:
           # The latest releases come first: one page of 100 holds the last
           # storage, compute and proxy releases (neondatabase/neon has thousands
           # of releases, paginating them all hits API rate limits).
+          # The API calls fail now and then: try a few times before giving up.
           get_releases() {
-            local body
-            body=$(gh api \
-              -H "Accept: application/vnd.github+json" \
-              -H "X-GitHub-Api-Version: 2022-11-28" \
-              "/repos/$1/releases?per_page=100") \
-            || body=$(curl -fsSL "${GITHUB_API_URL}/repos/$1/releases?per_page=100") \
-            || { echo "::warning::cannot list releases of $1"; return 1; }
-            jq -f .github/scripts/previous-releases.jq -r <<<"${body}"
+            local body attempt
+            for attempt in 1 2 3 4; do
+              body=$(gh api \
+                -H "Accept: application/vnd.github+json" \
+                -H "X-GitHub-Api-Version: 2022-11-28" \
+                "/repos/$1/releases?per_page=100") \
+              || body=$(curl -fsSL "${GITHUB_API_URL}/repos/$1/releases?per_page=100") \
+              || body=""
+              if [ -n "${body}" ]; then
+                jq -f .github/scripts/previous-releases.jq -r <<<"${body}"
+                return
+              fi
+              echo "cannot list releases of $1 (attempt ${attempt})" >&2
+              sleep $((attempt * 15))
+            done
+            echo "::warning::cannot list releases of $1"
+            return 1
           }
           if out=$(get_releases "${GITHUB_REPOSITORY}"); then
             registry="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
