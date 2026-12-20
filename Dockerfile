@@ -92,6 +92,9 @@ ENV CARGO_FEATURES="default"
 # 3. Build cargo dependencies. Note that this step doesn't depend on anything else than
 # `recipe.json`, so the layer can be reused as long as none of the dependencies change.
 COPY --from=plan     /home/nonroot/recipe.json                              recipe.json
+# OwlyGlow: the embedded Azure SDK is a path dependency outside the workspace, so the
+# recipe does not contain it (cargo-chef only keeps workspace members): copy it as is.
+COPY --chown=nonroot third_party third_party
 RUN --mount=type=secret,uid=1000,id=SUBZERO_ACCESS_TOKEN \
     set -e \
     && if [ -s /run/secrets/SUBZERO_ACCESS_TOKEN ]; then \
