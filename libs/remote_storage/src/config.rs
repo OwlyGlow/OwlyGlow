@@ -214,12 +214,6 @@ pub struct AzureConfig {
     pub container_name: String,
     /// Name of the storage account the container is inside of
     pub storage_account: Option<String>,
-    /// OwlyGlow: base URL of the blob service, including the account for path-style
-    /// endpoints. Unset means the public Azure cloud (`https://<account>.blob.core.windows.net`).
-    ///
-    /// Example: `http://127.0.0.1:10000/devstoreaccount1` (the Azurite emulator)
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub endpoint: Option<String>,
     /// The region where the bucket is located at.
     pub container_region: String,
     /// A "subfolder" in the container, to use the same container separately by multiple remote storage users at once.
@@ -254,7 +248,6 @@ impl Debug for AzureConfig {
         f.debug_struct("AzureConfig")
             .field("bucket_name", &self.container_name)
             .field("storage_account", &self.storage_account)
-            .field("endpoint", &self.endpoint)
             .field("bucket_region", &self.container_region)
             .field("prefix_in_container", &self.prefix_in_container)
             .field("concurrency_limit", &self.concurrency_limit)
@@ -439,7 +432,6 @@ timeout = '5s'";
                 storage: RemoteStorageKind::AzureContainer(AzureConfig {
                     container_name: "foo-bar".into(),
                     storage_account: None,
-                    endpoint: None,
                     container_region: "westeurope".into(),
                     prefix_in_container: None,
                     concurrency_limit: default_remote_storage_azure_concurrency_limit(),
@@ -453,25 +445,5 @@ timeout = '5s'";
                 small_timeout: RemoteStorageConfig::DEFAULT_SMALL_TIMEOUT
             }
         );
-    }
-
-    #[test]
-    fn test_azure_endpoint_parsing() {
-        let toml = "\
-    container_name = 'foo-bar'
-    container_region = 'westeurope'
-    storage_account = 'devstoreaccount1'
-    endpoint = 'http://127.0.0.1:10000/devstoreaccount1'
-    ";
-
-        let config = parse(toml).unwrap();
-        let RemoteStorageKind::AzureContainer(azure) = &config.storage else {
-            panic!("expected an Azure config, got {config:?}");
-        };
-        assert_eq!(
-            azure.endpoint.as_deref(),
-            Some("http://127.0.0.1:10000/devstoreaccount1")
-        );
-        assert_eq!(azure.storage_account.as_deref(), Some("devstoreaccount1"));
     }
 }

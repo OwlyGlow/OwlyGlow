@@ -200,12 +200,6 @@ async fn create_azure_client(
         "`REMOTE_STORAGE_AZURE_REGION` env var is not set, but real Azure tests are enabled",
     )?;
 
-    // OwlyGlow: a custom endpoint (the Azurite emulator in CI) starts without the container
-    let endpoint = env::var("REMOTE_STORAGE_AZURE_ENDPOINT").ok();
-    if let Some(endpoint) = &endpoint {
-        ensure_container_exists(endpoint, &remote_storage_azure_container).await?;
-    }
-
     // due to how time works, we've had test runners use the same nanos as bucket prefixes.
     // millis is just a debugging aid for easier finding the prefix later.
     let millis = std::time::SystemTime::now()
@@ -220,7 +214,6 @@ async fn create_azure_client(
         storage: RemoteStorageKind::AzureContainer(AzureConfig {
             container_name: remote_storage_azure_container,
             storage_account: None,
-            endpoint,
             container_region: remote_storage_azure_region,
             prefix_in_container: Some(format!("test_{millis}_{random:08x}/")),
             concurrency_limit: NonZeroUsize::new(100).unwrap(),
@@ -238,33 +231,4 @@ async fn create_azure_client(
             .await
             .context("remote storage init")?,
     ))
-}
-
-/// Create the test container on an emulator endpoint; tests running in parallel race to
-/// create it, so "already exists" is fine.
-async fn ensure_container_exists(endpoint: &str, container: &str) -> anyhow::Result<()> {
-    use azure_storage::{CloudLocation, StorageCredentials};
-    use azure_storage_blobs::prelude::ClientBuilder;
-
-    let account = env::var("AZURE_STORAGE_ACCOUNT")
-        .context("`AZURE_STORAGE_ACCOUNT` env var is not set, but an Azure endpoint is")?;
-    let access_key = env::var("AZURE_STORAGE_ACCESS_KEY")
-        .context("`AZURE_STORAGE_ACCESS_KEY` env var is not set, but an Azure endpoint is")?;
-    let client = ClientBuilder::with_location(
-        CloudLocation::Custom {
-            account: account.clone(),
-            uri: endpoint.to_owned(),
-        },
-        StorageCredentials::access_key(account, access_key),
-    )
-    .container_client(container);
-    match client.create().await {
-        Ok(_) => Ok(()),
-        Err(e)
-            if e.as_http_error().map(|e| e.status()) == Some(azure_core::StatusCode::Conflict) =>
-        {
-            Ok(())
-        }
-        Err(e) => Err(anyhow::Error::new(e).context(format!("creating container {container}"))),
-    }
 }

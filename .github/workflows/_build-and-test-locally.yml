@@ -91,12 +91,6 @@ jobs:
         - /usr/local/share/boost:/host-unused/boost
         - /usr/share/swift:/host-unused/swift
         - /opt/ghc:/host-unused/ghc
-    # OwlyGlow: Azure Blob Storage is the production storage, so the remote_storage
-    # Azure tests run against the Azurite emulator when no real Azure account is
-    # configured. x64 only (an empty image skips the service).
-    services:
-      azurite:
-        image: ${{ inputs.arch == 'x64' && 'mcr.microsoft.com/azure-storage/azurite:3.34.0' || '' }}
     env:
       BUILD_TYPE: ${{ inputs.build-type }}
       GIT_VERSION: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -369,17 +363,8 @@ jobs:
             export REMOTE_STORAGE_AZURE_CONTAINER="${{ vars.REMOTE_STORAGE_AZURE_CONTAINER }}"
             export REMOTE_STORAGE_AZURE_REGION="${{ vars.REMOTE_STORAGE_AZURE_REGION }}"
             ${cov_prefix} cargo nextest run $CARGO_FLAGS $CARGO_PROFILE -E 'package(remote_storage)' -E 'test(test_real_azure)'
-          elif [[ "${{ inputs.arch }}" == "x64" ]]; then
-            # The emulator's well-known development account and key (public, not a secret)
-            export ENABLE_REAL_AZURE_REMOTE_STORAGE=y
-            export AZURE_STORAGE_ACCOUNT=devstoreaccount1
-            export AZURE_STORAGE_ACCESS_KEY="Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw=="
-            export REMOTE_STORAGE_AZURE_ENDPOINT=http://azurite:10000/devstoreaccount1
-            export REMOTE_STORAGE_AZURE_CONTAINER=neon-ci-tests
-            export REMOTE_STORAGE_AZURE_REGION=local
-            ${cov_prefix} cargo nextest run $CARGO_FLAGS $CARGO_PROFILE -E 'package(remote_storage)' -E 'test(test_real_azure)'
           else
-            echo "::notice::Skipping Azure Blob Storage tests (no Azure credentials configured, no Azurite on arm64)"
+            echo "::notice::Skipping real Azure Blob Storage tests (no Azure credentials configured)"
           fi
 
       # OwlyGlow: job logs are not readable without authentication, so report
