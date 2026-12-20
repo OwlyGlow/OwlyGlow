@@ -27,9 +27,36 @@ yanked = "warn"
 id = "RUSTSEC-2023-0071"
 reason = "the marvin attack only affects private key decryption, not public key signature verification"
 
+# OwlyGlow: unmaintained crates without a usable maintained replacement (reviewed
+# 2026-12-19). None has a known unfixed vulnerability; review these when the
+# advisory database reports one, or when a replacement becomes available.
+
 [[advisories.ignore]]
-id = "RUSTSEC-2024-0436"
-reason = "The paste crate is a build-only dependency with no runtime components. It is unlikely to have any security impact."
+id = "RUSTSEC-2025-0141"
+reason = """bincode 1.3.3 (unmaintained, no trusted fork) defines the byte layout of data we \
+persist on disk and in remote storage and of wire messages: a replacement must produce \
+identical bytes, so it needs golden-bytes tests first. Untrusted network input it decodes \
+is fixed-size structs. Plan: vendor 1.3.3 if a fix is ever needed."""
+
+[[advisories.ignore]]
+id = "RUSTSEC-2026-0543"
+reason = """chrono has no maintained fork, and parquet, diesel, postgres-types, cron, oauth2, \
+gcp_auth and x509-certificate depend on it, so it cannot be removed from our side. Its only \
+past vulnerability (localtime_r, RUSTSEC-2020-0159) was fixed in 0.4.20, and our own code \
+avoids the local time zone (Utc::now)."""
+
+[[advisories.ignore]]
+id = "RUSTSEC-2026-0542"
+reason = """humantime is a small dependency-free parser of durations and timestamps in our \
+configs and CLIs. Its suggested replacement, jiff, does not accept the same formats \
+("7 days"), so switching would break existing configuration files."""
+
+[[advisories.ignore]]
+id = "RUSTSEC-2026-0440"
+reason = """astral-tokio-tar 0.7.1 (archived 2026-11-03) has every known vulnerability fixed, \
+and no async tar crate is maintained and production-ready. It reads tars from tenant \
+imports and safekeeper peers (entry paths checked: safekeeper pull_timeline). Plan: move \
+to the maintained synchronous `tar` crate."""
 
 # This section is considered when running `cargo deny check licenses`
 # More documentation for the licenses section can be found here:
@@ -113,11 +140,7 @@ name = "openssl"
 unknown-registry = "warn"
 unknown-git = "warn"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
-allow-git = [
-    # Crate pinned to commit in origin repo due to opentelemetry version.
-    # TODO: Remove this once crate is fetched from crates.io again.
-    "https://github.com/mattiapenati/tower-otel",
-]
+allow-git = []
 
 [sources.allow-org]
 github = [
