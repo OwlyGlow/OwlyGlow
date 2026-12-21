@@ -1,0 +1,60 @@
+{
+  "test": "test_f4_configure_live",
+  "started": "2026-12-21T14:06:21+0100",
+  "results": {
+    "before": {
+      "max_connections": "100",
+      "neon.timeline_id": "73d3efd23b5f4d19af26b1984db8ba71",
+      "shared_buffers": "16384",
+      "statement_timeout": "0",
+      "work_mem": "4096"
+    },
+    "configure_response": {
+      "start_time": "2026-12-21T13:06:24.471337876Z",
+      "tenant": "8d0f7872c85340afb27c0af44af9dffc",
+      "timeline": "73d3efd23b5f4d19af26b1984db8ba71",
+      "status": "running",
+      "last_active": null,
+      "error": null
+    },
+    "configure_s": 0.019,
+    "after": {
+      "max_connections": "100",
+      "shared_buffers": "16384",
+      "statement_timeout": "123000",
+      "work_mem": "8192"
+    },
+    "pending_restart": [
+      [
+        "max_connections"
+      ],
+      [
+        "shared_buffers"
+      ]
+    ],
+    "postmaster_restarted": false,
+    "writer_during_configure": {
+      "commits_ok": 515,
+      "commits_ok_with_syncrep_warning": 0,
+      "errors": 0,
+      "first_errors": [],
+      "p50_ms": 1.18,
+      "p99_ms": 5.48,
+      "max_ms": 21.21,
+      "max_gap_between_commits_ms": 21.22
+    },
+    "configure_with_other_timeline_id": {
+      "accepted": true,
+      "timeline_id_now": "73d3efd23b5f4d19af26b1984db8ba71"
+    },
+    "configure_without_suspend_timeout_seconds": {
+      "accepted": false,
+      "error": "422: HTTP 422: {\"error\":\"failed to deserialize the json body into the target type: spec: missing field `suspend_timeout_seconds` at line 1 column 1942\"}"
+    },
+    "status_12s_after_suspend_timeout_5s_idle": {
+      "status": "running",
+      "last_active": null
+    },
+    "still_accepting_queries": true
+  }
+}

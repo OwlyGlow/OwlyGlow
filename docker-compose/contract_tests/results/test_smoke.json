@@ -1,0 +1,14 @@
+{
+  "test": "test_smoke",
+  "started": "2026-12-21T12:09:00+0100",
+  "writer": {
+    "commits_ok": 945,
+    "errors": 0,
+    "first_errors": [],
+    "p50_ms": 2.71,
+    "p99_ms": 10.78,
+    "max_ms": 37.74,
+    "max_gap_between_commits_ms": 20.01
+  },
+  "timeline_id": "ca10ef26c8d147c080742d57ccc61d54"
+}

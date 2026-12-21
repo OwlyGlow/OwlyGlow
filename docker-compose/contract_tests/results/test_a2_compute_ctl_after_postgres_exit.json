@@ -1,0 +1,15 @@
+{
+  "test": "test_a2_compute_ctl_after_postgres_exit",
+  "started": "2026-12-21T12:28:27+0100",
+  "compute_ctl_log": [
+    "PG:2026-12-21 11:28:58.863 GMT [28] LOG:  [WP] elected with zero propTermStartLsn in sync-safekeepers, exiting",
+    "2026-12-21T11:29:00.015651Z  INFO start_compute: compute start finished metrics=ComputeMetrics { wait_for_spec_ms: 0, sync_sk_check_ms: 28, sync_safekeepers_ms: 344, pageserver_connect_micros: 6467, basebackup_ms: 116, basebackup_bytes: 81620, start_postgres_ms: 101, config_ms: 903, total_startup_ms: 1517, load_ext_ms: 0, num_ext_downloaded: 0, largest_ext_size: 0, total_ext_download_size: 0 } pos",
+    "2026-12-21T11:29:00.016335Z  INFO Waiting for Postgres to exit postmaster_pid=30",
+    "PG:2026-12-21 11:29:00.526 GMT [61] FATAL:  terminating connection due to unexpected postmaster exit",
+    "PG:2026-12-21 11:29:00.532 GMT [58] FATAL:  terminating connection due to unexpected postmaster exit",
+    "2026-12-21T11:29:00.545011Z  INFO Postgres exited with code signal: 9 (SIGKILL), shutting down",
+    "2026-12-21T11:29:00.941557Z  INFO shutting down tracing",
+    "2026-12-21T11:29:00.945014Z  INFO shutting down"
+  ],
+  "container_exit_code": "1"
+}

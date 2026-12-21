@@ -1,0 +1,243 @@
+{
+  "test": "test_f3_sharded_tenant",
+  "started": "2026-12-21T14:06:04+0100",
+  "results": {
+    "describe": {
+      "tenant_id": "e1041d6f6eb549cdaf337cf7563f6cb8",
+      "shards": [
+        {
+          "tenant_shard_id": "e1041d6f6eb549cdaf337cf7563f6cb8-0002",
+          "node_attached": 1,
+          "node_secondary": [],
+          "last_error": "",
+          "is_reconciling": false,
+          "is_pending_compute_notification": false,
+          "is_splitting": false,
+          "is_importing": false,
+          "scheduling_policy": "Active",
+          "preferred_az_id": "az-1"
+        },
+        {
+          "tenant_shard_id": "e1041d6f6eb549cdaf337cf7563f6cb8-0102",
+          "node_attached": 1,
+          "node_secondary": [],
+          "last_error": "",
+          "is_reconciling": false,
+          "is_pending_compute_notification": false,
+          "is_splitting": false,
+          "is_importing": false,
+          "scheduling_policy": "Active",
+          "preferred_az_id": "az-1"
+        }
+      ],
+      "stripe_size": 2048,
+      "policy": {
+        "Attached": 0
+      },
+      "config": {}
+    },
+    "notify_attach_at_creation": [
+      {
+        "tenant_id": "e1041d6f6eb549cdaf337cf7563f6cb8",
+        "preferred_az": "az-1",
+        "stripe_size": 2048,
+        "shards": [
+          {
+            "node_id": 1,
+            "shard_number": 0
+          },
+          {
+            "node_id": 1,
+            "shard_number": 1
+          }
+        ]
+      }
+    ],
+    "compute_settings": [
+      [
+        "neon.pageserver_connstring",
+        "postgresql://no_user@pageserver1:6400,postgresql://no_user@pageserver1:6400"
+      ],
+      [
+        "neon.safekeepers",
+        "g#1:safekeeper2:5454,safekeeper4:5454,safekeeper1:5454"
+      ],
+      [
+        "neon.stripe_size",
+        "2048"
+      ]
+    ],
+    "move": {
+      "notifications": [
+        {
+          "tenant_id": "e1041d6f6eb549cdaf337cf7563f6cb8",
+          "preferred_az": "az-1",
+          "stripe_size": 2048,
+          "shards": [
+            {
+              "node_id": 1,
+              "shard_number": 0
+            },
+            {
+              "node_id": 2,
+              "shard_number": 1
+            }
+          ]
+        }
+      ],
+      "configure_calls": [
+        {
+          "hook": "/notify-attach",
+          "t": 1797858370.75933,
+          "configure_s": 0.017,
+          "error": null,
+          "pageserver_connstring": "postgresql://no_user@pageserver1:6400,postgresql://no_user@pageserver2:6400",
+          "shard_stripe_size": 2048,
+          "safekeeper_connstrings": [
+            "safekeeper2:5454",
+            "safekeeper4:5454",
+            "safekeeper1:5454"
+          ],
+          "safekeepers_generation": 1
+        }
+      ],
+      "writer": {
+        "commits_ok": 4767,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 1.09,
+        "p99_ms": 4.75,
+        "max_ms": 26.19,
+        "max_gap_between_commits_ms": 26.23
+      },
+      "count_after": 50000,
+      "postmaster_restarted": false,
+      "connstring_now": "postgresql://no_user@pageserver1:6400,postgresql://no_user@pageserver2:6400"
+    },
+    "split": {
+      "response": {
+        "new_shards": [
+          "e1041d6f6eb549cdaf337cf7563f6cb8-0004",
+          "e1041d6f6eb549cdaf337cf7563f6cb8-0204",
+          "e1041d6f6eb549cdaf337cf7563f6cb8-0104",
+          "e1041d6f6eb549cdaf337cf7563f6cb8-0304"
+        ]
+      },
+      "error": null,
+      "split_s": 0.449,
+      "notifications": [
+        {
+          "tenant_id": "e1041d6f6eb549cdaf337cf7563f6cb8",
+          "preferred_az": "az-1",
+          "stripe_size": 2048,
+          "shards": [
+            {
+              "node_id": 1,
+              "shard_number": 0
+            },
+            {
+              "node_id": 2,
+              "shard_number": 1
+            },
+            {
+              "node_id": 1,
+              "shard_number": 2
+            },
+            {
+              "node_id": 2,
+              "shard_number": 3
+            }
+          ]
+        }
+      ],
+      "configure_calls": [
+        {
+          "hook": "/notify-attach",
+          "t": 1797858376.2778711,
+          "configure_s": 0.023,
+          "error": null,
+          "pageserver_connstring": "postgresql://no_user@pageserver1:6400,postgresql://no_user@pageserver2:6400,postgresql://no_user@pageserver1:6400,postgresql://no_user@pageserver2:6400",
+          "shard_stripe_size": 2048,
+          "safekeeper_connstrings": [
+            "safekeeper2:5454",
+            "safekeeper4:5454",
+            "safekeeper1:5454"
+          ],
+          "safekeepers_generation": 1
+        }
+      ],
+      "writer": {
+        "commits_ok": 4394,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 1.17,
+        "p99_ms": 4.4,
+        "max_ms": 13.0,
+        "max_gap_between_commits_ms": 13.03
+      },
+      "count_after": 50000,
+      "postmaster_restarted": false,
+      "connstring_now": "postgresql://no_user@pageserver1:6400,postgresql://no_user@pageserver2:6400,postgresql://no_user@pageserver1:6400,postgresql://no_user@pageserver2:6400",
+      "describe": {
+        "tenant_id": "e1041d6f6eb549cdaf337cf7563f6cb8",
+        "shards": [
+          {
+            "tenant_shard_id": "e1041d6f6eb549cdaf337cf7563f6cb8-0004",
+            "node_attached": 1,
+            "node_secondary": [],
+            "last_error": "",
+            "is_reconciling": false,
+            "is_pending_compute_notification": false,
+            "is_splitting": false,
+            "is_importing": false,
+            "scheduling_policy": "Active",
+            "preferred_az_id": "az-1"
+          },
+          {
+            "tenant_shard_id": "e1041d6f6eb549cdaf337cf7563f6cb8-0104",
+            "node_attached": 2,
+            "node_secondary": [],
+            "last_error": "",
+            "is_reconciling": false,
+            "is_pending_compute_notification": false,
+            "is_splitting": false,
+            "is_importing": false,
+            "scheduling_policy": "Active",
+            "preferred_az_id": "az-1"
+          },
+          {
+            "tenant_shard_id": "e1041d6f6eb549cdaf337cf7563f6cb8-0204",
+            "node_attached": 1,
+            "node_secondary": [],
+            "last_error": "",
+            "is_reconciling": false,
+            "is_pending_compute_notification": false,
+            "is_splitting": false,
+            "is_importing": false,
+            "scheduling_policy": "Active",
+            "preferred_az_id": "az-1"
+          },
+          {
+            "tenant_shard_id": "e1041d6f6eb549cdaf337cf7563f6cb8-0304",
+            "node_attached": 2,
+            "node_secondary": [],
+            "last_error": "",
+            "is_reconciling": false,
+            "is_pending_compute_notification": false,
+            "is_splitting": false,
+            "is_importing": false,
+            "scheduling_policy": "Active",
+            "preferred_az_id": "az-1"
+          }
+        ],
+        "stripe_size": 2048,
+        "policy": {
+          "Attached": 0
+        },
+        "config": {}
+      }
+    }
+  }
+}

@@ -1,0 +1,284 @@
+{
+  "test": "test_c5_drop_subscriptions_before_start",
+  "started": "2026-12-21T13:57:50+0100",
+  "results": {
+    "publisher_slots_before": [
+      [
+        "sub_app",
+        true,
+        66,
+        "0/15A80A8"
+      ],
+      [
+        "sub_pg",
+        true,
+        69,
+        "0/15A8070"
+      ],
+      [
+        "wal_proposer_slot",
+        true,
+        49,
+        null
+      ]
+    ],
+    "databases_empty": {
+      "branch_subscriptions": {
+        "appdb": [
+          [
+            "sub_app",
+            true,
+            "sub_app"
+          ]
+        ],
+        "postgres": [
+          [
+            "sub_pg",
+            true,
+            "sub_pg"
+          ]
+        ]
+      },
+      "disable_subscribers_setting": "off",
+      "drop_subscriptions_done": [
+        [
+          "99552dfc49604e2097ebd4eb8e47cf3b"
+        ]
+      ],
+      "publisher_slots": [
+        [
+          "sub_app",
+          true,
+          66,
+          "0/15A8B08"
+        ],
+        [
+          "sub_pg",
+          true,
+          69,
+          "0/15A8B08"
+        ],
+        [
+          "wal_proposer_slot",
+          true,
+          49,
+          null
+        ]
+      ],
+      "after_flag_off": {
+        "disable_subscribers_setting": "off",
+        "branch_subscriptions": {
+          "appdb": [
+            [
+              "sub_app",
+              true,
+              "sub_app"
+            ]
+          ],
+          "postgres": [
+            [
+              "sub_pg",
+              true,
+              "sub_pg"
+            ]
+          ]
+        },
+        "branch_rows": {
+          "appdb": 0,
+          "postgres": 0
+        },
+        "parent_rows": {
+          "appdb": 15,
+          "postgres": 15
+        },
+        "publisher_slots": [
+          [
+            "sub_app",
+            true,
+            66,
+            "0/15A8DB8"
+          ],
+          [
+            "sub_pg",
+            true,
+            69,
+            "0/15A8DB8"
+          ],
+          [
+            "wal_proposer_slot",
+            true,
+            49,
+            null
+          ]
+        ],
+        "branch_worker_errors": [
+          "PG:2026-12-21 12:58:32.481 GMT [76] LOG:  logical replication apply worker for subscription \"sub_pg\" has started",
+          "PG:2026-12-21 12:58:32.483 GMT [30] LOG:  background worker \"logical replication apply worker\" (PID 75) exited with exit code 1",
+          "PG:2026-12-21 12:58:32.488 GMT [76] ERROR:  could not start WAL streaming: ERROR:  replication slot \"sub_pg\" is active for PID 69",
+          "PG:2026-12-21 12:58:32.492 GMT [30] LOG:  background worker \"logical replication apply worker\" (PID 76) exited with exit code 1"
+        ]
+      }
+    },
+    "databases_appdb": {
+      "branch_subscriptions": {
+        "appdb": [],
+        "postgres": [
+          [
+            "sub_pg",
+            true,
+            "sub_pg"
+          ]
+        ]
+      },
+      "disable_subscribers_setting": "off",
+      "drop_subscriptions_done": [
+        [
+          "098220f0eb6e4947b191c2ce66b22500"
+        ]
+      ],
+      "publisher_slots": [
+        [
+          "sub_app",
+          true,
+          66,
+          "0/15A8DB8"
+        ],
+        [
+          "sub_pg",
+          true,
+          69,
+          "0/15A8DB8"
+        ],
+        [
+          "wal_proposer_slot",
+          true,
+          49,
+          null
+        ]
+      ],
+      "after_flag_off": {
+        "disable_subscribers_setting": "off",
+        "branch_subscriptions": {
+          "appdb": [],
+          "postgres": [
+            [
+              "sub_pg",
+              true,
+              "sub_pg"
+            ]
+          ]
+        },
+        "branch_rows": {
+          "appdb": 0,
+          "postgres": 0
+        },
+        "parent_rows": {
+          "appdb": 20,
+          "postgres": 20
+        },
+        "publisher_slots": [
+          [
+            "sub_app",
+            true,
+            66,
+            "0/15A9620"
+          ],
+          [
+            "sub_pg",
+            true,
+            69,
+            "0/15A9620"
+          ],
+          [
+            "wal_proposer_slot",
+            true,
+            49,
+            null
+          ]
+        ],
+        "branch_worker_errors": [
+          "PG:2026-12-21 12:58:40.186 GMT [30] LOG:  background worker \"logical replication apply worker\" (PID 75) exited with exit code 1",
+          "PG:2026-12-21 12:58:45.153 GMT [76] LOG:  logical replication apply worker for subscription \"sub_pg\" has started",
+          "PG:2026-12-21 12:58:45.160 GMT [76] ERROR:  could not start WAL streaming: ERROR:  replication slot \"sub_pg\" is active for PID 69",
+          "PG:2026-12-21 12:58:45.162 GMT [30] LOG:  background worker \"logical replication apply worker\" (PID 76) exited with exit code 1"
+        ]
+      },
+      "takeover_while_parent_down": {
+        "publisher_slots": [
+          [
+            "sub_app",
+            false,
+            null,
+            "0/15A9620"
+          ],
+          [
+            "sub_pg",
+            true,
+            84,
+            "0/15BCF58"
+          ],
+          [
+            "wal_proposer_slot",
+            true,
+            49,
+            null
+          ]
+        ],
+        "branch_rows_postgres": 50,
+        "publisher_rows": 70
+      },
+      "parent_after_restart": {
+        "parent_rows": {
+          "appdb": 70,
+          "postgres": 20
+        },
+        "publisher_rows": 70,
+        "publisher_slots": [
+          [
+            "sub_app",
+            true,
+            89,
+            "0/15BD2D0"
+          ],
+          [
+            "sub_pg",
+            true,
+            90,
+            "0/15BD2D0"
+          ],
+          [
+            "wal_proposer_slot",
+            true,
+            49,
+            null
+          ]
+        ]
+      }
+    },
+    "publisher_slots_end": [
+      [
+        "sub_app",
+        true,
+        89,
+        "0/15BD2D0"
+      ],
+      [
+        "sub_pg",
+        true,
+        90,
+        "0/15BD2D0"
+      ],
+      [
+        "wal_proposer_slot",
+        true,
+        49,
+        null
+      ]
+    ],
+    "parent_rows_end": {
+      "appdb": 70,
+      "postgres": 20
+    },
+    "publisher_rows_end": 70
+  }
+}
