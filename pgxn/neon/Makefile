@@ -70,6 +70,12 @@ WALPROP_OBJS = \
 communicator_process.o: communicator/communicator_bindings.h
 file_cache.o: communicator/communicator_bindings.h
 
+# OwlyGlow: when CFLAGS/CPPFLAGS/LDFLAGS come from the environment (as on macOS, for
+# Homebrew), make exports them to cargo with Postgres' additions, COPT included: with
+# COPT=-Werror, the C build scripts of Rust dependencies (jemalloc's configure) fail.
+# Those dependencies don't need Postgres' flags.
+unexport CFLAGS CPPFLAGS CXXFLAGS LDFLAGS
+
 $(NEON_CARGO_ARTIFACT_TARGET_DIR)/libcommunicator.a communicator/communicator_bindings.h &:
 	(cd $(srcdir)/communicator && cargo build $(CARGO_BUILD_FLAGS) $(CARGO_PROFILE))
 

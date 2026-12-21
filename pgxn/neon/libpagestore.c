@@ -37,6 +37,7 @@
 
 #include "neon.h"
 #include "neon_perf_counters.h"
+#include "extension_server.h"
 #include "neon_utils.h"
 #include "pagestore_client.h"
 #include "walproposer.h"
@@ -44,10 +45,17 @@
 #ifdef __linux__
 #include <sys/ioctl.h>
 #include <linux/sockios.h>
+#endif
 
-/* Postgres 19 defines it; -Wimplicit-fallthrough=5 needs the attribute, not a comment */
+/*
+ * Postgres 19 defines it in c.h; -Wimplicit-fallthrough=5 needs the attribute,
+ * not a comment. Same fallback as Postgres 19, on every platform.
+ */
 #ifndef pg_fallthrough
+#if __has_attribute(fallthrough)	/* c.h defines __has_attribute when missing */
 #define pg_fallthrough __attribute__((fallthrough))
+#else
+#define pg_fallthrough ((void) 0)
 #endif
 #endif
 
@@ -72,9 +80,9 @@ static const struct config_enum_entry neon_compute_modes[] = {
 /* GUCs */
 char	   *neon_timeline;
 char	   *neon_tenant;
-char	   *neon_project_id;
-char	   *neon_branch_id;
-char	   *neon_endpoint_id;
+static char *neon_project_id;
+static char *neon_branch_id;
+static char *neon_endpoint_id;
 int32		max_cluster_size;
 char	   *pageserver_connstring;
 char	   *neon_auth_token;
@@ -1051,8 +1059,6 @@ pageserver_disconnect_shard(shardno_t shard_no)
  * on.
  */
 
-extern int hadron_extension_server_port;
-
 // The timestamp (usec) of the first error that occurred while trying to refresh the configuration.
 // Will be reset to 0 after a successful refresh.
 static uint64 first_recorded_refresh_error_usec = 0;
@@ -1428,7 +1434,7 @@ pageserver_flush(shardno_t shard_no)
 	return true;
 }
 
-page_server_api api =
+static page_server_api api =
 {
 	.send = pageserver_send,
 	.flush = pageserver_flush,
