@@ -4925,9 +4925,11 @@ def test_storage_controller_forward_404(neon_env_builder: NeonEnvBuilder):
         env.initial_tenant, env.initial_timeline
     )
     last_record_lsn = Lsn(detail["last_record_lsn"])
-    env.storage_controller.pageserver_api().timeline_lsn_lease(
+    lease = env.storage_controller.pageserver_api().timeline_lsn_lease(
         env.initial_tenant, env.initial_timeline, last_record_lsn
     )
+    # the storage controller returns the lease's expiry, like the pageserver
+    assert lease is not None and lease["valid_until"]
 
     # Get into a situation where the intent state is not the same as the observed state.
     describe = env.storage_controller.tenant_describe(env.initial_tenant)["shards"][0]
