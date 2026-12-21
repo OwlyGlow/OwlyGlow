@@ -15,12 +15,17 @@ permissions:
 jobs:
   cargo-deny:
     strategy:
+      # OwlyGlow: one ref's advisories must not cancel the audit of the others
+      fail-fast: false
       matrix:
+        # OwlyGlow: the release, release-proxy and release-compute branches are Neon's,
+        # frozen in July 2025 and not released by OwlyGlow, so the daily audit covers
+        # main only (add OwlyGlow's release branches here once they exist).
         ref: >-
           ${{
             fromJSON(
               github.event_name == 'schedule'
-                && '["main","release","release-proxy","release-compute"]'
+                && '["main"]'
                 || format('["{0}"]', github.sha)
             )
           }}
