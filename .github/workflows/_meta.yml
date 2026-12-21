@@ -158,6 +158,7 @@ jobs:
         id: previous-releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_KIND: ${{ steps.run-kind.outputs.run-kind }}
         run: |
           # OwlyGlow: until this repository has its own releases, fall back to
           # the last upstream Neon releases (their images stay on ghcr.io/neondatabase).
@@ -190,12 +191,21 @@ jobs:
           }
           if out=$(get_releases "${GITHUB_REPOSITORY}"); then
             registry="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
-          else
-            echo "No releases in ${GITHUB_REPOSITORY}, using neondatabase/neon releases"
-            out=$(get_releases neondatabase/neon)
+          elif echo "No releases in ${GITHUB_REPOSITORY}, using neondatabase/neon releases" \
+               && out=$(get_releases neondatabase/neon); then
             registry="ghcr.io/neondatabase"
+          elif [ "${RUN_KIND}" = "push-main" ]; then
+            # On main the previous releases only serve to fetch upstream images for the
+            # compatibility checks, which are skipped without them. Don't fail the whole
+            # run because neondatabase's API refused this runner (IP allow list for the
+            # token, shared rate limit without it).
+            echo "::warning title=Previous releases unknown::the compatibility images of the previous releases are not fetched"
+            out=""
+            registry=""
+          else
+            exit 1
           fi
-          { echo "${out}"; echo "registry=${registry}"; } | tee -a "${GITHUB_OUTPUT}"
+          { if [ -n "${out}" ]; then echo "${out}"; fi; echo "registry=${registry}"; } | tee -a "${GITHUB_OUTPUT}"
 
       - name: Get the release PR run ID
         id: release-pr-run-id
