@@ -77,7 +77,11 @@ get_snapshots_cutoff_lsn(void)
 	size_t		descriptors_allocated = 1024;
 	XLogRecPtr	cutoff = 0;
 	off_t		logicalsnapdir_size = 0;
-	const int	logical_replication_max_logicalsnapdir_size_bytes = logical_replication_max_logicalsnapdir_size * 1000;
+	size_t		keep;
+	bool		limit_reached = false;
+
+	/* the GUC unit is kB (GUC_UNIT_KB), i.e. 1024 bytes */
+	const off_t max_logicalsnapdir_size_bytes = (off_t) logical_replication_max_logicalsnapdir_size * 1024;
 
 	if (logical_replication_max_snap_files < 0 && logical_replication_max_logicalsnapdir_size < 0)
 		return 0;
@@ -124,48 +128,63 @@ get_snapshots_cutoff_lsn(void)
 		desc = &snapshot_descriptors[snapshot_index++];
 		desc->lsn = lsn;
 		desc->sz = st.st_size;
+		logicalsnapdir_size += st.st_size;
 	}
 
+	/* newest first */
 	qsort(snapshot_descriptors, snapshot_index, sizeof(*snapshot_descriptors), SnapDescComparator);
 
-	/* Are there more snapshot files than specified? */
-	if (logical_replication_max_snap_files <= snapshot_index)
+	/*
+	 * How many of the newest files may stay. First apply the limit on the
+	 * number of files, then the limit on the size of the files that remain.
+	 * As before, a limit that is just reached already drops the slots that
+	 * are behind the oldest file that may stay.
+	 */
+	keep = snapshot_index;
+	if (logical_replication_max_snap_files >= 0 &&
+		(size_t) logical_replication_max_snap_files <= snapshot_index)
 	{
-		cutoff = snapshot_descriptors[logical_replication_max_snap_files - 1].lsn;
-		elog(LOG,
-			"ls_monitor: number of snapshot files, %zu, is larger than limit of %d",
-			snapshot_index, logical_replication_max_snap_files);
+		keep = (size_t) logical_replication_max_snap_files;
+		limit_reached = true;
+		if (snapshot_index > 0)
+			elog(LOG,
+				 "ls_monitor: number of snapshot files, %zu, is larger than limit of %d",
+				 snapshot_index, logical_replication_max_snap_files);
 	}
 
-	/* Is the size of the logical snapshots directory larger than specified?
-	 *
-	 * It's possible we could hit both thresholds, so remove any extra files
-	 * first, and then truncate based on size of the remaining files.
-	 */
-	if (logicalsnapdir_size > logical_replication_max_logicalsnapdir_size_bytes)
+	if (logical_replication_max_logicalsnapdir_size >= 0 &&
+		logicalsnapdir_size > max_logicalsnapdir_size_bytes)
 	{
-		/* Unfortunately, iterating the directory does not guarantee any order
-		 * so we can't cache an index in the preceding loop.
-		 */
+		off_t		sz = 0;
+		size_t		i;
 
-		off_t		sz;
-		const XLogRecPtr original = cutoff;
-
-		sz = snapshot_descriptors[0].sz;
-		for (size_t i = 1; i < logical_replication_max_snap_files; ++i)
+		for (i = 0; i < keep; i++)
 		{
-			if (sz > logical_replication_max_logicalsnapdir_size_bytes)
-			{
-				cutoff = snapshot_descriptors[i - 1].lsn;
+			if (sz + snapshot_descriptors[i].sz > max_logicalsnapdir_size_bytes)
 				break;
-			}
-
 			sz += snapshot_descriptors[i].sz;
 		}
-
-		if (cutoff != original)
-			elog(LOG, "ls_monitor: " SNAPDIR " is larger than %d KB",
+		if (i < keep)
+		{
+			keep = i;
+			limit_reached = true;
+			elog(LOG, "ls_monitor: " SNAPDIR " is %lld bytes, larger than %d kB",
+				 (long long) logicalsnapdir_size,
 				 logical_replication_max_logicalsnapdir_size);
+		}
+	}
+
+	/*
+	 * The files to remove are the ones older than the oldest one that stays:
+	 * slots whose restart_lsn is below its LSN need them. When no file may
+	 * stay, slots that need the newest file are dropped too.
+	 */
+	if (limit_reached && snapshot_index > 0)
+	{
+		if (keep > 0)
+			cutoff = snapshot_descriptors[keep - 1].lsn;
+		else
+			cutoff = snapshot_descriptors[0].lsn + 1;
 	}
 
 	pfree(snapshot_descriptors);
