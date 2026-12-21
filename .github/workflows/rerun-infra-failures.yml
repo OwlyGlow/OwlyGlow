@@ -13,7 +13,7 @@ name: Rerun infrastructure failures
 
 on:
   workflow_run:
-    workflows: ["Build and Test", "Debug regress tests (nightly)", "Release images"]
+    workflows: ["Build and Test", "Debug regress tests (nightly)", "Release images", "Check neon with extra platform builds"]
     types: [completed]
 
 permissions:
