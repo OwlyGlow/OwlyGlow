@@ -212,6 +212,78 @@ def test_obsolete_slot_drop(neon_simple_env: NeonEnv, vanilla_pg: VanillaPostgre
     wait_until(partial(slot_removed, endpoint))
 
 
+# Make logical decoding serialize a snapshot to pg_logical/snapshots: once
+# consistent, decoding writes one at each xl_running_xacts record. Log one,
+# commit so that it is flushed (decoding stops at the flush LSN), and decode up
+# to it. A slot dropped meanwhile by the monitor is fine too.
+def write_snapshot_file(endpoint: Endpoint, slot: str):
+    def written():
+        endpoint.safe_psql("select pg_log_standby_snapshot()")
+        endpoint.safe_psql("insert into t select coalesce(max(pk), 0) + 1 from t")
+        if not endpoint.safe_psql(
+            f"select count(*) from pg_replication_slots where slot_name = '{slot}'"
+        )[0][0]:
+            return
+        endpoint.safe_psql(
+            f"select count(*) from pg_logical_slot_peek_changes('{slot}', null, null)"
+        )
+        assert endpoint.safe_psql("select count(*) from pg_ls_logicalsnapdir()")[0][0] > 0
+
+    wait_until(written)
+
+
+# Test that neon.logical_replication_max_logicalsnapdir_size works on its own
+# (with the limit on the number of files disabled).
+def test_obsolete_slot_drop_by_snapdir_size(neon_simple_env: NeonEnv):
+    env = neon_simple_env
+    endpoint = env.endpoints.create_start(
+        "main",
+        config_lines=[
+            "neon.logical_replication_max_snap_files=-1",
+            "neon.logical_replication_max_logicalsnapdir_size=0",
+        ],
+    )
+    endpoint.safe_psql("select pg_create_logical_replication_slot('stale_slot', 'test_decoding')")
+    endpoint.safe_psql("create table t(pk integer primary key)")
+    # the slot is behind the snapshot file and must then be dropped
+    write_snapshot_file(endpoint, "stale_slot")
+
+    def slot_removed():
+        assert (
+            endpoint.safe_psql(
+                "select count(*) from pg_replication_slots where slot_name = 'stale_slot'"
+            )[0][0]
+            == 0
+        )
+
+    wait_until(slot_removed)
+    assert endpoint.log_contains("ls_monitor: pg_logical/snapshots is")
+
+
+# neon.logical_replication_max_snap_files = 0 keeps no snapshot file: slots
+# that need one are dropped, and the monitor keeps running.
+def test_obsolete_slot_drop_zero_snap_files(neon_simple_env: NeonEnv):
+    env = neon_simple_env
+    endpoint = env.endpoints.create_start(
+        "main", config_lines=["neon.logical_replication_max_snap_files=0"]
+    )
+    endpoint.safe_psql("select pg_create_logical_replication_slot('stale_slot', 'test_decoding')")
+    endpoint.safe_psql("create table t(pk integer primary key)")
+    write_snapshot_file(endpoint, "stale_slot")
+
+    def slot_removed():
+        assert (
+            endpoint.safe_psql(
+                "select count(*) from pg_replication_slots where slot_name = 'stale_slot'"
+            )[0][0]
+            == 0
+        )
+
+    wait_until(slot_removed)
+    assert endpoint.log_contains("ls_monitor: dropping replication slot stale_slot")
+    assert not endpoint.log_contains("terminated by signal")
+
+
 def test_ondemand_wal_download_in_replication_slot_funcs(neon_env_builder: NeonEnvBuilder):
     neon_env_builder.num_safekeepers = 3
     env = neon_env_builder.init_start()
