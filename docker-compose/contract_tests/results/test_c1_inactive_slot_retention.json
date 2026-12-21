@@ -1,0 +1,181 @@
+{
+  "test": "test_c1_inactive_slot_retention",
+  "started": "2026-12-21T13:42:57+0100",
+  "results": {
+    "no_slot_after_64MiB": {
+      "compute_pg_wal": {
+        "files": 5,
+        "mib": 80.0,
+        "oldest": "000000010000000000000005",
+        "newest": "000000010000000000000009"
+      },
+      "safekeepers_local_kib": {
+        "1": 71692,
+        "2": 71692,
+        "3": 71692
+      },
+      "remote_storage_safekeeper_wal_kib": 65568,
+      "remote_storage_pageserver_kib": 6304,
+      "pageserver_local_kib": 4796
+    },
+    "slot_created": {
+      "slot_name": "c1_slot",
+      "active": false,
+      "restart_lsn": "0/5600BB0",
+      "confirmed_flush_lsn": "0/5600BE8",
+      "wal_status": "reserved",
+      "safe_wal_size": null,
+      "invalidation_reason": null
+    },
+    "inactive_slot_after_128MiB": {
+      "compute_pg_wal": {
+        "files": 9,
+        "mib": 144.0,
+        "oldest": "000000010000000000000005",
+        "newest": "00000001000000000000000D"
+      },
+      "safekeepers_local_kib": {
+        "1": 203164,
+        "2": 203164,
+        "3": 203164
+      },
+      "remote_storage_safekeeper_wal_kib": 196704,
+      "remote_storage_pageserver_kib": 6432,
+      "pageserver_local_kib": 4852
+    },
+    "slot_after_128MiB": {
+      "slot_name": "c1_slot",
+      "active": false,
+      "restart_lsn": "0/5600BB0",
+      "confirmed_flush_lsn": "0/5600BE8",
+      "wal_status": "reserved",
+      "safe_wal_size": null,
+      "invalidation_reason": null
+    },
+    "retained_by_slot_mib": "128.4",
+    "slot_restart_segment": "000000010000000000000005",
+    "safekeeper_status": [
+      {
+        "sk_id": 1,
+        "commit_lsn": "0/D666E90",
+        "flush_lsn": "0/D666E90",
+        "backup_lsn": "0/D000000",
+        "remote_consistent_lsn": "0/14FAE40",
+        "peer_horizon_lsn": "0/D664FB8"
+      },
+      {
+        "sk_id": 2,
+        "commit_lsn": "0/D666E90",
+        "flush_lsn": "0/D666E90",
+        "backup_lsn": "0/D000000",
+        "remote_consistent_lsn": "0/14FAE40",
+        "peer_horizon_lsn": "0/D664FB8"
+      },
+      {
+        "sk_id": 3,
+        "commit_lsn": "0/D666E90",
+        "flush_lsn": "0/D666E90",
+        "backup_lsn": "0/D000000",
+        "remote_consistent_lsn": "0/14FAE40",
+        "peer_horizon_lsn": "0/D664FB8"
+      }
+    ],
+    "after_restart_usage": {
+      "compute_pg_wal": {
+        "files": 1,
+        "mib": 16.0,
+        "oldest": "00000001000000000000000D",
+        "newest": "00000001000000000000000D"
+      },
+      "safekeepers_local_kib": {
+        "1": 203276,
+        "2": 203276,
+        "3": 203276
+      },
+      "remote_storage_safekeeper_wal_kib": 196704,
+      "remote_storage_pageserver_kib": 6460,
+      "pageserver_local_kib": 4940
+    },
+    "after_restart_slot": {
+      "slot_name": "c1_slot",
+      "active": false,
+      "restart_lsn": "0/5600BB0",
+      "confirmed_flush_lsn": "0/5600BE8",
+      "wal_status": "reserved",
+      "safe_wal_size": null,
+      "invalidation_reason": null
+    },
+    "after_restart_decoding": {
+      "ok": true,
+      "changes": 137,
+      "c1t_inserts": [
+        1
+      ]
+    },
+    "sk_removed_needed_segment": false,
+    "sk_local_segments": [
+      {
+        "sk_id": 1,
+        "oldest_local_segment": "000000010000000000000001",
+        "segments": 13
+      },
+      {
+        "sk_id": 2,
+        "oldest_local_segment": "000000010000000000000001",
+        "segments": 13
+      },
+      {
+        "sk_id": 3,
+        "oldest_local_segment": "000000010000000000000001",
+        "segments": 13
+      }
+    ],
+    "safekeeper_status_bis": [
+      {
+        "sk_id": 1,
+        "commit_lsn": "0/D680500",
+        "backup_lsn": "0/D000000",
+        "remote_consistent_lsn": "0/14FAE40"
+      },
+      {
+        "sk_id": 2,
+        "commit_lsn": "0/D680500",
+        "backup_lsn": "0/D000000",
+        "remote_consistent_lsn": "0/14FAE40"
+      },
+      {
+        "sk_id": 3,
+        "commit_lsn": "0/D680500",
+        "backup_lsn": "0/D000000",
+        "remote_consistent_lsn": "0/14FAE40"
+      }
+    ],
+    "bis_usage": {
+      "compute_pg_wal": {
+        "files": 1,
+        "mib": 16.0,
+        "oldest": "00000001000000000000000D",
+        "newest": "00000001000000000000000D"
+      },
+      "safekeepers_local_kib": {
+        "1": 203280,
+        "2": 203280,
+        "3": 203280
+      },
+      "remote_storage_safekeeper_wal_kib": 196704,
+      "remote_storage_pageserver_kib": 10304,
+      "pageserver_local_kib": 3900
+    },
+    "bis_decoding_from_remote_wal": {
+      "ok": true,
+      "changes": 141,
+      "c1t_inserts": [
+        1
+      ]
+    },
+    "bis_compute_walreader_log": [
+      "2026-12-21T12:47:21.901904Z  INFO start_compute: starting compute for project contract, operation None, tenant d5b737984f3c46249fd607f101ba0ae9, timeline ebcb69764f844733b2fdc9f6b801b774, project None, branch None, endpoint None, features [], spec.re",
+      "PG:2026-12-21 12:47:27.585 GMT [62] LOG:  [walsender] closing remote connection as available_lsn 0/D680500 crossed and next read at 0/D6817E8 is likely to be served locally"
+    ]
+  }
+}

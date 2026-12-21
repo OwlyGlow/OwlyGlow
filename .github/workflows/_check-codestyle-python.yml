@@ -48,3 +48,5 @@ jobs:
       - run: poetry run ruff check .
       - run: poetry run ruff format --check .
       - run: poetry run mypy .
+      # separate run: its conftest.py would clash with test_runner/conftest.py
+      - run: poetry run mypy docker-compose/contract_tests/*.py

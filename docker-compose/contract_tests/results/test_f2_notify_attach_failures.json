@@ -1,0 +1,75 @@
+{
+  "test": "test_f2_notify_attach_failures",
+  "started": "2026-12-21T14:02:13+0100",
+  "results": {
+    "answer_500": {
+      "migrate_response": null,
+      "migrate_error": "408: HTTP 408: {\"msg\":\"Timeout waiting for shard 26c5b89ba29841fbab0fcf74b7aeaab5\"}",
+      "migrate_call_s": 55.1,
+      "notify_calls_in_25s": 9,
+      "call_offsets_s": [
+        0.05,
+        0.05,
+        2.05,
+        6.06,
+        14.08,
+        24.18,
+        34.26,
+        44.28,
+        54.31
+      ],
+      "attached_after": 1,
+      "shard_state": {
+        "is_pending_compute_notification": false,
+        "is_reconciling": true,
+        "is_splitting": false
+      },
+      "resent_after_recovery_in_20s": 1,
+      "pending_after_recovery": false
+    },
+    "answer_423": {
+      "migrate_response": null,
+      "migrate_error": "408: HTTP 408: {\"msg\":\"Timeout waiting for shard c7a67417aaa94beab13eaa256733c6a0\"}",
+      "migrate_call_s": 55.0,
+      "notify_calls_in_25s": 9,
+      "call_offsets_s": [
+        0.12,
+        0.13,
+        2.16,
+        6.25,
+        14.26,
+        24.29,
+        34.31,
+        44.31,
+        54.32
+      ],
+      "attached_after": 1,
+      "shard_state": {
+        "is_pending_compute_notification": false,
+        "is_reconciling": true,
+        "is_splitting": false
+      },
+      "resent_after_recovery_in_20s": 1,
+      "pending_after_recovery": true
+    },
+    "answer_400": {
+      "migrate_response": null,
+      "migrate_error": "500: HTTP 500: {\"msg\":\"Reconcile error on shard 661a1e59a8cc4b65a38f5fcfef0954f3: Non-retryable error 400 Bad Request\"}",
+      "migrate_call_s": 25.0,
+      "notify_calls_in_25s": 3,
+      "call_offsets_s": [
+        0.03,
+        1.89,
+        21.88
+      ],
+      "attached_after": 1,
+      "shard_state": {
+        "is_pending_compute_notification": true,
+        "is_reconciling": false,
+        "is_splitting": false
+      },
+      "resent_after_recovery_in_20s": 1,
+      "pending_after_recovery": false
+    }
+  }
+}

@@ -1,0 +1,181 @@
+# Test topology with a storage controller: two pageservers, three
+# safekeepers, a storage controller with its database, MinIO and the broker.
+# The storage controller sends its compute notifications (notify-attach,
+# notify-safekeepers) to CONTROL_PLANE_HOOK_URL, by default a receiver that the
+# contract tests run on the host.
+#
+#   docker compose -p contract-b -f contract_tests/docker-compose.storcon.yml up -d
+#
+# Host ports: storage controller 11234, pageservers 19898 and 19899,
+# safekeepers 17676-17679.
+
+x-neon-image: &neon-image ${REPOSITORY:-ghcr.io/owlyglow}/neon:${TAG:-latest}
+
+x-pageserver: &pageserver
+  restart: always
+  image: *neon-image
+  environment:
+    - AWS_ACCESS_KEY_ID=minio
+    - AWS_SECRET_ACCESS_KEY=password
+  entrypoint: ["/bin/sh", "-c"]
+  command:
+    - |
+      set -e
+      mkdir -p /data/.neon
+      cat > /data/.neon/identity.toml <<EOF
+      id=$$PS_ID
+      EOF
+      cat > /data/.neon/metadata.json <<EOF
+      {"host": "$$PS_HOST", "port": 6400, "http_host": "$$PS_HOST", "http_port": 9898, "availability_zone_id": "az-$$PS_ID"}
+      EOF
+      cat > /data/.neon/pageserver.toml <<EOF
+      broker_endpoint='http://storage_broker:50051'
+      pg_distrib_dir='/usr/local/'
+      listen_pg_addr='0.0.0.0:6400'
+      listen_http_addr='0.0.0.0:9898'
+      remote_storage={ endpoint='http://minio:9000', bucket_name='neon', bucket_region='eu-north-1', prefix_in_bucket='/pageserver' }
+      control_plane_api='http://storage_controller:1234/upcall/v1/'
+      virtual_file_io_mode="buffered"
+      EOF
+      exec pageserver -D /data/.neon
+  depends_on:
+    - storage_broker
+    - minio_create_buckets
+    - storage_controller
+
+x-safekeeper: &safekeeper
+  restart: always
+  image: *neon-image
+  environment: &sk-env
+    BROKER_ENDPOINT: http://storage_broker:50051
+    AWS_ACCESS_KEY_ID: minio
+    AWS_SECRET_ACCESS_KEY: password
+  entrypoint: ["/bin/sh", "-c"]
+  command:
+    - "safekeeper --listen-pg=$$SAFEKEEPER_ADVERTISE_URL
+                  --listen-http='0.0.0.0:7676'
+                  --id=$$SAFEKEEPER_ID
+                  --broker-endpoint=$$BROKER_ENDPOINT
+                  -D /data
+                  --remote-storage=\"{endpoint='http://minio:9000',
+                                      bucket_name='neon',
+                                      bucket_region='eu-north-1',
+                                      prefix_in_bucket='/safekeeper/'}\""
+  depends_on:
+    - storage_broker
+    - minio_create_buckets
+
+services:
+  minio:
+    restart: always
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    environment:
+      - MINIO_ROOT_USER=minio
+      - MINIO_ROOT_PASSWORD=password
+    command: server /data --address :9000 --console-address ":9001"
+
+  minio_create_buckets:
+    image: pgsty/mc:RELEASE.2026-12-07T07-00-00Z
+    environment:
+      - MINIO_ROOT_USER=minio
+      - MINIO_ROOT_PASSWORD=password
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - "until (/usr/bin/mc alias set minio http://minio:9000 $$MINIO_ROOT_USER $$MINIO_ROOT_PASSWORD) do
+             echo 'Waiting to start minio...' && sleep 1;
+         done;
+         /usr/bin/mc mb --ignore-existing minio/neon --region=eu-north-1;
+         exit 0;"
+    depends_on:
+      - minio
+
+  storage_broker:
+    restart: always
+    image: *neon-image
+    command: ["storage_broker", "--listen-addr=0.0.0.0:50051"]
+
+  storcon_db:
+    restart: always
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_PASSWORD=password
+      - POSTGRES_DB=storage_controller
+
+  storage_controller:
+    restart: always
+    image: *neon-image
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      # restarts until its database accepts connections
+      - "exec storage_controller --dev -l 0.0.0.0:1234
+              --database-url postgresql://postgres:password@storcon_db:5432/storage_controller
+              --control-plane-url $${CONTROL_PLANE_HOOK_URL}
+              --timelines-onto-safekeepers
+              --heartbeat-interval 1s
+              --max-offline-interval 10s
+              --db-connect-timeout 30s"
+    environment:
+      - CONTROL_PLANE_HOOK_URL=${CONTROL_PLANE_HOOK_URL:-http://host.docker.internal:18080}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - 11234:1234
+    depends_on:
+      - storcon_db
+
+  pageserver1:
+    <<: *pageserver
+    environment:
+      - AWS_ACCESS_KEY_ID=minio
+      - AWS_SECRET_ACCESS_KEY=password
+      - PS_ID=1
+      - PS_HOST=pageserver1
+    ports:
+      - 19898:9898
+
+  pageserver2:
+    <<: *pageserver
+    environment:
+      - AWS_ACCESS_KEY_ID=minio
+      - AWS_SECRET_ACCESS_KEY=password
+      - PS_ID=2
+      - PS_HOST=pageserver2
+    ports:
+      - 19899:9898
+
+  safekeeper1:
+    <<: *safekeeper
+    environment:
+      <<: *sk-env
+      SAFEKEEPER_ADVERTISE_URL: safekeeper1:5454
+      SAFEKEEPER_ID: "1"
+    ports:
+      - 17676:7676
+
+  safekeeper2:
+    <<: *safekeeper
+    environment:
+      <<: *sk-env
+      SAFEKEEPER_ADVERTISE_URL: safekeeper2:5454
+      SAFEKEEPER_ID: "2"
+    ports:
+      - 17677:7676
+
+  safekeeper3:
+    <<: *safekeeper
+    environment:
+      <<: *sk-env
+      SAFEKEEPER_ADVERTISE_URL: safekeeper3:5454
+      SAFEKEEPER_ID: "3"
+    ports:
+      - 17678:7676
+
+  # a spare safekeeper, target of timeline migrations
+  safekeeper4:
+    <<: *safekeeper
+    environment:
+      <<: *sk-env
+      SAFEKEEPER_ADVERTISE_URL: safekeeper4:5454
+      SAFEKEEPER_ID: "4"
+    ports:
+      - 17679:7676

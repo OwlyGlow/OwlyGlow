@@ -1,0 +1,195 @@
+{
+  "test": "test_c4_logical_replication_monitor",
+  "started": "2026-12-21T13:48:49+0100",
+  "results": {
+    "defaults": {
+      "settings": [
+        [
+          "neon.logical_replication_max_logicalsnapdir_size",
+          "8000",
+          "kB"
+        ],
+        [
+          "neon.logical_replication_max_snap_files",
+          "10000",
+          null
+        ]
+      ],
+      "snap_files_max_seen": 27,
+      "snap_dir_kib": "3.9414062500000000",
+      "slots_left": [
+        "active_slot",
+        "inactive_slot",
+        "lagging_slot",
+        "wal_proposer_slot"
+      ],
+      "active_consumer_error": null,
+      "lagging_consumer_error": null,
+      "writer": {
+        "commits_ok": 2612,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 2.1,
+        "p99_ms": 10.0,
+        "max_ms": 42.58,
+        "max_gap_between_commits_ms": 91.27
+      },
+      "monitor_log": [],
+      "compute_running": true
+    },
+    "max_snap_files_3": {
+      "settings": [
+        [
+          "neon.logical_replication_max_logicalsnapdir_size",
+          "8000",
+          "kB"
+        ],
+        [
+          "neon.logical_replication_max_snap_files",
+          "3",
+          null
+        ]
+      ],
+      "snap_files_max_seen": 26,
+      "snap_dir_kib": "3.9414062500000000",
+      "slots_left": [
+        "active_slot",
+        "wal_proposer_slot"
+      ],
+      "active_consumer_error": null,
+      "lagging_consumer_error": "terminating connection due to administrator command",
+      "writer": {
+        "commits_ok": 2600,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 1.87,
+        "p99_ms": 15.02,
+        "max_ms": 45.45,
+        "max_gap_between_commits_ms": 59.84
+      },
+      "monitor_log": [
+        "PG:2026-12-21 12:49:52.285 GMT [48] LOG:  ls_monitor: replication slot inactive_slot dropped",
+        "PG:2026-12-21 12:49:52.285 GMT [48] LOG:  ls_monitor: not dropping replication slot active_slot because restart LSN 0/15DCF40 is greater than cutoff LSN 0/15D3208",
+        "PG:2026-12-21 12:49:52.285 GMT [48] LOG:  ls_monitor: dropping replication slot lagging_slot because restart LSN 0/15A9BE0 lower than cutoff LSN 0/15D3208",
+        "PG:2026-12-21 12:49:52.285 GMT [48] LOG:  ls_monitor: killing replication slot lagging_slot owner 68",
+        "PG:2026-12-21 12:49:52.285 GMT [48] LOG:  ls_monitor: killing replication slot lagging_slot owner 68",
+        "PG:2026-12-21 12:49:52.286 GMT [48] LOG:  ls_monitor: replication slot lagging_slot dropped",
+        "PG:2026-12-21 12:50:02.295 GMT [48] LOG:  ls_monitor: number of snapshot files, 22, is larger than limit of 3",
+        "PG:2026-12-21 12:50:02.295 GMT [48] LOG:  ls_monitor: not dropping replication slot active_slot because restart LSN 0/1611828 is greater than cutoff LSN 0/1606D40",
+        "PG:2026-12-21 12:50:12.296 GMT [48] LOG:  ls_monitor: number of snapshot files, 28, is larger than limit of 3",
+        "PG:2026-12-21 12:50:12.296 GMT [48] LOG:  ls_monitor: not dropping replication slot active_slot because restart LSN 0/1646048 is greater than cutoff LSN 0/1626C10"
+      ],
+      "compute_running": true
+    },
+    "max_size_1kB_files_off": {
+      "settings": [
+        [
+          "neon.logical_replication_max_logicalsnapdir_size",
+          "1",
+          "kB"
+        ],
+        [
+          "neon.logical_replication_max_snap_files",
+          "-1",
+          null
+        ]
+      ],
+      "snap_files_max_seen": 26,
+      "snap_dir_kib": "3.9414062500000000",
+      "slots_left": [
+        "active_slot",
+        "inactive_slot",
+        "lagging_slot",
+        "wal_proposer_slot"
+      ],
+      "active_consumer_error": null,
+      "lagging_consumer_error": null,
+      "writer": {
+        "commits_ok": 2611,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 1.88,
+        "p99_ms": 13.51,
+        "max_ms": 57.67,
+        "max_gap_between_commits_ms": 69.25
+      },
+      "monitor_log": [],
+      "compute_running": true
+    },
+    "max_size_1kB_files_10000": {
+      "settings": [
+        [
+          "neon.logical_replication_max_logicalsnapdir_size",
+          "1",
+          "kB"
+        ],
+        [
+          "neon.logical_replication_max_snap_files",
+          "10000",
+          null
+        ]
+      ],
+      "snap_files_max_seen": 26,
+      "snap_dir_kib": "3.8007812500000000",
+      "slots_left": [
+        "active_slot",
+        "inactive_slot",
+        "lagging_slot",
+        "wal_proposer_slot"
+      ],
+      "active_consumer_error": null,
+      "lagging_consumer_error": null,
+      "writer": {
+        "commits_ok": 1582,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 7.63,
+        "p99_ms": 80.45,
+        "max_ms": 570.14,
+        "max_gap_between_commits_ms": 582.71
+      },
+      "monitor_log": [],
+      "compute_running": true
+    },
+    "both_off": {
+      "settings": [
+        [
+          "neon.logical_replication_max_logicalsnapdir_size",
+          "-1",
+          "kB"
+        ],
+        [
+          "neon.logical_replication_max_snap_files",
+          "-1",
+          null
+        ]
+      ],
+      "snap_files_max_seen": 24,
+      "snap_dir_kib": "3.6601562500000000",
+      "slots_left": [
+        "active_slot",
+        "inactive_slot",
+        "lagging_slot",
+        "wal_proposer_slot"
+      ],
+      "active_consumer_error": null,
+      "lagging_consumer_error": null,
+      "writer": {
+        "commits_ok": 1088,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 6.05,
+        "p99_ms": 212.58,
+        "max_ms": 734.02,
+        "max_gap_between_commits_ms": 746.57
+      },
+      "monitor_log": [],
+      "compute_running": true
+    }
+  }
+}

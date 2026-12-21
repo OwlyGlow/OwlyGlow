@@ -1,0 +1,146 @@
+{
+  "test": "test_a1_fence_timeline_idle",
+  "started": "2026-12-21T12:19:29+0100",
+  "sk_before": [
+    {
+      "sk": 1,
+      "term": 2,
+      "last_log_term": 2,
+      "flush_lsn": "0/15AFDF8",
+      "commit_lsn": "0/15AFDF8"
+    },
+    {
+      "sk": 2,
+      "term": 2,
+      "last_log_term": 2,
+      "flush_lsn": "0/15AFDF8",
+      "commit_lsn": "0/15AFDF8"
+    },
+    {
+      "sk": 3,
+      "term": 2,
+      "last_log_term": 2,
+      "flush_lsn": "0/15AFDF8",
+      "commit_lsn": "0/15AFDF8"
+    }
+  ],
+  "fence_result": {
+    "lsn": "0/15AFDF8",
+    "fence_term": 4,
+    "previous_last_log_term": 2,
+    "safekeepers_with_fence_term": [
+      1,
+      2,
+      3
+    ],
+    "failed_attempts": [
+      "only 0 safekeepers have a last log term above 2"
+    ]
+  },
+  "fence_duration_s": 3.306,
+  "sk_after_20s": [
+    {
+      "sk": 1,
+      "term": 6,
+      "last_log_term": 6,
+      "flush_lsn": "0/16A4278",
+      "commit_lsn": "0/16A4278"
+    },
+    {
+      "sk": 2,
+      "term": 6,
+      "last_log_term": 6,
+      "flush_lsn": "0/16A4278",
+      "commit_lsn": "0/16A4278"
+    },
+    {
+      "sk": 3,
+      "term": 6,
+      "last_log_term": 6,
+      "flush_lsn": "0/16A4278",
+      "commit_lsn": "0/16A4278"
+    }
+  ],
+  "commits_confirmed_started_after_fence": 3427,
+  "commits_confirmed_after_fence_with_syncrep_warning": 0,
+  "writer_after_fence": {
+    "commits_ok": 1719,
+    "commits_ok_with_syncrep_warning": 0,
+    "errors": 0,
+    "first_errors": [],
+    "p50_ms": 6.66,
+    "p99_ms": 52.68,
+    "max_ms": 1310.25,
+    "max_gap_between_commits_ms": 86.91
+  },
+  "writer_short_timeout_after_fence": {
+    "commits_ok": 1708,
+    "commits_ok_with_syncrep_warning": 0,
+    "errors": 0,
+    "first_errors": [],
+    "p50_ms": 6.57,
+    "p99_ms": 56.96,
+    "max_ms": 1310.4,
+    "max_gap_between_commits_ms": 102.1
+  },
+  "old_compute_log": [
+    "PG:2026-12-21 11:19:49.993 GMT [48] LOG:  [WP] walproposer elected in term 2, epochStartLsn 0/14FAE40, donor safekeeper2:5454, truncate_lsn 0/14FAE40",
+    "PG:2026-12-21 11:19:54.904 GMT [48] FATAL:  [WP] WAL acceptor safekeeper1:5454 with term 3 rejected our request, our term 2, meaning another compute is running at the same time, and it conflicts with us",
+    "PG:2026-12-21 11:19:54.910 GMT [29] LOG:  background worker \"WAL proposer\" (PID 48) exited with exit code 1",
+    "PG:2026-12-21 11:19:56.026 GMT [65] LOG:  [WP] walproposer elected in term 4, epochStartLsn 0/15AFDF8, donor safekeeper1:5454, truncate_lsn 0/15AFDF8",
+    "PG:2026-12-21 11:19:56.814 GMT [65] FATAL:  [WP] WAL acceptor safekeeper1:5454 with term 5 rejected our request, our term 4, meaning another compute is running at the same time, and it conflicts with us",
+    "PG:2026-12-21 11:19:56.859 GMT [29] LOG:  background worker \"WAL proposer\" (PID 65) exited with exit code 1",
+    "PG:2026-12-21 11:19:57.929 GMT [68] LOG:  [WP] walproposer elected in term 6, epochStartLsn 0/15AFDF8, donor safekeeper2:5454, truncate_lsn 0/15AFDF8"
+  ],
+  "old_compute_container_running": true,
+  "confirmed": {
+    "writer_log": 1719,
+    "writer_short_timeout": 1708
+  },
+  "confirmed_missing_from_fence_lsn": {
+    "writer_log": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20
+    ],
+    "writer_short_timeout": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20
+    ]
+  }
+}
