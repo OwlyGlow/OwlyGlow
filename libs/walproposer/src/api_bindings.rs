@@ -476,6 +476,7 @@ pub fn empty_shmem() -> crate::bindings::WalproposerShmemState {
         donor_lsn: 0,
         mutex: 0,
         mineLastElectedTerm: crate::bindings::pg_atomic_uint64 { value: 0 },
+        mineElectedAfterTerm: crate::bindings::pg_atomic_uint64 { value: 0 },
         backpressureThrottlingTime: crate::bindings::pg_atomic_uint64 { value: 0 },
         currentClusterSize: crate::bindings::pg_atomic_uint64 { value: 0 },
         shard_ps_feedback: [empty_feedback; 128],

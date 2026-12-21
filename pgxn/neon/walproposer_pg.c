@@ -149,6 +149,9 @@ init_walprop_config(bool syncSafekeepers)
 	walprop_config.safekeeper_connection_timeout = wal_acceptor_connection_timeout;
 	walprop_config.wal_segment_size = wal_segment_size;
 	walprop_config.syncSafekeepers = syncSafekeepers;
+	/* fence mode, see WalProposerConfig.fence */
+	walprop_config.fence = syncSafekeepers && getenv("NEON_SYNC_SAFEKEEPERS_FENCE") != NULL &&
+		strcmp(getenv("NEON_SYNC_SAFEKEEPERS_FENCE"), "1") == 0;
 	if (!syncSafekeepers)
 		walprop_config.systemId = GetSystemIdentifier();
 	else
@@ -593,6 +596,7 @@ WalproposerShmemInit(void)
 		SpinLockInit(&walprop_shared->mutex);
 		pg_atomic_init_u64(&walprop_shared->propEpochStartLsn, 0);
 		pg_atomic_init_u64(&walprop_shared->mineLastElectedTerm, 0);
+	pg_atomic_init_u64(&walprop_shared->mineElectedAfterTerm, 0);
 		pg_atomic_init_u64(&walprop_shared->backpressureThrottlingTime, 0);
 		pg_atomic_init_u64(&walprop_shared->currentClusterSize, 0);
 		/* BEGIN_HADRON */
@@ -612,6 +616,7 @@ WalproposerShmemInit_SyncSafekeeper(void)
 	SpinLockInit(&walprop_shared->mutex);
 	pg_atomic_init_u64(&walprop_shared->propEpochStartLsn, 0);
 	pg_atomic_init_u64(&walprop_shared->mineLastElectedTerm, 0);
+	pg_atomic_init_u64(&walprop_shared->mineElectedAfterTerm, 0);
 	pg_atomic_init_u64(&walprop_shared->backpressureThrottlingTime, 0);
 	/* BEGIN_HADRON */
 	pg_atomic_init_u32(&walprop_shared->wal_rate_limiter.effective_max_wal_bytes_per_second, -1);
