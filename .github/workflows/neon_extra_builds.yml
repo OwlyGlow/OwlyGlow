@@ -4,6 +4,10 @@ on:
   push:
     branches:
       - main
+      # OwlyGlow: as in build_and_test.yml, pushing these branches checks them without a PR
+      - 'ci/**'
+      - 'security/**'
+      - 'pg*/**'
   pull_request:
 
 defaults:

@@ -16,4 +16,15 @@ set -euo pipefail
 thisscript="${BASH_SOURCE[0]}"
 thisscript_dir="$(dirname "$thisscript")"
 CLIPPY_COMMON_ARGS="$( source .neon_clippy_args; echo "$CLIPPY_COMMON_ARGS")"
+
+# OwlyGlow: proxy's 'rest_broker' feature needs the private neondatabase/subzero crate.
+# While proxy/Cargo.toml points subzero-core at the in-tree stub, that feature cannot
+# compile, so enable every workspace feature except it (as the Linux CI does).
+if grep -q '^subzero-core = { path = "../libs/proxy/subzero_core"' proxy/Cargo.toml 2>/dev/null; then
+    FEATURES="$(cargo metadata --locked --no-deps --format-version 1 | jq -r '
+        [.packages[] | .name as $pkg | .features | keys[]
+         | select(. != "default") | "\($pkg)/\(.)" | select(. != "proxy/rest_broker")]
+        | join(",")')"
+    exec cargo clippy --features "$FEATURES" $CLIPPY_COMMON_ARGS
+fi
 exec cargo clippy --all-features $CLIPPY_COMMON_ARGS
