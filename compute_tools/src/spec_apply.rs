@@ -232,14 +232,44 @@ impl ComputeNode {
             info!("Applying RunInEachDatabase2 phase");
             let concurrency_token = Arc::new(tokio::sync::Semaphore::new(concurrency));
 
+            // Databases that exist in Postgres but are not in the spec (created
+            // with SQL, inherited from the parent branch): their subscriptions
+            // must be dropped too, or they keep consuming the parent's slots on
+            // the publisher. Only DropLogicalSubscriptions runs there.
+            let drop_only_dbs: Vec<DB> = if spec.drop_subscriptions_before_start && !drop_subscriptions_done {
+                let in_spec: HashSet<&str> = spec.cluster.databases.iter().map(|db| db.name.as_str()).collect();
+                let mut dbs: Vec<Database> = ctx
+                    .read()
+                    .await
+                    .dbs
+                    .values()
+                    .filter(|db| {
+                        !in_spec.contains(db.name.as_str())
+                            && !["postgres", "template0", "template1"].contains(&db.name.as_str())
+                    })
+                    .cloned()
+                    .collect();
+                dbs.sort_by(|a, b| a.name.cmp(&b.name));
+                if !dbs.is_empty() {
+                    info!(
+                        "dropping subscriptions also in databases that are not in the spec: {:?}",
+                        dbs.iter().map(|db| db.name.as_str()).collect::<Vec<_>>()
+                    );
+                }
+                dbs.into_iter().map(DB::new).collect()
+            } else {
+                Vec::new()
+            };
+
             let db_processes = spec
                 .cluster
                 .databases
                 .iter()
-                .map(|db| DB::new(db.clone()))
+                .map(|db| (DB::new(db.clone()), false))
                 // include
-                .chain(once(DB::SystemDB))
-                .map(|db| {
+                .chain(once((DB::SystemDB, false)))
+                .chain(drop_only_dbs.into_iter().map(|db| (db, true)))
+                .map(|(db, drop_only)| {
                     let spec = spec.clone();
                     let ctx = ctx.clone();
                     let jwks_roles = jwks_roles.clone();
@@ -257,10 +287,14 @@ impl ComputeNode {
                     }
 
                     let conf = Arc::new(conf);
-                    let mut phases = vec![
-                        DeleteDBRoleReferences,
-                        ChangeSchemaPerms,
-                    ];
+                    let mut phases = if drop_only {
+                        vec![]
+                    } else {
+                        vec![
+                            DeleteDBRoleReferences,
+                            ChangeSchemaPerms,
+                        ]
+                    };
 
                     if spec.drop_subscriptions_before_start && !drop_subscriptions_done {
                         info!("Adding DropLogicalSubscriptions phase because drop_subscriptions_before_start is set");
@@ -1045,9 +1079,23 @@ async fn get_operations<'a>(
 
                             Ok(Box::new(operations))
                         }
-                        // skip this cleanup for the system databases
-                        // because users can't drop them
-                        DB::SystemDB => Ok(Box::new(empty())),
+                        // The system database ("postgres") is not in the spec,
+                        // but subscriptions created there are inherited by
+                        // branches like any other.
+                        DB::SystemDB => {
+                            let (db_name, outer_tag) = "postgres".to_string().pg_quote_dollar();
+                            let drop_subscription_query: String = format!(
+                                include_str!("sql/drop_subscriptions.sql"),
+                                datname_str = db_name,
+                                outer_tag = outer_tag,
+                            );
+                            Ok(Box::new(once(Operation {
+                                query: drop_subscription_query,
+                                comment: Some(
+                                    "optionally dropping subscriptions for DB postgres".to_string(),
+                                ),
+                            })))
+                        }
                     }
                 }
                 PerDatabasePhase::DeleteDBRoleReferences => {

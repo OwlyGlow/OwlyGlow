@@ -412,3 +412,56 @@ def test_multiple_subscription_branching(neon_simple_env: NeonEnv):
                 sub_res = cursor.fetchone()
                 log.info(f"for table t{i}: pub_res = {pub_res}, sub_res = {sub_res}")
                 assert pub_res == sub_res
+
+
+# drop_subscriptions_before_start must drop the inherited subscriptions in every
+# database, not only in the databases listed in the spec: also in "postgres"
+# and in databases created with SQL. Otherwise the branch's subscription can
+# take the parent's slot on the publisher (while the parent's subscriber is
+# disconnected) and consume changes the parent never gets.
+def test_subscriber_branching_all_databases(neon_simple_env: NeonEnv):
+    env = neon_simple_env
+    env.create_branch("publisher")
+    pub = env.endpoints.create_start("publisher")
+    pub.safe_psql("create table t(pk int primary key)")
+    pub.safe_psql("create publication pub for table t")
+
+    env.create_branch("subscriber")
+    sub = env.endpoints.create("subscriber")
+    sub.respec(skip_pg_catalog_updates=False)
+    sub.start()
+    sub.safe_psql("create database rawdb")  # not in the spec
+    connstr = pub.connstr().replace("'", "''")
+    subs = {"postgres": "sub_pg", "rawdb": "sub_raw"}
+    for db, name in subs.items():
+        sub.safe_psql("create table t(pk int primary key)", dbname=db)
+        sub.safe_psql(
+            f"create subscription {name} connection '{connstr}' publication pub", dbname=db
+        )
+    pub.safe_psql("insert into t values (1)")
+
+    def replicated():
+        for db in subs:
+            assert sub.safe_psql("select count(*) from t", dbname=db)[0][0] == 1
+
+    wait_until(replicated)
+    sub.stop()
+
+    env.create_branch("subscriber_child", ancestor_branch_name="subscriber")
+    child = env.endpoints.create("subscriber_child")
+    child.respec(skip_pg_catalog_updates=False, drop_subscriptions_before_start=True)
+    child.start()
+
+    for db in subs:
+        assert (
+            child.safe_psql(
+                "select count(*) from pg_subscription where subdbid = "
+                "(select oid from pg_database where datname = current_database())",
+                dbname=db,
+            )[0][0]
+            == 0
+        ), f"inherited subscription left in database {db}"
+
+    # the parent's slots on the publisher are untouched
+    slots = {r[0] for r in pub.safe_psql("select slot_name from pg_replication_slots")}
+    assert set(subs.values()) <= slots
