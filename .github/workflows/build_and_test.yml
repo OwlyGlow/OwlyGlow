@@ -178,8 +178,31 @@ jobs:
             vendor:
               - 'vendor/**'
 
-      - name: Check vendor/postgres-v14 submodule reference
+      # On a push, the check below checks out `github.event.before` but only fetches
+      # the last two commits of the branch, so a push of several commits failed.
+      # Fetch that commit first. A new or force-pushed branch has no previous commit
+      # to compare with: skip the check then.
+      - name: Fetch the commit the push started from
+        id: push-base
         if: steps.check-if-submodules-changed.outputs.vendor == 'true'
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          CREATED: ${{ github.event.created }}
+          FORCED: ${{ github.event.forced }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ "$EVENT_NAME" != push ]]; then
+            echo "check=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$CREATED" == true || "$FORCED" == true ]]; then
+            echo "::notice::new or force-pushed branch, no previous commit: submodule check skipped"
+            echo "check=false" >> "$GITHUB_OUTPUT"
+          else
+            git fetch --no-tags --recurse-submodules=no --depth 1 origin "$BEFORE"
+            echo "check=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check vendor/postgres-v14 submodule reference
+        if: steps.check-if-submodules-changed.outputs.vendor == 'true' && steps.push-base.outputs.check == 'true'
         uses: jtmullen/submodule-branch-check-action@ab0d3a69278e3fa0a2d4f3be3199d2514b676e13 # v1.3.0
         with:
           path: "vendor/postgres-v14"
@@ -188,7 +211,7 @@ jobs:
           pass_if_unchanged: true
 
       - name: Check vendor/postgres-v15 submodule reference
-        if: steps.check-if-submodules-changed.outputs.vendor == 'true'
+        if: steps.check-if-submodules-changed.outputs.vendor == 'true' && steps.push-base.outputs.check == 'true'
         uses: jtmullen/submodule-branch-check-action@ab0d3a69278e3fa0a2d4f3be3199d2514b676e13 # v1.3.0
         with:
           path: "vendor/postgres-v15"
@@ -197,7 +220,7 @@ jobs:
           pass_if_unchanged: true
 
       - name: Check vendor/postgres-v16 submodule reference
-        if: steps.check-if-submodules-changed.outputs.vendor == 'true'
+        if: steps.check-if-submodules-changed.outputs.vendor == 'true' && steps.push-base.outputs.check == 'true'
         uses: jtmullen/submodule-branch-check-action@ab0d3a69278e3fa0a2d4f3be3199d2514b676e13 # v1.3.0
         with:
           path: "vendor/postgres-v16"
@@ -206,7 +229,7 @@ jobs:
           pass_if_unchanged: true
 
       - name: Check vendor/postgres-v17 submodule reference
-        if: steps.check-if-submodules-changed.outputs.vendor == 'true'
+        if: steps.check-if-submodules-changed.outputs.vendor == 'true' && steps.push-base.outputs.check == 'true'
         uses: jtmullen/submodule-branch-check-action@ab0d3a69278e3fa0a2d4f3be3199d2514b676e13 # v1.3.0
         with:
           path: "vendor/postgres-v17"
@@ -215,7 +238,7 @@ jobs:
           pass_if_unchanged: true
 
       - name: Check vendor/postgres-v18 submodule reference
-        if: steps.check-if-submodules-changed.outputs.vendor == 'true'
+        if: steps.check-if-submodules-changed.outputs.vendor == 'true' && steps.push-base.outputs.check == 'true'
         uses: jtmullen/submodule-branch-check-action@ab0d3a69278e3fa0a2d4f3be3199d2514b676e13 # v1.3.0
         with:
           path: "vendor/postgres-v18"
@@ -224,7 +247,7 @@ jobs:
           pass_if_unchanged: true
 
       - name: Check vendor/postgres-v19 submodule reference
-        if: steps.check-if-submodules-changed.outputs.vendor == 'true'
+        if: steps.check-if-submodules-changed.outputs.vendor == 'true' && steps.push-base.outputs.check == 'true'
         uses: jtmullen/submodule-branch-check-action@ab0d3a69278e3fa0a2d4f3be3199d2514b676e13 # v1.3.0
         with:
           path: "vendor/postgres-v19"
