@@ -15,6 +15,10 @@ on:
   push:
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+*'
+    # A push to this branch runs the whole release build without a version tag:
+    # images 0.0.0-ci.<run id>, no :latest, no GitHub release.
+    branches:
+      - 'ci/release-images'
   workflow_dispatch:
     inputs:
       version:
@@ -45,8 +49,11 @@ jobs:
           INPUT_VERSION: ${{ inputs.version }}
           EVENT_NAME: ${{ github.event_name }}
           REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
         run: |
-          if [ "${EVENT_NAME}" = "push" ]; then
+          if [ "${EVENT_NAME}" = "push" ] && [ "${REF_TYPE}" = "branch" ]; then
+            raw="0.0.0-ci.${GITHUB_RUN_ID}"
+          elif [ "${EVENT_NAME}" = "push" ]; then
             raw="${REF_NAME}"
           else
             raw="${INPUT_VERSION}"
@@ -58,7 +65,7 @@ jobs:
           fi
           # :latest only for final versions released from a tag
           latest=false
-          if [ "${EVENT_NAME}" = "push" ] && [[ "${version}" != *-* ]]; then
+          if [ "${EVENT_NAME}" = "push" ] && [ "${REF_TYPE}" = "tag" ] && [[ "${version}" != *-* ]]; then
             latest=true
           fi
           echo "version=${version}" | tee -a "${GITHUB_OUTPUT}"
@@ -194,6 +201,10 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push compute-node image
+        id: build-compute
+        # Retried once below, as in build_and_test.yml: a compute-node build occasionally
+        # fails once on a hosted runner and passes on the next try with the same sources.
+        continue-on-error: true
         uses: docker/build-push-action@471d1dc4e07e5cdedd4c2171150001c434f0b7a4 # v6.15.0
         with:
           context: .
@@ -214,6 +225,68 @@ jobs:
           # No cache: a compute cache would not fit next to the CI caches
           # (10 GB per repository), and releases are rare.
           tags: ${{ env.IMAGE }}
+
+      # Job logs need authentication to read, annotations don't: report the errors.
+      - name: Extract the errors of the first compute-node build
+        if: steps.build-compute.outcome == 'failure'
+        shell: bash -uo pipefail {0}
+        run: |
+          if docker buildx history logs > /tmp/compute-build-1.log 2>&1; then
+            grep -n -E -B3 -A25 'error(\[E[0-9]+\])?:|Error [0-9]+|Killed|signal: 9|No space left' /tmp/compute-build-1.log | head -n 130 > /tmp/compute-build-errors-1.log
+            tail -n 40 /tmp/compute-build-1.log >> /tmp/compute-build-errors-1.log
+          else
+            tail -c 2000 /tmp/compute-build-1.log > /tmp/compute-build-errors-1.log
+          fi
+      - name: Annotate the errors of the first compute-node build
+        if: steps.build-compute.outcome == 'failure'
+        uses: ./.github/actions/annotate-log-tail
+        with:
+          path: /tmp/compute-build-errors-1.log
+          title: compute-node build failed once, retrying (${{ matrix.arch }})
+          lines: '180'
+          level: warning
+
+      - name: Retry the compute-node image build
+        if: steps.build-compute.outcome == 'failure'
+        uses: docker/build-push-action@471d1dc4e07e5cdedd4c2171150001c434f0b7a4 # v6.15.0
+        with:
+          context: .
+          file: compute/compute-node.Dockerfile
+          build-args: |
+            GIT_VERSION=${{ github.sha }}
+            PG_VERSION=v17
+            BUILD_TAG=${{ needs.version.outputs.version }}
+            DEBIAN_VERSION=bookworm
+            PG_DEBUG_CFLAGS=
+            PG_DEBUG_OPTS=
+            STRIP_BINARIES=true
+          attests: |
+            type=provenance,mode=max
+            type=sbom,generator=docker.io/docker/buildkit-syft-scanner:1
+          push: true
+          pull: true
+          # No cache: a compute cache would not fit next to the CI caches
+          # (10 GB per repository), and releases are rare.
+          tags: ${{ env.IMAGE }}
+
+      - name: Extract the compute-node build errors
+        if: failure()
+        shell: bash -uo pipefail {0}
+        run: |
+          if docker buildx history logs > /tmp/compute-build.log 2>&1; then
+            { grep -n -E -B3 -A25 'error(\[E[0-9]+\])?:|Error [0-9]+|Killed|signal: 9|No space left' /tmp/compute-build.log | head -n 130
+              echo '--- end of build log ---'
+              tail -n 40 /tmp/compute-build.log; } > /tmp/compute-build-errors.log
+          else
+            tail -c 2000 /tmp/compute-build.log > /tmp/compute-build-errors.log
+          fi
+      - name: Annotate the compute-node build errors
+        if: failure()
+        uses: ./.github/actions/annotate-log-tail
+        with:
+          path: /tmp/compute-build-errors.log
+          title: compute-node build (${{ matrix.arch }})
+          lines: '180'
 
       - name: Smoke test the image
         run: |
@@ -256,7 +329,7 @@ jobs:
 
   github-release:
     # Only for tags: attach the debug symbols to the GitHub release
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     needs: [ version, publish ]
     runs-on: ubuntu-24.04
     permissions:
