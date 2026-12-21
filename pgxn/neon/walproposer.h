@@ -418,6 +418,14 @@ typedef struct WalproposerShmemState
 
 	slock_t		mutex;
 	pg_atomic_uint64 mineLastElectedTerm;
+
+	/*
+	 * Highest term in the donor's term history when we were last elected,
+	 * i.e. the term we took over from. Together with mineLastElectedTerm it
+	 * tells whether another proposer has been elected since our last
+	 * election (see ProcessPropStartPos).
+	 */
+	pg_atomic_uint64 mineElectedAfterTerm;
 	pg_atomic_uint64 backpressureThrottlingTime;
 	pg_atomic_uint64 currentClusterSize;
 
@@ -805,6 +813,15 @@ typedef struct WalProposerConfig
 	 * the latest available LSN.
 	 */
 	bool		syncSafekeepers;
+
+	/*
+	 * Fence mode of sync-safekeepers: get elected and write the new term to
+	 * the term history of a quorum even when the safekeepers are already in
+	 * sync. A compute that may still be running on the timeline then can no
+	 * longer commit: its appends are refused because of the higher term, and
+	 * its next election fails because another proposer was elected after it.
+	 */
+	bool		fence;
 
 	/* Will be passed to safekeepers in greet request. */
 	uint64		systemId;
