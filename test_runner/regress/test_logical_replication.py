@@ -318,7 +318,8 @@ def test_invalidated_slot_survives_restart(neon_simple_env: NeonEnv):
     assert endpoint.safe_psql(
         "select wal_status, restart_lsn, invalidation_reason from pg_replication_slots where slot_name = 'lost_slot'"
     ) == [("lost", None, "wal_removed")]
-    with pytest.raises(Exception, match="can no longer get changes"):
+    # PG17: "can no longer get changes from", PG18+: "can no longer access"
+    with pytest.raises(Exception, match="can no longer (get changes from|access) replication slot"):
         endpoint.safe_psql(
             "select count(*) from pg_logical_slot_peek_changes('lost_slot', null, null)"
         )
