@@ -15,13 +15,16 @@ on:
   schedule:
     - cron: '0 1 * * *' # 01:00 UTC
   workflow_dispatch:
-  # Run once when this workflow itself changes on a ci/* or pg*/* branch (validation before merge).
+  # Run once when this workflow itself, or the Postgres 18/19 trees, which Build and Test
+  # only builds and unit-tests, change on a ci/* or pg*/* branch (validation before merge).
   push:
     branches:
       - 'ci/**'
       - 'pg*/**'
     paths:
       - '.github/workflows/debug-regress-nightly.yml'
+      - 'vendor/postgres-v18'
+      - 'vendor/postgres-v19'
 
 defaults:
   run:
