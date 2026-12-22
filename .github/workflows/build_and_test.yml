@@ -1395,14 +1395,16 @@ jobs:
             curl -sS -o /dev/null --fail --retry 60 --retry-delay 2 --retry-all-errors "${url}"
           done
           /tmp/venv/bin/python -m pytest -c contract_tests/pytest.ini contract_tests/ \
-            -rs --durations=0 --tb=short 2>&1 | tee /tmp/contract.log
+            -rs --durations=5 --tb=short 2>&1 | tee /tmp/contract.log
+          # totals and skipped tests, without the measurements
+          { tail -n 1 /tmp/contract.log; grep -E '^SKIPPED' /tmp/contract.log || echo "no test skipped"; } \
+            > /tmp/contract-summary.log
 
-      # The short summary (failures, skips, durations) is at the end of the log
       - name: Report the contract tests' summary
         if: success()
         uses: ./.github/actions/annotate-log-tail
         with:
-          path: /tmp/contract.log
+          path: /tmp/contract-summary.log
           title: contract tests passed (${{ matrix.pg_version }})
           lines: '60'
           level: warning
