@@ -81,7 +81,9 @@ for pg_version in ${TEST_VERSION_ONLY-17}; do  # OwlyGlow: PG17 by default; CI a
     # OwlyGlow: create every extension of the compute image, each in its own database.
     # The regression tests below skip those that have none (timescaledb, rdkit,
     # pg_jsonschema, ...), which a new Postgres version may break unnoticed.
-    ./create_all_extensions.sh compute1
+    # A failure is fatal, after the regression tests.
+    CREATE_SUCCESS=1
+    ./create_all_extensions.sh compute1 || CREATE_SUCCESS=0
 
     if [[ ${pg_version} -ge 16 ]]; then
         mkdir "${CURRENT_TMPDIR}"/{pg_hint_plan-src,file_fdw,postgis-src}
@@ -129,4 +131,5 @@ for pg_version in ${TEST_VERSION_ONLY-17}; do  # OwlyGlow: PG17 by default; CI a
         exit 1
         fi
     fi
+    [[ ${CREATE_SUCCESS} -eq 1 ]] || { echo "some extensions could not be created, see above"; exit 1; }
 done

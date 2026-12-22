@@ -737,10 +737,21 @@ FROM build-deps AS pgtap-src
 ARG PG_VERSION
 
 # pgtap 1.3.3 supports v17
-# last release v1.3.3 - Apr 8, 2024
+# pgtap 1.3.4 supports v18: the tests of 1.3.3 take 18.x for the unsupported 8.x
+# last release v1.3.4 - Oct 4, 2025
 WORKDIR /ext-src
-RUN wget https://github.com/theory/pgtap/archive/refs/tags/v1.3.3.tar.gz -O pgtap.tar.gz && \
-    echo "325ea79d0d2515bce96bce43f6823dcd3effbd6c54cb2a4d6c2384fffa3a14c7 pgtap.tar.gz" | sha256sum --check && \
+RUN case "${PG_VERSION:?}" in \
+    "v18") \
+        export PGTAP_VERSION=1.3.4 \
+        export PGTAP_CHECKSUM=d2c951afb296a001d21785611a8e966e3f8fa3f5bfbd929396a5130c0152f314 \
+    ;; \
+    *) \
+        export PGTAP_VERSION=1.3.3 \
+        export PGTAP_CHECKSUM=325ea79d0d2515bce96bce43f6823dcd3effbd6c54cb2a4d6c2384fffa3a14c7 \
+    ;; \
+    esac && \
+    wget https://github.com/theory/pgtap/archive/refs/tags/v${PGTAP_VERSION}.tar.gz -O pgtap.tar.gz && \
+    echo "${PGTAP_CHECKSUM} pgtap.tar.gz" | sha256sum --check && \
     mkdir pgtap-src && cd pgtap-src && tar xzf ../pgtap.tar.gz --strip-components=1 -C .
 
 FROM pg-build AS pgtap-build
