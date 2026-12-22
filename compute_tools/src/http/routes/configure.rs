@@ -38,6 +38,15 @@ pub(in crate::http) async fn configure(
             return JsonResponse::invalid_status(state.status);
         }
 
+        // A running compute cannot switch to another tenant, timeline or mode:
+        // refuse instead of accepting a spec it would not serve.
+        if state.status == ComputeStatus::Running
+            && let Some(current) = &state.pspec
+            && let Err(e) = current.check_reconfiguration(&pspec)
+        {
+            return JsonResponse::error(StatusCode::CONFLICT, e);
+        }
+
         // Pass the tracing span to the main thread that performs the startup,
         // so that the start_compute operation is considered a child of this
         // configure request for tracing purposes.

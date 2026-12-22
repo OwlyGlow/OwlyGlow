@@ -45,38 +45,22 @@ pub fn line_in_file(path: &Path, line: &str) -> Result<bool> {
     Ok(true)
 }
 
-/// Create or completely rewrite configuration file specified by `path`
-#[allow(clippy::too_many_arguments)]
-pub fn write_postgres_conf(
-    pgdata_path: &Path,
-    params: &ComputeNodeParams,
-    spec: &ComputeSpec,
-    postgres_port: Option<u16>,
-    extension_server_port: u16,
-    tls_config: &Option<TlsConfig>,
-    databricks_settings: Option<&DatabricksSettings>,
-    lakebase_mode: bool,
-) -> Result<()> {
-    let path = pgdata_path.join("postgresql.conf");
-    // File::create() destroys the file content if it exists.
-    let mut file = File::create(path)?;
-
-    // Write the postgresql.conf content from the spec file as is.
-    if let Some(conf) = &spec.cluster.postgresql_conf {
-        writeln!(file, "{conf}")?;
-    }
-
-    // Add options for connecting to storage
-    writeln!(file, "# Neon storage settings")?;
-    writeln!(file)?;
+/// Storage settings that compute_ctl writes from the spec's dedicated fields.
+/// Returns the names of the GUCs it wrote: the same names in
+/// `cluster.settings` must not override them (see [`write_cluster_settings`]).
+fn write_storage_settings<W: Write>(w: &mut W, spec: &ComputeSpec) -> Result<Vec<&'static str>> {
+    let mut written = Vec::new();
+    writeln!(w, "# Neon storage settings")?;
+    writeln!(w)?;
     if let Some(conninfo) = &spec.pageserver_connection_info {
         // Stripe size GUC should be defined prior to connection string
         if let Some(stripe_size) = conninfo.stripe_size {
             writeln!(
-                file,
+                w,
                 "# from compute spec's pageserver_connection_info.stripe_size field"
             )?;
-            writeln!(file, "neon.stripe_size={stripe_size}")?;
+            writeln!(w, "neon.stripe_size={stripe_size}")?;
+            written.push("neon.stripe_size");
         }
 
         let mut libpq_urls: Option<Vec<String>> = Some(Vec::new());
@@ -115,26 +99,29 @@ pub fn write_postgres_conf(
         }
         if let Some(libpq_urls) = libpq_urls {
             writeln!(
-                file,
+                w,
                 "# derived from compute spec's pageserver_connection_info field"
             )?;
             writeln!(
-                file,
+                w,
                 "neon.pageserver_connstring={}",
                 escape_conf_value(&libpq_urls.join(","))
             )?;
+            written.push("neon.pageserver_connstring");
         } else {
-            writeln!(file, "# no neon.pageserver_connstring")?;
+            writeln!(w, "# no neon.pageserver_connstring")?;
         }
     } else {
         // Stripe size GUC should be defined prior to connection string
         if let Some(stripe_size) = spec.shard_stripe_size {
-            writeln!(file, "# from compute spec's shard_stripe_size field")?;
-            writeln!(file, "neon.stripe_size={stripe_size}")?;
+            writeln!(w, "# from compute spec's shard_stripe_size field")?;
+            writeln!(w, "neon.stripe_size={stripe_size}")?;
+            written.push("neon.stripe_size");
         }
         if let Some(s) = &spec.pageserver_connstring {
-            writeln!(file, "# from compute spec's pageserver_connstring field")?;
-            writeln!(file, "neon.pageserver_connstring={}", escape_conf_value(s))?;
+            writeln!(w, "# from compute spec's pageserver_connstring field")?;
+            writeln!(w, "neon.pageserver_connstring={}", escape_conf_value(s))?;
+            written.push("neon.pageserver_connstring");
         }
     }
 
@@ -150,21 +137,84 @@ pub fn write_postgres_conf(
         }
         neon_safekeepers_value.push_str(&spec.safekeeper_connstrings.join(","));
         writeln!(
-            file,
+            w,
             "neon.safekeepers={}",
             escape_conf_value(&neon_safekeepers_value)
         )?;
+        written.push("neon.safekeepers");
     }
     if let Some(s) = &spec.tenant_id {
-        writeln!(file, "neon.tenant_id={}", escape_conf_value(&s.to_string()))?;
+        writeln!(w, "neon.tenant_id={}", escape_conf_value(&s.to_string()))?;
+        written.push("neon.tenant_id");
     }
     if let Some(s) = &spec.timeline_id {
-        writeln!(
-            file,
-            "neon.timeline_id={}",
-            escape_conf_value(&s.to_string())
-        )?;
+        writeln!(w, "neon.timeline_id={}", escape_conf_value(&s.to_string()))?;
+        written.push("neon.timeline_id");
     }
+
+    Ok(written)
+}
+
+/// Append the spec's `cluster.settings`, without the storage GUCs that were
+/// already written from the spec's dedicated fields.
+///
+/// postgresql.conf keeps the last value of a setting, so `neon.safekeepers`
+/// without a generation in `cluster.settings` used to replace, silently, the
+/// value with a generation written from `safekeeper_connstrings` and
+/// `safekeepers_generation`. When the dedicated field is absent, the value
+/// from `cluster.settings` is still used.
+fn write_cluster_settings<W: Write>(
+    w: &mut W,
+    spec: &ComputeSpec,
+    storage_gucs: &[&str],
+) -> Result<()> {
+    let Some(settings) = &spec.cluster.settings else {
+        return Ok(());
+    };
+    let mut kept = Vec::with_capacity(settings.len());
+    for setting in settings {
+        if storage_gucs
+            .iter()
+            .any(|guc| guc.eq_ignore_ascii_case(&setting.name))
+        {
+            tracing::warn!(
+                "ignoring {} from the spec's cluster.settings: it is set from the spec's dedicated field",
+                setting.name
+            );
+        } else {
+            kept.push(setting.clone());
+        }
+    }
+    writeln!(w, "# Managed by compute_ctl: begin")?;
+    write!(w, "{}", Some(kept).as_pg_settings())?;
+    writeln!(w, "# Managed by compute_ctl: end")?;
+    Ok(())
+}
+
+/// Create or completely rewrite configuration file specified by `path`
+#[allow(clippy::too_many_arguments)]
+pub fn write_postgres_conf(
+    pgdata_path: &Path,
+    params: &ComputeNodeParams,
+    spec: &ComputeSpec,
+    postgres_port: Option<u16>,
+    extension_server_port: u16,
+    tls_config: &Option<TlsConfig>,
+    databricks_settings: Option<&DatabricksSettings>,
+    lakebase_mode: bool,
+) -> Result<()> {
+    let path = pgdata_path.join("postgresql.conf");
+    // File::create() destroys the file content if it exists.
+    let mut file = File::create(path)?;
+
+    // Write the postgresql.conf content from the spec file as is.
+    if let Some(conf) = &spec.cluster.postgresql_conf {
+        writeln!(file, "{conf}")?;
+    }
+
+    // Add options for connecting to storage
+    let storage_gucs = write_storage_settings(&mut file, spec)?;
+
     if let Some(s) = &spec.project_id {
         writeln!(file, "neon.project_id={}", escape_conf_value(s))?;
     }
@@ -255,11 +305,7 @@ pub fn write_postgres_conf(
     }
 
     // If there are any extra options in the 'settings' field, append those
-    if spec.cluster.settings.is_some() {
-        writeln!(file, "# Managed by compute_ctl: begin")?;
-        write!(file, "{}", spec.cluster.settings.as_pg_settings())?;
-        writeln!(file, "# Managed by compute_ctl: end")?;
-    }
+    write_cluster_settings(&mut file, spec, &storage_gucs)?;
 
     // If base audit logging is enabled, configure it.
     // In this setup, the audit log will be written to the standard postgresql log.
@@ -407,4 +453,111 @@ where
     file.set_len(0)?;
 
     res
+}
+
+#[cfg(test)]
+mod tests {
+    use std::str::FromStr;
+
+    use utils::id::{TenantId, TimelineId};
+    use utils::shard::ShardStripeSize;
+
+    use super::*;
+
+    /// An old-style spec: the storage settings are only in `cluster.settings`.
+    fn spec_with_settings_only() -> ComputeSpec {
+        let file = File::open("tests/cluster_spec.json").unwrap();
+        serde_json::from_reader(file).unwrap()
+    }
+
+    fn storage_and_cluster_settings(spec: &ComputeSpec) -> String {
+        let mut conf = Vec::new();
+        let storage_gucs = write_storage_settings(&mut conf, spec).unwrap();
+        write_cluster_settings(&mut conf, spec, &storage_gucs).unwrap();
+        String::from_utf8(conf).unwrap()
+    }
+
+    /// The value Postgres uses: the last assignment in the file, unquoted.
+    fn effective(conf: &str, name: &str) -> Option<String> {
+        conf.lines()
+            .filter_map(|line| line.split_once('='))
+            .filter(|(guc, _)| guc.trim().eq_ignore_ascii_case(name))
+            .map(|(_, value)| value.trim().trim_matches('\'').to_string())
+            .next_back()
+    }
+
+    #[test]
+    fn dedicated_fields_override_cluster_settings() {
+        let mut spec = spec_with_settings_only();
+        let tenant_id = TenantId::from_str("11111111111111111111111111111111").unwrap();
+        let timeline_id = TimelineId::from_str("22222222222222222222222222222222").unwrap();
+        spec.safekeeper_connstrings = vec!["sk1:5454".to_string(), "sk2:5454".to_string()];
+        spec.safekeepers_generation = Some(7);
+        spec.pageserver_connstring = Some("postgresql://ps1:6400".to_string());
+        spec.shard_stripe_size = Some(ShardStripeSize(2048));
+        spec.tenant_id = Some(tenant_id);
+        spec.timeline_id = Some(timeline_id);
+        // The same GUC in another case is ignored too.
+        spec.cluster.settings.as_mut().unwrap().push(GenericOption {
+            name: "NEON.STRIPE_SIZE".to_string(),
+            value: Some("1".to_string()),
+            vartype: "integer".to_string(),
+        });
+
+        let conf = storage_and_cluster_settings(&spec);
+
+        assert_eq!(
+            effective(&conf, "neon.safekeepers").as_deref(),
+            Some("g#7:sk1:5454,sk2:5454"),
+            "{conf}"
+        );
+        assert_eq!(
+            effective(&conf, "neon.pageserver_connstring").as_deref(),
+            Some("postgresql://ps1:6400")
+        );
+        assert_eq!(
+            effective(&conf, "neon.stripe_size").as_deref(),
+            Some("2048")
+        );
+        assert_eq!(
+            effective(&conf, "neon.tenant_id"),
+            Some(tenant_id.to_string())
+        );
+        assert_eq!(
+            effective(&conf, "neon.timeline_id"),
+            Some(timeline_id.to_string())
+        );
+        // The other settings are kept.
+        assert_eq!(effective(&conf, "wal_level").as_deref(), Some("logical"));
+        assert_eq!(
+            effective(&conf, "synchronous_standby_names").as_deref(),
+            Some("walproposer")
+        );
+    }
+
+    #[test]
+    fn cluster_settings_used_without_dedicated_fields() {
+        let spec = spec_with_settings_only();
+        assert!(spec.safekeeper_connstrings.is_empty());
+        assert!(spec.tenant_id.is_none() && spec.pageserver_connstring.is_none());
+
+        let conf = storage_and_cluster_settings(&spec);
+
+        assert_eq!(
+            effective(&conf, "neon.safekeepers").as_deref(),
+            Some("127.0.0.1:6502,127.0.0.1:6503,127.0.0.1:6501,127.0.0.1:6502")
+        );
+        assert_eq!(
+            effective(&conf, "neon.tenant_id").as_deref(),
+            Some("b0554b632bd4d547a63b86c3630317e8")
+        );
+        assert_eq!(
+            effective(&conf, "neon.timeline_id").as_deref(),
+            Some("2414a61ffc94e428f14b5758fe308e13")
+        );
+        assert_eq!(
+            effective(&conf, "neon.pageserver_connstring").as_deref(),
+            Some("host=127.0.0.1 port=6400")
+        );
+    }
 }

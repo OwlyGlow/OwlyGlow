@@ -264,6 +264,32 @@ pub struct ParsedSpec {
 }
 
 impl ParsedSpec {
+    /// Checks that `new` can be applied to a running compute that serves this
+    /// spec. A running compute cannot move to another tenant or timeline, or
+    /// change its mode, with /configure: it would go on serving the old ones
+    /// while its spec named the new ones.
+    pub fn check_reconfiguration(&self, new: &ParsedSpec) -> Result<(), String> {
+        if new.tenant_id != self.tenant_id {
+            return Err(format!(
+                "cannot change the tenant of a running compute from {} to {}: start a new compute instead",
+                self.tenant_id, new.tenant_id
+            ));
+        }
+        if new.timeline_id != self.timeline_id {
+            return Err(format!(
+                "cannot change the timeline of a running compute from {} to {}: start a new compute instead",
+                self.timeline_id, new.timeline_id
+            ));
+        }
+        if new.spec.mode != self.spec.mode {
+            return Err(format!(
+                "cannot change the mode of a running compute from {:?} to {:?}: use /promote to promote a replica, or start a new compute",
+                self.spec.mode, new.spec.mode
+            ));
+        }
+        Ok(())
+    }
+
     pub fn validate(&self) -> Result<(), String> {
         // Only Primary nodes are using safekeeper_connstrings, and at the moment
         // this method only validates that part of the specs.
@@ -2983,5 +3009,42 @@ mod tests {
                     .starts_with("duplicate entry in safekeeper_connstrings:")
             ),
         };
+    }
+    fn parsed_test_spec() -> ParsedSpec {
+        let file = File::open("tests/cluster_spec.json").unwrap();
+        let mut spec: ComputeSpec = serde_json::from_reader(file).unwrap();
+        spec.safekeeper_connstrings = vec!["sk1:5454".to_string(), "sk2:5454".to_string()];
+        ParsedSpec::try_from(spec).unwrap()
+    }
+
+    #[test]
+    fn reconfiguration_keeps_tenant_timeline_and_mode() {
+        let current = parsed_test_spec();
+
+        // Other changes are accepted.
+        let mut new = parsed_test_spec();
+        new.safekeeper_connstrings = vec!["sk3:5454".to_string()];
+        new.spec.safekeepers_generation = Some(2);
+        current.check_reconfiguration(&new).unwrap();
+
+        let mut new = parsed_test_spec();
+        new.tenant_id = TenantId::generate();
+        let err = current.check_reconfiguration(&new).unwrap_err();
+        assert!(err.contains("cannot change the tenant"), "{err}");
+
+        let mut new = parsed_test_spec();
+        new.timeline_id = TimelineId::generate();
+        let err = current.check_reconfiguration(&new).unwrap_err();
+        assert!(err.contains("cannot change the timeline"), "{err}");
+
+        let mut new = parsed_test_spec();
+        new.spec.mode = ComputeMode::Replica;
+        let err = current.check_reconfiguration(&new).unwrap_err();
+        assert!(err.contains("cannot change the mode"), "{err}");
+
+        let mut new = parsed_test_spec();
+        new.spec.mode = ComputeMode::Static(utils::lsn::Lsn(0x1000));
+        let err = current.check_reconfiguration(&new).unwrap_err();
+        assert!(err.contains("cannot change the mode"), "{err}");
     }
 }

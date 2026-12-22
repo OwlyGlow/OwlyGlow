@@ -139,6 +139,10 @@ class EndpointHttpClient(requests.Session):
         assert res["status"] != "failed", res
         return res
 
+    def configure(self, config: dict[str, Any]) -> requests.Response:
+        """POST /configure; returns the response, whatever its status."""
+        return self.post(f"http://localhost:{self.external_port}/configure", json=config)
+
     def promote(self, promote_spec: dict[str, Any], disconnect: bool = False) -> dict[str, str]:
         url = f"http://localhost:{self.external_port}/promote"
         if disconnect:

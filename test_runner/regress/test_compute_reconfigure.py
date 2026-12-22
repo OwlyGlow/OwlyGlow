@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import copy
+import json
 import os
 from typing import TYPE_CHECKING
 
+from fixtures.common_types import TenantId
 from fixtures.metrics import parse_metrics
 from fixtures.utils import wait_until
 
@@ -141,3 +144,80 @@ def test_compute_safekeeper_connstrings_duplicate(neon_simple_env: NeonEnv):
     except Exception as e:
         # we except a failure here
         log.info(f"RAISED: {e}" % e)
+
+
+def test_cluster_settings_do_not_override_storage_fields(neon_simple_env: NeonEnv):
+    """
+    A storage GUC in cluster.settings must not replace the value compute_ctl
+    writes from the spec's dedicated field: neon.safekeepers without its
+    generation used to win, silently, because it came later in postgresql.conf.
+    """
+    env = neon_simple_env
+    endpoint = env.endpoints.create_start("main")
+
+    def show(guc: str) -> str:
+        return str(endpoint.safe_psql(f"show {guc}")[0][0])
+
+    safekeepers = show("neon.safekeepers")
+    timeline_id = show("neon.timeline_id")
+    bogus = "127.0.0.1:1"
+    endpoint.respec_deep(
+        **{
+            "spec": {
+                "skip_pg_catalog_updates": True,
+                "cluster": {
+                    "settings": [
+                        {"name": "neon.safekeepers", "vartype": "string", "value": bogus},
+                        {
+                            "name": "neon.timeline_id",
+                            "vartype": "string",
+                            "value": "00000000000000000000000000000001",
+                        },
+                    ]
+                },
+            },
+        }
+    )
+    endpoint.reconfigure()
+
+    assert show("neon.safekeepers") == safekeepers
+    assert show("neon.timeline_id") == timeline_id
+    assert endpoint.log_contains(
+        "ignoring neon.safekeepers from the spec's cluster.settings: "
+        "it is set from the spec's dedicated field"
+    )
+    # Commits still reach the safekeepers.
+    endpoint.safe_psql("create table t as select 1 as x")
+
+
+def test_configure_refuses_tenant_timeline_or_mode_change(neon_simple_env: NeonEnv):
+    """
+    /configure cannot move a running compute to another tenant or timeline, or
+    change its mode: it must refuse, instead of accepting a spec it does not
+    apply.
+    """
+    env = neon_simple_env
+    endpoint = env.endpoints.create_start("main")
+    client = endpoint.http_client()
+    config = json.loads((endpoint.endpoint_path() / "config.json").read_text())
+    other_timeline = env.create_branch("other")
+
+    for field, value, message in [
+        ("tenant_id", str(TenantId.generate()), "cannot change the tenant"),
+        ("timeline_id", str(other_timeline), "cannot change the timeline"),
+        ("mode", "Replica", "cannot change the mode"),
+    ]:
+        spec = copy.deepcopy(config["spec"])
+        spec[field] = value
+        response = client.configure(
+            {"spec": spec, "compute_ctl_config": config["compute_ctl_config"]}
+        )
+        log.info(f"/configure with another {field}: {response.status_code} {response.text}")
+        assert response.status_code == 409, response.text
+        assert message in response.json()["error"]
+
+    # The compute is unchanged and still running, and accepts its own spec.
+    assert client.status()["status"] == "running"
+    assert str(endpoint.safe_psql("show neon.timeline_id")[0][0]) == str(env.initial_timeline)
+    endpoint.reconfigure()
+    assert client.status()["status"] == "running"
