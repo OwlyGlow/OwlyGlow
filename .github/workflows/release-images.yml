@@ -296,9 +296,19 @@ jobs:
 
       - name: Smoke test the image
         run: |
-          docker run --rm --entrypoint /usr/local/bin/postgres "${IMAGE}" --version
-          docker run --rm --entrypoint /usr/local/bin/compute_ctl "${IMAGE}" --version
-          docker run --rm --entrypoint /usr/local/bin/pg_config "${IMAGE}" --cflags | tee /tmp/cflags.txt
+          # Annotate the failing command: job logs need authentication to read.
+          # The annotation goes to fd 3, the step's stdout, which `run`'s callers redirect.
+          exec 3>&1
+          run() {
+            if ! docker run --rm --entrypoint "$@" 2>&1 | tee /tmp/smoke.log; then
+              echo "::error title=compute-node smoke test (${{ matrix.arch }})::$* failed: $(tail -c 1000 /tmp/smoke.log | tr '\n' ' ')" >&3
+              exit 1
+            fi
+          }
+          run /usr/local/bin/postgres "${IMAGE}" --version
+          # compute_ctl has no --version option (clap exits with 2): check that it starts.
+          run /usr/local/bin/compute_ctl "${IMAGE}" --help > /dev/null
+          run /usr/local/bin/pg_config "${IMAGE}" --cflags | tee /tmp/cflags.txt
           if grep -q -- '-g3' /tmp/cflags.txt; then
             echo "::error::Postgres was built with debug info"
             exit 1
