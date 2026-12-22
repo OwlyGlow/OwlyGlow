@@ -20,9 +20,10 @@ on:
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+*'
     # A push to this branch runs the whole release build without a version tag:
-    # images 0.0.0-ci.<run id>, no :latest, no GitHub release.
+    # images 0.0.0-ci.<run id>, no :latest, no GitHub release. Not under ci/, where
+    # Build and Test would run at the same time and compete for the runners.
     branches:
-      - 'ci/release-images'
+      - 'release-dry-run'
   workflow_dispatch:
     inputs:
       version:

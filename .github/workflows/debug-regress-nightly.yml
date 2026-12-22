@@ -16,7 +16,8 @@ on:
     - cron: '0 1 * * *' # 01:00 UTC
   workflow_dispatch:
   # Run once when this workflow itself, or the Postgres 18/19 trees, which Build and Test
-  # only builds and unit-tests, change on a ci/* or pg*/* branch (validation before merge).
+  # only builds and unit-tests, change on a ci/* or pg*/* branch (validation before merge
+  # and before a release).
   push:
     branches:
       - 'ci/**'
