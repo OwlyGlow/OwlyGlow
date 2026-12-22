@@ -4,6 +4,7 @@ name: Release images
 #
 #   ghcr.io/owlyglow/neon:<version>             storage binaries + Postgres for WAL redo
 #   ghcr.io/owlyglow/compute-node-v17:<version>  compute (Postgres 17 + extensions)
+#   ghcr.io/owlyglow/compute-node-v18:<version>  compute (Postgres 18 + extensions)
 #   ... and :latest for final (non pre-release) versions built from a tag.
 #
 # Compared to the CI images (build_and_test.yml): Rust binaries use the
@@ -176,6 +177,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        pg: [ v17, v18 ]
         arch: [ x64, arm64 ]
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     # GitHub-hosted runners take ~2.5 hours to build all the extensions
@@ -184,7 +186,7 @@ jobs:
       contents: read
       packages: write
     env:
-      IMAGE: ghcr.io/owlyglow/compute-node-v17:${{ needs.version.outputs.version }}-bookworm-${{ matrix.arch }}
+      IMAGE: ghcr.io/owlyglow/compute-node-${{ matrix.pg }}:${{ needs.version.outputs.version }}-bookworm-${{ matrix.arch }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -217,7 +219,7 @@ jobs:
           file: compute/compute-node.Dockerfile
           build-args: |
             GIT_VERSION=${{ github.sha }}
-            PG_VERSION=v17
+            PG_VERSION=${{ matrix.pg }}
             BUILD_TAG=${{ needs.version.outputs.version }}
             DEBIAN_VERSION=bookworm
             PG_DEBUG_CFLAGS=
@@ -248,7 +250,7 @@ jobs:
         uses: ./.github/actions/annotate-log-tail
         with:
           path: /tmp/compute-build-errors-1.log
-          title: compute-node build failed once, retrying (${{ matrix.arch }})
+          title: compute-node build failed once, retrying (${{ matrix.pg }}, ${{ matrix.arch }})
           lines: '180'
           level: warning
 
@@ -260,7 +262,7 @@ jobs:
           file: compute/compute-node.Dockerfile
           build-args: |
             GIT_VERSION=${{ github.sha }}
-            PG_VERSION=v17
+            PG_VERSION=${{ matrix.pg }}
             BUILD_TAG=${{ needs.version.outputs.version }}
             DEBIAN_VERSION=bookworm
             PG_DEBUG_CFLAGS=
@@ -291,7 +293,7 @@ jobs:
         uses: ./.github/actions/annotate-log-tail
         with:
           path: /tmp/compute-build-errors.log
-          title: compute-node build (${{ matrix.arch }})
+          title: compute-node build (${{ matrix.pg }}, ${{ matrix.arch }})
           lines: '180'
 
       - name: Smoke test the image
@@ -301,7 +303,7 @@ jobs:
           exec 3>&1
           run() {
             if ! docker run --rm --entrypoint "$@" 2>&1 | tee /tmp/smoke.log; then
-              echo "::error title=compute-node smoke test (${{ matrix.arch }})::$* failed: $(tail -c 1000 /tmp/smoke.log | tr '\n' ' ')" >&3
+              echo "::error title=compute-node smoke test (${{ matrix.pg }}, ${{ matrix.arch }})::$* failed: $(tail -c 1000 /tmp/smoke.log | tr '\n' ' ')" >&3
               exit 1
             fi
           }
@@ -331,7 +333,7 @@ jobs:
 
       - name: Create multi-arch images
         run: |
-          for image in neon compute-node-v17; do
+          for image in neon compute-node-v17 compute-node-v18; do
             repo="ghcr.io/owlyglow/${image}"
             tags=(-t "${repo}:${VERSION}" -t "${repo}:${VERSION}-bookworm")
             if [ "${LATEST}" = "true" ]; then

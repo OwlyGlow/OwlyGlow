@@ -52,7 +52,7 @@ function cleanup() {
     docker compose down
 }
 
-for pg_version in ${TEST_VERSION_ONLY-17}; do  # OwlyGlow: only PG17 images are built
+for pg_version in ${TEST_VERSION_ONLY-17}; do  # OwlyGlow: PG17 by default; CI also tests PG18
     pg_version=${pg_version/v/}
     echo "clean up containers if exist"
     cleanup

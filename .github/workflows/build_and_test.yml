@@ -757,8 +757,10 @@ jobs:
           # as that reduces the support burden of old and ancient distros.
           # OwlyGlow: Debian bullseye is EOL (no security updates since Aug 2026),
           # all Postgres versions are built on bookworm.
-          # OwlyGlow: only PG17 is built
+          # OwlyGlow: PG17 and PG18 computes are built (no v19 compute image yet)
           - pg: v17
+            debian: bookworm
+          - pg: v18
             debian: bookworm
         arch: [ x64, arm64 ]
 
@@ -925,8 +927,10 @@ jobs:
       matrix:
         version:
           # see the comment for `compute-node-image-arch` job
-          # OwlyGlow: only PG17 is built
+          # OwlyGlow: PG17 and PG18 computes are built
           - pg: v17
+            debian: bookworm
+          - pg: v18
             debian: bookworm
 
     steps:
@@ -1065,7 +1069,7 @@ jobs:
       fail-fast: false
       matrix:
         arch: [ x64, arm64 ]
-        pg_version: [v17]  # OwlyGlow: only PG17 is built
+        pg_version: [v17, v18]  # OwlyGlow: PG17 and PG18 computes are built
 
     permissions:
       packages: read
@@ -1277,7 +1281,9 @@ jobs:
 
       - name: Test extension upgrade
         timeout-minutes: 20
-        if: ${{ contains(fromJSON('["pr", "compute-rc-pr"]'), needs.meta.outputs.run-kind) }}
+        # OwlyGlow: from the previous (upstream Neon) release's compute, which only
+        # exists for PG17 here; PG18 computes have no older OwlyGlow version yet.
+        if: ${{ contains(fromJSON('["pr", "compute-rc-pr"]'), needs.meta.outputs.run-kind) && matrix.pg_version == 'v17' }}
         env:
           TAG: >-
             ${{
