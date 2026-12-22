@@ -1,0 +1,91 @@
+{
+  "test": "test_a1_term_bump_majority",
+  "started": "2026-12-21T12:46:15+0100",
+  "sk_before": [
+    {
+      "sk": 1,
+      "term": 2,
+      "last_log_term": 2,
+      "flush_lsn": "0/16671F0",
+      "commit_lsn": "0/1666FB0"
+    },
+    {
+      "sk": 2,
+      "term": 2,
+      "last_log_term": 2,
+      "flush_lsn": "0/1667310",
+      "commit_lsn": "0/1667310"
+    },
+    {
+      "sk": 3,
+      "term": 2,
+      "last_log_term": 2,
+      "flush_lsn": "0/1667790",
+      "commit_lsn": "0/1667550"
+    }
+  ],
+  "term_bump": [
+    {
+      "previous_term": 2,
+      "current_term": 3
+    },
+    {
+      "previous_term": 2,
+      "current_term": 3
+    }
+  ],
+  "sk_after_20s": [
+    {
+      "sk": 1,
+      "term": 4,
+      "last_log_term": 4,
+      "flush_lsn": "0/1C44880",
+      "commit_lsn": "0/1C44880"
+    },
+    {
+      "sk": 2,
+      "term": 4,
+      "last_log_term": 4,
+      "flush_lsn": "0/1C44880",
+      "commit_lsn": "0/1C44880"
+    },
+    {
+      "sk": 3,
+      "term": 4,
+      "last_log_term": 4,
+      "flush_lsn": "0/1C44880",
+      "commit_lsn": "0/1C44880"
+    }
+  ],
+  "short_timeout_writer_around_bump": {
+    "commits_ok": 4889,
+    "commits_ok_with_syncrep_warning": 0,
+    "errors": 0,
+    "first_errors": [],
+    "p50_ms": 1.43,
+    "p99_ms": 8.72,
+    "max_ms": 1018.22,
+    "max_gap_between_commits_ms": 1018.23
+  },
+  "commits_confirmed_started_after_bump": 10522,
+  "first_confirmed_after_bump_s": 1.023,
+  "writer_around_bump": {
+    "commits_ok": 4889,
+    "commits_ok_with_syncrep_warning": 0,
+    "errors": 0,
+    "first_errors": [],
+    "p50_ms": 1.44,
+    "p99_ms": 8.4,
+    "max_ms": 1020.03,
+    "max_gap_between_commits_ms": 1020.04
+  },
+  "walproposer_log": [
+    "PG:2026-12-21 11:46:21.336 GMT [39] LOG:  [WP] walproposer elected in term 2, epochStartLsn 0/14FAE40, donor safekeeper1:5454, truncate_lsn 0/14FAE40",
+    "PG:2026-12-21 11:46:24.877 GMT [39] FATAL:  [WP] WAL acceptor safekeeper1:5454 with term 3 rejected our request, our term 2, meaning another compute is running at the same time, and it conflicts with us",
+    "PG:2026-12-21 11:46:25.889 GMT [67] LOG:  [WP] walproposer elected in term 4, epochStartLsn 0/1667D30, donor safekeeper2:5454, truncate_lsn 0/16679D0"
+  ],
+  "compute_still_running": true,
+  "postmaster_restarted": false,
+  "compute_ctl_status": "running",
+  "verdict": "NOT fenced"
+}

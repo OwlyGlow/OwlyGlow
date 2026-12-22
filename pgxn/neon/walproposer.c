@@ -1266,7 +1266,8 @@ HandleElectedProposer(WalProposer *wp)
 		wp_log(FATAL, "failed to download WAL for logical replicaiton");
 	}
 
-	if (wp->truncateLsn == wp->propTermStartLsn && wp->config->syncSafekeepers)
+	if (wp->truncateLsn == wp->propTermStartLsn && wp->config->syncSafekeepers &&
+		!wp->config->fence)
 	{
 		/* Sync is not needed: just exit */
 		wp->api.finish_sync_safekeepers(wp, wp->propTermStartLsn);
@@ -1406,6 +1407,10 @@ ProcessPropStartPos(WalProposer *wp)
 	walprop_shared = wp->api.get_shmem_state(wp);
 	if (!wp->config->syncSafekeepers && !walprop_shared->replica_promote)
 	{
+		term_t		donor_last_term = GetHighestTerm(dth);
+		term_t		mine_last_term = pg_atomic_read_u64(&walprop_shared->mineLastElectedTerm);
+		term_t		mine_after_term = pg_atomic_read_u64(&walprop_shared->mineElectedAfterTerm);
+
 		/*
 		 * Basebackup LSN always points to the beginning of the record (not
 		 * the page), as StartupXLOG most probably wants it this way.
@@ -1423,8 +1428,7 @@ ProcessPropStartPos(WalProposer *wp)
 			 *
 			 * This avoids compute crash after manual term_bump.
 			 */
-			if (!((dth->n_entries >= 1) && (dth->entries[dth->n_entries - 1].term ==
-											pg_atomic_read_u64(&walprop_shared->mineLastElectedTerm))))
+			if (!((dth->n_entries >= 1) && (donor_last_term == mine_last_term)))
 			{
 				/*
 				 * Panic to restart PG as we need to retake basebackup.
@@ -1438,7 +1442,25 @@ ProcessPropStartPos(WalProposer *wp)
 					   LSN_FORMAT_ARGS(wp->api.get_redo_start_lsn(wp)));
 			}
 		}
+		else if (mine_last_term != 0 &&
+				 donor_last_term != mine_last_term &&
+				 donor_last_term != mine_after_term)
+		{
+			/*
+			 * We have been elected before, and since then another proposer
+			 * (another compute, or sync-safekeepers in fence mode) has been
+			 * elected: the last term of the donor is neither ours nor the one
+			 * we took over from. The WAL position still matches our
+			 * basebackup, but the timeline is no longer ours: taking the
+			 * mandate back would let a fenced compute commit again.
+			 */
+			disable_core_dump();
+			wp_log(PANIC,
+				   "another proposer was elected in term " UINT64_FORMAT " after our term " UINT64_FORMAT ", not taking the timeline back",
+				   donor_last_term, mine_last_term);
+		}
 	}
+	pg_atomic_write_u64(&walprop_shared->mineElectedAfterTerm, GetHighestTerm(dth));
 	pg_atomic_write_u64(&walprop_shared->mineLastElectedTerm, wp->propTerm);
 }
 

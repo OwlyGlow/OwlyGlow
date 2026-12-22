@@ -1,0 +1,106 @@
+{
+  "test": "test_a1_fence_timeline_busy",
+  "started": "2026-12-21T12:20:41+0100",
+  "sk_before": [
+    {
+      "sk": 1,
+      "term": 2,
+      "last_log_term": 2,
+      "flush_lsn": "0/164CCD8",
+      "commit_lsn": "0/164CBB8"
+    },
+    {
+      "sk": 2,
+      "term": 2,
+      "last_log_term": 2,
+      "flush_lsn": "0/164D2B0",
+      "commit_lsn": "0/164D190"
+    },
+    {
+      "sk": 3,
+      "term": 2,
+      "last_log_term": 2,
+      "flush_lsn": "0/164D610",
+      "commit_lsn": "0/164D4F0"
+    }
+  ],
+  "fence_result": {
+    "lsn": "0/166F628",
+    "fence_term": 3,
+    "previous_last_log_term": 2,
+    "safekeepers_with_fence_term": [
+      1,
+      2,
+      3
+    ],
+    "failed_attempts": []
+  },
+  "fence_duration_s": 1.245,
+  "sk_after_20s": [
+    {
+      "sk": 1,
+      "term": 5,
+      "last_log_term": 3,
+      "flush_lsn": "0/166F628",
+      "commit_lsn": "0/166F628"
+    },
+    {
+      "sk": 2,
+      "term": 5,
+      "last_log_term": 3,
+      "flush_lsn": "0/166F628",
+      "commit_lsn": "0/166F628"
+    },
+    {
+      "sk": 3,
+      "term": 5,
+      "last_log_term": 3,
+      "flush_lsn": "0/166F628",
+      "commit_lsn": "0/166F628"
+    }
+  ],
+  "commits_confirmed_started_after_fence": 0,
+  "commits_confirmed_after_fence_with_syncrep_warning": 0,
+  "writer_after_fence": {
+    "commits_ok": 0,
+    "commits_ok_with_syncrep_warning": 0,
+    "errors": 181,
+    "first_errors": [
+      "connection to server at \"127.0.0.1\", port 55267 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?",
+      "connection to server at \"127.0.0.1\", port 55267 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+      "server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request."
+    ]
+  },
+  "writer_short_timeout_after_fence": {
+    "commits_ok": 0,
+    "commits_ok_with_syncrep_warning": 0,
+    "errors": 181,
+    "first_errors": [
+      "connection to server at \"127.0.0.1\", port 55267 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?",
+      "connection to server at \"127.0.0.1\", port 55267 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+      "server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request."
+    ]
+  },
+  "old_compute_log": [
+    "PG:2026-12-21 11:20:59.910 GMT [39] LOG:  [WP] walproposer elected in term 2, epochStartLsn 0/14FAE40, donor safekeeper1:5454, truncate_lsn 0/14FAE40",
+    "PG:2026-12-21 11:21:04.638 GMT [39] FATAL:  [WP] WAL acceptor safekeeper1:5454 with term 3 rejected our request, our term 2, meaning another compute is running at the same time, and it conflicts with us",
+    "PG:2026-12-21 11:21:04.649 GMT [30] LOG:  background worker \"WAL proposer\" (PID 39) exited with exit code 1",
+    "PG:2026-12-21 11:21:05.692 GMT [67] LOG:  [WP] walproposer elected in term 4, epochStartLsn 0/166F628, donor safekeeper2:5454, truncate_lsn 0/166F628",
+    "PG:2026-12-21 11:21:05.692 GMT [67] PANIC:  [WP] collected propTermStartLsn 0/166F628, but basebackup LSN 0/14FAE40",
+    "PG:2026-12-21 11:21:05.705 GMT [30] LOG:  shutting down because \"restart_after_crash\" is off",
+    "2026-12-21T11:21:05.716759Z  INFO Postgres exited with code exit status: 1, shutting down",
+    "2026-12-21T11:21:05.716933Z  INFO syncing safekeepers on shutdown",
+    "PG:2026-12-21 11:21:05.755 GMT [68] LOG:  [WP] walproposer elected in term 5, epochStartLsn 0/166F628, donor safekeeper1:5454, truncate_lsn 0/166F628",
+    "2026-12-21T11:21:06.060232Z  INFO shutting down tracing",
+    "2026-12-21T11:21:06.064385Z  INFO shutting down"
+  ],
+  "old_compute_container_running": false,
+  "confirmed": {
+    "writer_log": 1342,
+    "writer_short_timeout": 1345
+  },
+  "confirmed_missing_from_fence_lsn": {
+    "writer_log": [],
+    "writer_short_timeout": []
+  }
+}

@@ -702,11 +702,13 @@ async fn handle_tenant_timeline_lsn_lease(
 
     let lsn_lease_request = json_request::<LsnLeaseRequest>(&mut req).await?;
 
-    service
+    // Same answer as the pageserver's: the lease's expiry (the earliest one
+    // among the tenant's shards).
+    let lease = service
         .tenant_timeline_lsn_lease(tenant_id, timeline_id, lsn_lease_request.lsn)
         .await?;
 
-    json_response(StatusCode::OK, ())
+    json_response(StatusCode::OK, lease)
 }
 
 // For metric labels where we would like to include the approximate path, but exclude high-cardinality fields like query parameters

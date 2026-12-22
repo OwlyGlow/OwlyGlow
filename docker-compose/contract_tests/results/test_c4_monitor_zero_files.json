@@ -1,0 +1,48 @@
+{
+  "test": "test_c4_monitor_zero_files",
+  "started": "2026-12-21T13:53:14+0100",
+  "results": {
+    "settings": [
+      [
+        "neon.logical_replication_max_logicalsnapdir_size",
+        "8000",
+        "kB"
+      ],
+      [
+        "neon.logical_replication_max_snap_files",
+        "0",
+        null
+      ]
+    ],
+    "snap_files_max_seen": 10,
+    "snap_dir_kib": "1.4101562500000000",
+    "slots_left": [
+      "wal_proposer_slot"
+    ],
+    "active_consumer_error": "terminating connection due to administrator command",
+    "lagging_consumer_error": "terminating connection due to administrator command",
+    "writer": {
+      "commits_ok": 1602,
+      "commits_ok_with_syncrep_warning": 0,
+      "errors": 0,
+      "first_errors": [],
+      "p50_ms": 5.0,
+      "p99_ms": 80.46,
+      "max_ms": 216.51,
+      "max_gap_between_commits_ms": 228.92
+    },
+    "monitor_log": [
+      "PG:2026-12-21 12:54:12.239 GMT [48] LOG:  ls_monitor: dropping replication slot active_slot because restart LSN 0/15C5B48 lower than cutoff LSN AAAA/E167C8D0",
+      "PG:2026-12-21 12:54:12.239 GMT [48] LOG:  ls_monitor: killing replication slot active_slot owner 68",
+      "PG:2026-12-21 12:54:12.239 GMT [48] LOG:  ls_monitor: killing replication slot active_slot owner 68",
+      "PG:2026-12-21 12:54:12.241 GMT [48] LOG:  ls_monitor: replication slot active_slot dropped",
+      "PG:2026-12-21 12:54:12.241 GMT [48] LOG:  ls_monitor: dropping replication slot lagging_slot because restart LSN 0/15A9BE0 lower than cutoff LSN AAAA/E167C8D0",
+      "PG:2026-12-21 12:54:12.241 GMT [48] LOG:  ls_monitor: killing replication slot lagging_slot owner 66",
+      "PG:2026-12-21 12:54:12.241 GMT [48] LOG:  ls_monitor: killing replication slot lagging_slot owner 66",
+      "PG:2026-12-21 12:54:12.243 GMT [48] LOG:  ls_monitor: replication slot lagging_slot dropped",
+      "PG:2026-12-21 12:54:22.257 GMT [48] LOG:  ls_monitor: number of snapshot files, 10, is larger than limit of 0",
+      "PG:2026-12-21 12:54:32.270 GMT [48] LOG:  ls_monitor: number of snapshot files, 10, is larger than limit of 0"
+    ],
+    "compute_running": true
+  }
+}

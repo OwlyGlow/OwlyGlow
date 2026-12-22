@@ -35,6 +35,11 @@ jobs:
           set -euo pipefail
           # Failures of the runner or of GitHub itself, as GitHub reports them.
           infra='lost communication with the server|runner has received a shutdown signal|was not acquired by Runner|An error occurred while provisioning resources|Failed to download action|Unable to download artifact|Internal Server Error|Service Unavailable|Bad Gateway'
+          # Reported as failures by steps that may fail without failing the job:
+          # the regression tests run without a compatibility snapshot when there
+          # is none, and every job then ends with the exit code of the step that
+          # really failed.
+          ignored='Artifact not found for name: compatibility-snapshot-|^Process completed with exit code'
 
           # Failed jobs of this attempt. 'conclusion' only reports the others, and
           # 'create-test-report' fails whenever a job it needs died (it then pulls a
@@ -50,9 +55,12 @@ jobs:
           real=0
           infra_id=
           while IFS=$'\t' read -r id name; do
+            # one line per failure annotation, without the ignored ones; the job
+            # failed because of the infrastructure only if all the others say so
             msgs=$(gh api "/repos/${GITHUB_REPOSITORY}/check-runs/${id}/annotations?per_page=100" \
-              --jq '.[] | select(.annotation_level == "failure") | .message')
-            if grep -qE "${infra}" <<< "${msgs}"; then
+              --jq '.[] | select(.annotation_level == "failure") | .message | gsub("\n"; " ")' \
+              | { grep -vE "${ignored}" || true; })
+            if [ -n "${msgs}" ] && ! grep -qvE "${infra}" <<< "${msgs}"; then
               echo "::notice title=infrastructure failure::${name}"
               infra_id=${infra_id:-${id}}
             else

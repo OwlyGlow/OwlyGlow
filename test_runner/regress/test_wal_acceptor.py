@@ -703,16 +703,22 @@ class ProposerPostgres(PgProtocol):
 
             f.writelines(cfg)
 
-    def sync_safekeepers(self) -> Lsn:
+    def sync_safekeepers(self, fence: bool = False) -> Lsn:
         """
         Run 'postgres --sync-safekeepers'.
         Returns execution result, which is commit_lsn after sync.
+
+        With fence=True, sync-safekeepers runs in fence mode: it gets elected
+        and writes its term to the term history of a quorum even when the
+        safekeepers are already in sync.
         """
 
         command = ["postgres", "--sync-safekeepers"]
         env = {
             "PGDATA": self.pg_data_dir_path(),
         }
+        if fence:
+            env["NEON_SYNC_SAFEKEEPERS_FENCE"] = "1"
 
         basepath = self.pg_bin.run_capture(command, env, with_command_header=False)
 
@@ -2338,6 +2344,73 @@ def test_term_bump(neon_env_builder: NeonEnvBuilder):
     # check that this doesn't kill endpoint because last WAL flush was his and
     # thus its basebackup is still good
     endpoint.safe_psql("insert into t values (1, 'payload')")
+
+
+def test_fence_timeline(
+    neon_env_builder: NeonEnvBuilder, pg_bin: PgBin, port_distributor: PortDistributor
+):
+    """
+    A term_bump on a majority of safekeepers does not fence a running compute:
+    its walproposer restarts and is elected again (test_term_bump). Fencing is
+    sync-safekeepers in fence mode: it writes a new term to the term history of
+    a quorum, after which the old compute cannot commit anything, and stops at
+    its next election instead of taking the timeline back.
+    """
+    neon_env_builder.num_safekeepers = 3
+    env = neon_env_builder.init_start()
+    tenant_id = env.initial_tenant
+    timeline_id = env.initial_timeline
+
+    endpoint = env.endpoints.create_start("main")
+    # The walproposer PANICs, so the compute is gone when the test stops it.
+    endpoint.check_stop_result = False
+    endpoint.safe_psql("create table t(key int, value text)")
+    endpoint.safe_psql("insert into t values (1, 'before fencing')")
+
+    # term_bump on a majority: the compute gets the timeline back.
+    for sk in env.safekeepers[:2]:
+        sk.http_client().term_bump(tenant_id, timeline_id, None)
+    endpoint.safe_psql("insert into t values (2, 'after term_bump')")
+    old_term = max(
+        sk.http_client().timeline_status(tenant_id, timeline_id).last_log_term
+        for sk in env.safekeepers
+    )
+
+    fencer = ProposerPostgres(
+        str(env.repo_dir / "fencer"),
+        pg_bin,
+        tenant_id,
+        timeline_id,
+        "127.0.0.1",
+        port_distributor.get_port(),
+    )
+    fencer.create_dir_config(env.get_safekeeper_connstrs())
+    fence_lsn = fencer.sync_safekeepers(fence=True)
+    log.info(f"fenced at {fence_lsn}")
+
+    # A quorum has a term history entry written by the fencer.
+    last_log_terms = [
+        sk.http_client().timeline_status(tenant_id, timeline_id).last_log_term
+        for sk in env.safekeepers
+    ]
+    assert sum(1 for t in last_log_terms if t > old_term) >= 2, last_log_terms
+
+    # The old compute can no longer commit: its walproposer is refused, then
+    # finds at its next election that another proposer was elected after it.
+    with pytest.raises(psycopg2.Error):
+        endpoint.safe_psql("insert into t values (3, 'after fencing')", connect_timeout=10)
+
+    def walproposer_stopped():
+        assert endpoint.log_contains(
+            "another proposer was elected in term|collected propTermStartLsn"
+        )
+
+    wait_until(walproposer_stopped)
+
+    # Nothing committed after the fence: a new compute sees rows 1 and 2 only.
+    endpoint.stop(mode="immediate")
+    endpoint2 = env.endpoints.create_start("main", endpoint_id="ep-after-fence")
+    assert endpoint2.safe_psql("select key from t order by key") == [(1,), (2,)]
 
 
 # Test disables periodic pushes from safekeeper to the broker and checks that

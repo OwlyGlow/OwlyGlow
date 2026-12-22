@@ -552,7 +552,11 @@ where
                     content[offs..offs + 8].try_into().unwrap(),
                 ));
                 info!("Replication slot {} restart LSN={}", path, restart_lsn);
-                min_restart_lsn = Lsn::min(min_restart_lsn, restart_lsn);
+                // An invalidated slot (WAL removed) has no restart LSN: it
+                // holds no WAL back.
+                if restart_lsn.is_valid() {
+                    min_restart_lsn = Lsn::min(min_restart_lsn, restart_lsn);
+                }
             } else if path == "pg_logical/replorigin_checkpoint" {
                 // replorigin_checkoint is written only on compute shutdown, so it contains
                 // deteriorated values. So we generate our own version of this file for the particular LSN

@@ -727,7 +727,7 @@ impl ComputeNode {
         }
 
         // Reap the postgres process
-        delay_exit |= this.cleanup_after_postgres_exit()?;
+        delay_exit |= this.cleanup_after_postgres_exit(exit_code)?;
 
         // /terminate returns LSN. If we don't sleep at all, connection will break and we
         // won't get result. If we sleep too much, tests will take significantly longer
@@ -1123,11 +1123,26 @@ impl ComputeNode {
         }
     }
 
-    fn cleanup_after_postgres_exit(&self) -> Result<bool> {
+    fn cleanup_after_postgres_exit(&self, pg_exit_code: Option<i32>) -> Result<bool> {
         // Maybe sync safekeepers again, to speed up next startup
         let compute_state = self.state.lock().unwrap().clone();
         let pspec = compute_state.pspec.as_ref().expect("spec must be set");
-        let lsn = if matches!(pspec.spec.mode, compute_api::spec::ComputeMode::Primary) {
+        // Not after a crash: if Postgres died without a termination request
+        // (e.g. the walproposer PANICked because another proposer was elected
+        // after it, i.e. the timeline was fenced or taken over by another
+        // compute), sync-safekeepers would run an election with a higher term
+        // and interrupt the compute that now owns the timeline. The next start
+        // of this compute syncs the safekeepers anyway.
+        let termination_requested = matches!(
+            compute_state.status,
+            ComputeStatus::TerminationPendingFast | ComputeStatus::TerminationPendingImmediate
+        );
+        let lsn = if !termination_requested && pg_exit_code != Some(0) {
+            info!(
+                "Postgres exited abnormally ({pg_exit_code:?}) without a termination request, not syncing safekeepers"
+            );
+            None
+        } else if matches!(pspec.spec.mode, compute_api::spec::ComputeMode::Primary) {
             info!("syncing safekeepers on shutdown");
             let storage_auth_token = pspec.storage_auth_token.clone();
             let lsn = self.sync_safekeepers(storage_auth_token)?;

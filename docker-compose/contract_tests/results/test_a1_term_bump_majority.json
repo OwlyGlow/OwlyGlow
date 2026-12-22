@@ -1,0 +1,81 @@
+{
+  "test": "test_a1_term_bump_majority",
+  "started": "2026-12-21T12:18:36+0100",
+  "sk_before": [
+    {
+      "sk": 1,
+      "term": 2,
+      "last_log_term": 2,
+      "flush_lsn": "0/1604D98",
+      "commit_lsn": "0/1604D98"
+    },
+    {
+      "sk": 2,
+      "term": 2,
+      "last_log_term": 2,
+      "flush_lsn": "0/16050F8",
+      "commit_lsn": "0/1604FD8"
+    },
+    {
+      "sk": 3,
+      "term": 2,
+      "last_log_term": 2,
+      "flush_lsn": "0/1605338",
+      "commit_lsn": "0/1605338"
+    }
+  ],
+  "term_bump": [
+    {
+      "previous_term": 2,
+      "current_term": 3
+    },
+    {
+      "previous_term": 2,
+      "current_term": 3
+    }
+  ],
+  "sk_after_20s": [
+    {
+      "sk": 1,
+      "term": 4,
+      "last_log_term": 4,
+      "flush_lsn": "0/1766D28",
+      "commit_lsn": "0/1766D28"
+    },
+    {
+      "sk": 2,
+      "term": 4,
+      "last_log_term": 4,
+      "flush_lsn": "0/1766D28",
+      "commit_lsn": "0/1766D28"
+    },
+    {
+      "sk": 3,
+      "term": 4,
+      "last_log_term": 4,
+      "flush_lsn": "0/1766D28",
+      "commit_lsn": "0/1766D28"
+    }
+  ],
+  "commits_confirmed_started_after_bump": 4959,
+  "first_confirmed_after_bump_s": 0.006,
+  "writer_around_bump": {
+    "commits_ok": 3236,
+    "commits_ok_with_syncrep_warning": 0,
+    "errors": 0,
+    "first_errors": [],
+    "p50_ms": 2.0,
+    "p99_ms": 23.4,
+    "max_ms": 1042.51,
+    "max_gap_between_commits_ms": 1042.52
+  },
+  "walproposer_log": [
+    "PG:2026-12-21 11:18:47.309 GMT [38] LOG:  [WP] walproposer elected in term 2, epochStartLsn 0/14FAE40, donor safekeeper2:5454, truncate_lsn 0/14FAE40",
+    "PG:2026-12-21 11:18:51.545 GMT [38] FATAL:  [WP] WAL acceptor safekeeper1:5454 with term 3 rejected our request, our term 2, meaning another compute is running at the same time, and it conflicts with us",
+    "PG:2026-12-21 11:18:52.577 GMT [65] LOG:  [WP] walproposer elected in term 4, epochStartLsn 0/1605B18, donor safekeeper2:5454, truncate_lsn 0/1605578"
+  ],
+  "compute_still_running": true,
+  "postmaster_restarted": false,
+  "compute_ctl_status": "running",
+  "verdict": "NOT fenced"
+}

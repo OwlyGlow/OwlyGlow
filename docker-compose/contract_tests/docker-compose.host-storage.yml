@@ -1,0 +1,8 @@
+# Optional override for the contract tests: keep MinIO's data on the host
+# (CONTRACT_MINIO_DIR) instead of the Docker VM disk, so that the test
+# deployment does not depend on free space in the VM. Use with:
+#   docker compose -f docker-compose.yml -f contract_tests/docker-compose.host-storage.yml ...
+services:
+  minio:
+    volumes:
+      - ${CONTRACT_MINIO_DIR:?set CONTRACT_MINIO_DIR}:/data

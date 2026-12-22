@@ -65,6 +65,8 @@ exclude = [
     "^vendor/",
     "^target/",
     "test_runner/performance/pgvector/loaddata.py",
+    # standalone suite with its own conftest.py, checked by a separate mypy run
+    "^docker-compose/contract_tests/",
 ]
 check_untyped_defs = true
 # Help mypy find imports when running against list of individual files.

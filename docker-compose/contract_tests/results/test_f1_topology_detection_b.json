@@ -1,0 +1,201 @@
+{
+  "test": "test_f1_topology_detection_b",
+  "started": "2026-12-21T14:00:57+0100",
+  "results": {
+    "storcon GET /status": {
+      "status": 200,
+      "body": null
+    },
+    "storcon GET /ready": {
+      "status": 200,
+      "body": null
+    },
+    "storcon GET /control/v1/node": {
+      "status": 200,
+      "body": [
+        {
+          "id": 1,
+          "availability": "Active",
+          "scheduling": "Active",
+          "availability_zone_id": "az-1",
+          "listen_http_addr": "pageserver1",
+          "listen_http_port": 9898,
+          "listen_https_port": null,
+          "listen_pg_addr": "pageserver1",
+          "listen_pg_port": 6400,
+          "listen_grpc_addr": null,
+          "listen_grpc_port": null
+        },
+        {
+          "id": 2,
+          "availability": "Active",
+          "scheduling": "Active",
+          "availability_zone_id": "az-2",
+          "listen_http_addr": "pageserver2",
+          "listen_http_port": 9898,
+          "listen_https_port": null,
+          "listen_pg_addr": "pageserver2",
+          "listen_pg_port": 6400,
+          "listen_grpc_addr": null,
+          "listen_grpc_port": null
+        }
+      ]
+    },
+    "storcon GET /control/v1/safekeeper": {
+      "status": 200,
+      "body": [
+        {
+          "id": 1,
+          "region_id": "local",
+          "version": 1,
+          "host": "safekeeper1",
+          "port": 5454,
+          "http_port": 7676,
+          "https_port": null,
+          "availability_zone_id": "az-1",
+          "scheduling_policy": "Active"
+        },
+        {
+          "id": 2,
+          "region_id": "local",
+          "version": 1,
+          "host": "safekeeper2",
+          "port": 5454,
+          "http_port": 7676,
+          "https_port": null,
+          "availability_zone_id": "az-2",
+          "scheduling_policy": "Active"
+        },
+        {
+          "id": 3,
+          "region_id": "local",
+          "version": 1,
+          "host": "safekeeper3",
+          "port": 5454,
+          "http_port": 7676,
+          "https_port": null,
+          "availability_zone_id": "az-3",
+          "scheduling_policy": "Active"
+        },
+        {
+          "id": 4,
+          "region_id": "local",
+          "version": 1,
+          "host": "safekeeper4",
+          "port": 5454,
+          "http_port": 7676,
+          "https_port": null,
+          "availability_zone_id": "az-4",
+          "scheduling_policy": "Active"
+        }
+      ]
+    },
+    "storcon GET /control/v1/tenant/{t}": {
+      "status": 200,
+      "body": {
+        "tenant_id": "162fd8f5cc65418788e462ae93c0a0a7",
+        "shards": [
+          {
+            "tenant_shard_id": "162fd8f5cc65418788e462ae93c0a0a7-0002",
+            "node_attached": 1,
+            "node_secondary": [],
+            "last_error": "",
+            "is_reconciling": false,
+            "is_pending_compute_notification": false,
+            "is_splitting": false,
+            "is_importing": false,
+            "scheduling_policy": "Active",
+            "preferred_az_id": "az-1"
+          },
+          {
+            "tenant_shard_id": "162fd8f5cc65418788e462ae93c0a0a7-0102",
+            "node_attached": 1,
+            "node_secondary": [],
+            "last_error": "Sending request: error sending request for url (http://host.docker.internal:18080/notify-attach): client error (Connect)",
+            "is_reconciling": false,
+            "is_pending_compute_notification": true,
+            "is_splitting": false,
+            "is_importing": false,
+            "scheduling_policy": "Active",
+            "preferred_az_id": "az-1"
+          }
+        ],
+        "stripe_size": 2048,
+        "policy": {
+          "Attached": 0
+        },
+        "config": {}
+      }
+    },
+    "storcon GET /debug/v1/tenant/{t}/locate": {
+      "status": 200,
+      "body": {
+        "shards": [
+          {
+            "shard_id": "162fd8f5cc65418788e462ae93c0a0a7-0002",
+            "node_id": 1,
+            "listen_pg_addr": "pageserver1",
+            "listen_pg_port": 6400,
+            "listen_grpc_addr": null,
+            "listen_grpc_port": null,
+            "listen_http_addr": "pageserver1",
+            "listen_http_port": 9898,
+            "listen_https_port": null
+          },
+          {
+            "shard_id": "162fd8f5cc65418788e462ae93c0a0a7-0102",
+            "node_id": 1,
+            "listen_pg_addr": "pageserver1",
+            "listen_pg_port": 6400,
+            "listen_grpc_addr": null,
+            "listen_grpc_port": null,
+            "listen_http_addr": "pageserver1",
+            "listen_http_port": 9898,
+            "listen_https_port": null
+          }
+        ],
+        "shard_params": {
+          "count": 2,
+          "stripe_size": 2048
+        }
+      }
+    },
+    "pageserver1 GET /v1/status": {
+      "status": 200,
+      "body": {
+        "id": 1
+      }
+    },
+    "pageserver1 GET /v1/location_config": {
+      "status": 200,
+      "body": {
+        "tenant_shards": [
+          [
+            "162fd8f5cc65418788e462ae93c0a0a7-0002",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 2,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "162fd8f5cc65418788e462ae93c0a0a7-0102",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 1,
+              "shard_count": 2,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ]
+        ]
+      }
+    }
+  }
+}
