@@ -1373,6 +1373,11 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Same as in test-images: the pageserver container (uid 1000) writes into
+      # this bind-mounted directory, which belongs to the runner user (uid 1001).
+      - name: Make the pageserver config directory writable by the containers
+        run: chmod -R a+rwX docker-compose/pageserver_config
+
       - name: Run the contract tests
         working-directory: docker-compose
         env:
@@ -1404,8 +1409,20 @@ jobs:
       - name: Annotate the contract tests' failures
         if: failure()
         run: |
+          touch /tmp/contract.log # missing if the deployments did not start
           grep -nE '^(FAILED|ERROR|E  )|short test summary' /tmp/contract.log | tail -n 120 > /tmp/contract-errors.log || true
           tail -n 40 /tmp/contract.log >> /tmp/contract-errors.log
+          mkdir -p /tmp/contract-results
+          for project in contract-a contract-b; do
+            docker ps -a --filter "label=com.docker.compose.project=${project}" --format '{{.Names}}: {{.Status}}'
+            for c in $(docker ps -aq --filter "label=com.docker.compose.project=${project}"); do
+              name=$(docker inspect --format '{{.Name}}' "${c}")
+              docker logs "${c}" > "/tmp/contract-results/${name#/}.log" 2>&1 || true
+              if [ ! -s /tmp/contract.log ] && [ "$(docker inspect --format '{{.State.Status}} {{.RestartCount}}' "${c}")" != "running 0" ]; then
+                echo "== ${name}"; tail -n 8 "/tmp/contract-results/${name#/}.log" | cut -c1-400
+              fi
+            done
+          done >> /tmp/contract-errors.log
       - uses: ./.github/actions/annotate-log-tail
         if: failure()
         with:
