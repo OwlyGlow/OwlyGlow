@@ -46,7 +46,7 @@ jobs:
           # build-tools image that was never checked); re-running the failed jobs
           # runs both again.
           gh api --paginate "/repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/attempts/${RUN_ATTEMPT}/jobs?per_page=100" \
-            --jq '.jobs[] | select(.conclusion == "failure" and .name != "conclusion" and .name != "create-test-report") | "\(.id)\t\(.name)"' > failed.tsv
+            --jq '.jobs[] | select((.conclusion == "failure" or .conclusion == "cancelled") and .name != "conclusion" and .name != "create-test-report") | "\(.id)\t\(.name)"' > failed.tsv
           if [ ! -s failed.tsv ]; then
             echo "::notice::no failed job besides 'conclusion'; not re-running"
             exit 0

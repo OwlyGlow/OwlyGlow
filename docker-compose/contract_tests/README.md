@@ -44,6 +44,8 @@ Environment:
 |---|---|---|
 | `COMPOSE_PROJECT_A`, `COMPOSE_PROJECT_B` | `contract-a`, `contract-b` | compose project names |
 | `COMPUTE_IMAGE` | `ghcr.io/owlyglow/compute-node-v17:latest` | compute image to test |
+| `PG_VERSION` | `17` | Postgres version of the timelines and of the default compute image |
+| `CONTRACT_HOOK_BIND` | `127.0.0.1` | address of the hook receiver; `0.0.0.0` on Linux |
 | `CONTRACT_RESULTS_DIR` | `contract_tests/results` | where results are written |
 
 Each test writes its measurements to `results/<test>.json`; compute logs are

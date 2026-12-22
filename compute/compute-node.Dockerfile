@@ -262,11 +262,14 @@ RUN case "${DEBIAN_VERSION}" in \
 # Postgis 3.5.0 supports v17, 3.5.4 and later support v18
 WORKDIR /ext-src
 # OwlyGlow: download.osgeo.org serves truncated files; postgis.net/stuff is the
-# official mirror of the same tarballs (checksums unchanged)
+# official mirror of the same tarballs (checksums unchanged). Not for 3.5.7: its
+# postgis-3.5.7.tar.gz has other sources than the release (git tag 3.5.7), which
+# OSUOSL's mirror of download.osgeo.org has.
 RUN case "${PG_VERSION:?}" in \
     "v18") \
         export POSTGIS_VERSION=3.5.7 \
         export POSTGIS_CHECKSUM=af9ab591854d52a0d1115f90b797ef1cd60d01b85a11ff813073689e332272ff \
+        export POSTGIS_URL=https://ftp.osuosl.org/pub/osgeo/download/postgis/source \
     ;; \
     "v17") \
         export POSTGIS_VERSION=3.5.0 \
@@ -280,7 +283,7 @@ RUN case "${PG_VERSION:?}" in \
         echo "unexpected PostgreSQL version" && exit 1 \
     ;; \
     esac && \
-    wget https://postgis.net/stuff/postgis-${POSTGIS_VERSION}.tar.gz -O postgis.tar.gz && \
+    wget ${POSTGIS_URL:-https://postgis.net/stuff}/postgis-${POSTGIS_VERSION}.tar.gz -O postgis.tar.gz && \
     echo "${POSTGIS_CHECKSUM} postgis.tar.gz" | sha256sum --check && \
     mkdir postgis-src && cd postgis-src && tar xzf ../postgis.tar.gz --strip-components=1 -C .
 

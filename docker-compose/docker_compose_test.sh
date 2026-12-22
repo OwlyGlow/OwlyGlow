@@ -78,6 +78,11 @@ for pg_version in ${TEST_VERSION_ONLY-17}; do  # OwlyGlow: PG17 by default; CI a
         fi
     done
 
+    # OwlyGlow: create every extension of the compute image, each in its own database.
+    # The regression tests below skip those that have none (timescaledb, rdkit,
+    # pg_jsonschema, ...), which a new Postgres version may break unnoticed.
+    ./create_all_extensions.sh compute1
+
     if [[ ${pg_version} -ge 16 ]]; then
         mkdir "${CURRENT_TMPDIR}"/{pg_hint_plan-src,file_fdw,postgis-src}
         docker compose cp neon-test-extensions:/ext-src/postgis-src/raster/test "${CURRENT_TMPDIR}/postgis-src/test"

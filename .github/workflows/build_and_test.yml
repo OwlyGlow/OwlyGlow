@@ -1336,6 +1336,89 @@ jobs:
           path: /tmp/compose-upgrade.log
           title: extension upgrade test (${{ matrix.arch }}, ${{ matrix.pg_version }})
 
+  # OwlyGlow: the behaviours that a control plane relies on (docker-compose/contract_tests)
+  contract-tests:
+    needs: [ check-permissions, meta, neon-image, compute-node-image ]
+    if: >-
+      ${{
+        !failure()
+        && !cancelled()
+        && contains(fromJSON('["push-main", "pr"]'), needs.meta.outputs.run-kind)
+      }}
+    strategy:
+      fail-fast: false
+      matrix:
+        pg_version: [v17, v18]
+    permissions:
+      contents: read
+      packages: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      REPOSITORY: ghcr.io/owlyglow
+      TAG: ${{ needs.meta.outputs.build-tag }}
+      CONTRACT_HOOK_BIND: 0.0.0.0
+      CONTRACT_RESULTS_DIR: /tmp/contract-results
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@4d991eb9b905ef189e4c376166672c3f2f230481 # v2.11.0
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - uses: docker/login-action@74a5d142397b4f367a81961eba4e8cd7edddf772 # v3.4.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Run the contract tests
+        working-directory: docker-compose
+        env:
+          PG: ${{ matrix.pg_version }}
+        run: |
+          export PG_VERSION="${PG#v}"
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install -q psycopg2-binary requests pytest pyjwt cryptography
+          docker pull -q "${REPOSITORY}/compute-node-${PG}:${TAG}"
+          docker compose -p contract-a -f docker-compose.yml up -d --quiet-pull \
+            minio minio_create_buckets storage_broker pageserver safekeeper1 safekeeper2 safekeeper3
+          docker compose -p contract-b -f contract_tests/docker-compose.storcon.yml up -d --quiet-pull
+          for url in http://127.0.0.1:9898/v1/status http://127.0.0.1:11234/status \
+                     http://127.0.0.1:19898/v1/status http://127.0.0.1:19899/v1/status; do
+            curl -sS -o /dev/null --fail --retry 60 --retry-delay 2 --retry-all-errors "${url}"
+          done
+          /tmp/venv/bin/python -m pytest -c contract_tests/pytest.ini contract_tests/ \
+            -rs --durations=0 --tb=short 2>&1 | tee /tmp/contract.log
+
+      # The short summary (failures, skips, durations) is at the end of the log
+      - name: Report the contract tests' summary
+        if: success()
+        uses: ./.github/actions/annotate-log-tail
+        with:
+          path: /tmp/contract.log
+          title: contract tests passed (${{ matrix.pg_version }})
+          lines: '60'
+          level: warning
+      - name: Annotate the contract tests' failures
+        if: failure()
+        run: |
+          grep -nE '^(FAILED|ERROR|E  )|short test summary' /tmp/contract.log | tail -n 120 > /tmp/contract-errors.log || true
+          tail -n 40 /tmp/contract.log >> /tmp/contract-errors.log
+      - uses: ./.github/actions/annotate-log-tail
+        if: failure()
+        with:
+          path: /tmp/contract-errors.log
+          title: contract tests (${{ matrix.pg_version }})
+          lines: '160'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ !cancelled() }}
+        with:
+          name: contract-tests-${{ matrix.pg_version }}
+          path: /tmp/contract-results
+          if-no-files-found: warn
+
   generate-image-maps:
     needs: [ meta ]
     runs-on: ubuntu-24.04
@@ -1923,6 +2006,7 @@ jobs:
       - check-dependencies-rust
       - files-changed
       - test-images
+      - contract-tests
     runs-on: ubuntu-24.04
     steps:
       # The list of possible results:

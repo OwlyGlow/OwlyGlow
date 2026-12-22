@@ -20,7 +20,15 @@ import uuid
 from typing import Any
 
 import pytest
-from harness import Env, HookReceiver, HttpError, Writer, register_safekeepers, wait_until
+from harness import (
+    PG_VERSION,
+    Env,
+    HookReceiver,
+    HttpError,
+    Writer,
+    register_safekeepers,
+    wait_until,
+)
 
 
 def try_get(api, path):
@@ -154,7 +162,7 @@ def create_timeline_b(env: Env, t: str) -> tuple[str, dict[str, Any]]:
     while True:
         try:
             res = env.sc.post(
-                f"/v1/tenant/{t}/timeline", json={"new_timeline_id": tl, "pg_version": 17}
+                f"/v1/tenant/{t}/timeline", json={"new_timeline_id": tl, "pg_version": PG_VERSION}
             )
             return tl, res
         except HttpError as e:

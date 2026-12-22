@@ -798,7 +798,10 @@ class HookReceiver:
             def log_message(self, *a):
                 pass
 
-        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler)
+        # Docker Desktop forwards host.docker.internal to the host's loopback; on
+        # Linux it is the bridge's address, which 127.0.0.1 does not listen on.
+        bind = os.environ.get("CONTRACT_HOOK_BIND", "127.0.0.1")
+        self.server = http.server.ThreadingHTTPServer((bind, port), Handler)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
 
     def start(self) -> HookReceiver:
