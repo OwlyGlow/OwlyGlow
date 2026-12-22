@@ -6,6 +6,9 @@ name: Release images
 #   ghcr.io/owlyglow/compute-node-v17:<version>  compute (Postgres 17 + extensions)
 #   ... and :latest for final (non pre-release) versions built from a tag.
 #
+# Each image carries the commit it was built from in its
+# org.opencontainers.image.revision label (and the multi-arch index in an annotation).
+#
 # Compared to the CI images (build_and_test.yml): Rust binaries use the
 # `production` cargo profile (thin LTO, 1 codegen unit) and are stripped, with
 # their debug symbols attached to the GitHub release; Postgres and the
@@ -131,6 +134,12 @@ jobs:
           cache-from: type=gha,scope=neon-production-${{ matrix.arch }}
           cache-to: type=gha,scope=neon-production-${{ matrix.arch }},mode=max
           tags: ${{ env.IMAGE }}
+          # The commit the image was built from, readable without running it:
+          #   docker buildx imagetools inspect <image> --format '{{ json .Image }}'
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ needs.version.outputs.version }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
 
       # Same build, cached by the previous step: export the split debug symbols
       - name: Export debug symbols
@@ -155,6 +164,9 @@ jobs:
         run: |
           docker run --rm "${IMAGE}" pageserver --version | tee /tmp/version.txt
           grep -q "${GITHUB_SHA}" /tmp/version.txt
+          revision=$(docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "${IMAGE}")
+          echo "revision label: ${revision}"
+          test "${revision}" = "${GITHUB_SHA}"
           docker run --rm "${IMAGE}" safekeeper --version
           docker run --rm "${IMAGE}" /usr/local/v17/bin/postgres --version
           docker run --rm --entrypoint sh "${IMAGE}" -c 'ls -lh /usr/local/bin'
@@ -231,6 +243,12 @@ jobs:
           # No cache: a compute cache would not fit next to the CI caches
           # (10 GB per repository), and releases are rare.
           tags: ${{ env.IMAGE }}
+          # The commit the image was built from, readable without running it:
+          #   docker buildx imagetools inspect <image> --format '{{ json .Image }}'
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ needs.version.outputs.version }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
 
       # Job logs need authentication to read, annotations don't: report the errors.
       - name: Extract the errors of the first compute-node build
@@ -274,6 +292,12 @@ jobs:
           # No cache: a compute cache would not fit next to the CI caches
           # (10 GB per repository), and releases are rare.
           tags: ${{ env.IMAGE }}
+          # The commit the image was built from, readable without running it:
+          #   docker buildx imagetools inspect <image> --format '{{ json .Image }}'
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ needs.version.outputs.version }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
 
       - name: Extract the compute-node build errors
         if: failure()
@@ -306,6 +330,11 @@ jobs:
             fi
           }
           run /usr/local/bin/postgres "${IMAGE}" --version
+          revision=$(docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "${IMAGE}")
+          if [ "${revision}" != "${GITHUB_SHA}" ]; then
+            echo "::error title=compute-node smoke test (${{ matrix.arch }})::revision label is '${revision}', expected ${GITHUB_SHA}" >&3
+            exit 1
+          fi
           # compute_ctl has no --version option (clap exits with 2): check that it starts.
           run /usr/local/bin/compute_ctl "${IMAGE}" --help > /dev/null
           run /usr/local/bin/pg_config "${IMAGE}" --cflags | tee /tmp/cflags.txt
@@ -338,9 +367,14 @@ jobs:
               tags+=(-t "${repo}:latest")
             fi
             docker buildx imagetools create "${tags[@]}" \
+              --annotation "index:org.opencontainers.image.revision=${GITHUB_SHA}" \
+              --annotation "index:org.opencontainers.image.version=${VERSION}" \
               "${repo}:${VERSION}-bookworm-x64" \
               "${repo}:${VERSION}-bookworm-arm64"
             docker buildx imagetools inspect "${repo}:${VERSION}"
+            docker buildx imagetools inspect "${repo}:${VERSION}" --format '{{ json .Image }}' \
+              | jq -e --arg sha "${GITHUB_SHA}" \
+                  'to_entries | all(.value.config.Labels["org.opencontainers.image.revision"] == $sha)'
           done
 
   github-release:
