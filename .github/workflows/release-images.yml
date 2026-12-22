@@ -334,7 +334,7 @@ jobs:
           run /usr/local/bin/postgres "${IMAGE}" --version
           revision=$(docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "${IMAGE}")
           if [ "${revision}" != "${GITHUB_SHA}" ]; then
-            echo "::error title=compute-node smoke test (${{ matrix.arch }})::revision label is '${revision}', expected ${GITHUB_SHA}" >&3
+            echo "::error title=compute-node smoke test (${{ matrix.pg }}, ${{ matrix.arch }})::revision label is '${revision}', expected ${GITHUB_SHA}" >&3
             exit 1
           fi
           # compute_ctl has no --version option (clap exits with 2): check that it starts.
