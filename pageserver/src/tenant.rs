@@ -5072,6 +5072,18 @@ impl TenantShard {
             None
         };
 
+        // The new timeline has no data of its own below its start LSN: reads
+        // there go to the ancestor at the branch point, which the ancestor's GC
+        // keeps. So the new timeline's GC cutoff is never above its start LSN.
+        // When a lease is what allowed a branch point below the ancestor's GC
+        // cutoff, inheriting that cutoff would make the new timeline refuse a
+        // basebackup at its own start LSN, which is what a primary compute asks
+        // for once the timeline exists on its safekeepers.
+        let dst_gc_cutoff = std::cmp::min(
+            *src_timeline.applied_gc_cutoff_lsn.read(), // FIXME: should we hold onto this guard longer?
+            start_lsn,
+        );
+
         // Create the metadata file, noting the ancestor of the new timeline.
         // There is initially no data in it, but all the read-calls know to look
         // into the ancestor.
@@ -5080,7 +5092,7 @@ impl TenantShard {
             dst_prev,
             Some(src_id),
             start_lsn,
-            *src_timeline.applied_gc_cutoff_lsn.read(), // FIXME: should we hold onto this guard longer?
+            dst_gc_cutoff,
             src_timeline.initdb_lsn,
             src_timeline.pg_version,
         );
