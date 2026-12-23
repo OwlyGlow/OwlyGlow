@@ -34,7 +34,7 @@ jobs:
         run: |
           set -euo pipefail
           # Failures of the runner or of GitHub itself, as GitHub reports them.
-          infra='lost communication with the server|runner has received a shutdown signal|was not acquired by Runner|An error occurred while provisioning resources|Failed to download action|Unable to download artifact|Internal Server Error|Service Unavailable|Bad Gateway'
+          infra='lost communication with the server|runner has received a shutdown signal|was not acquired by Runner|An error occurred while provisioning resources|Failed to download action|Unable to download artifact|Internal Server Error|Service Unavailable|Bad Gateway|Docker login for .* failed with exit code|Parameter .ContainerId.'
           # Reported as failures by steps that may fail without failing the job:
           # the regression tests run without a compatibility snapshot when there
           # is none, and every job then ends with the exit code of the step that

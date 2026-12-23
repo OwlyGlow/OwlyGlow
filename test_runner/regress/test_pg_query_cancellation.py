@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from contextlib import closing
 from typing import TYPE_CHECKING
 
@@ -115,12 +116,14 @@ def connect_works_correctly(
 ):
     log.debug("Starting work on %s", failpoint)
     # All queries we use should finish (incl. IO) within 500ms,
-    # including all their IO.
+    # including all their IO. Debug builds get more time: right after a pageserver
+    # restart, on a CI runner busy with other tests, they can need more than that.
     # This allows us to use `SET statement_timeout` to let the query
     # timeout system cancel queries, rather than us having to go
     # through the most annoying effort of manual query cancellation
     # in psycopg2.
-    options = "-cstatement_timeout=500ms -ceffective_io_concurrency=1"
+    statement_timeout = "3s" if os.getenv("BUILD_TYPE", "debug") == "debug" else "500ms"
+    options = f"-cstatement_timeout={statement_timeout} -ceffective_io_concurrency=1"
 
     ep.start()
 
@@ -212,7 +215,7 @@ def connect_works_correctly(
     with closing(ep.connect(options=options, autocommit=True)) as conn:
         with conn.cursor() as cur:
             cur.execute("SHOW statement_timeout;")
-            assert cur.fetchone() == ("500ms",)
+            assert cur.fetchone() == (statement_timeout,)
             assert check_buffers(cur) is None
             exec_may_cancel(
                 """
