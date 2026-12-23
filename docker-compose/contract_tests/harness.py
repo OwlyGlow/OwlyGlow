@@ -318,9 +318,12 @@ class Compute:
             "tenant_id": self.tenant_id,
             "timeline_id": self.timeline_id,
             "pageserver_connstring": self.env.pageserver_connstring(self.tenant_id),
-            "safekeeper_connstrings": self.env.safekeeper_connstrings,
+            "safekeeper_connstrings": self.env.timeline_safekeepers(self.timeline_id)[0],
             "skip_pg_catalog_updates": False,
         }
+        sk_generation = self.env.timeline_safekeepers(self.timeline_id)[1]
+        if sk_generation is not None:
+            spec["safekeepers_generation"] = sk_generation
         spec.update(self.spec_extra)
         return spec
 
@@ -507,6 +510,9 @@ class Env:
     pageservers: dict[int, tuple[Pageserver, str]] = field(default_factory=dict)
     workdir: Path = field(default_factory=lambda: Path(tempfile.mkdtemp(prefix="contract-")))
     computes: list[Compute] = field(default_factory=list)
+    # Topology b: the safekeepers (host:port) and generation the storage
+    # controller chose for each timeline it created on safekeepers.
+    timeline_sks: dict[str, tuple[list[str], int]] = field(default_factory=dict)
 
     @property
     def sc(self) -> Pageserver:
@@ -537,7 +543,8 @@ class Env:
     def new_tenant(self, conf: dict[str, Any] | None = None) -> str:
         t = uuid.uuid4().hex
         if self.storcon is not None:
-            self.storcon.post("/v1/tenant", json={"new_tenant_id": t, "config": conf or {}})
+            # the tenant config is flattened into the request (TenantCreateRequest)
+            self.storcon.post("/v1/tenant", json={"new_tenant_id": t, **(conf or {})})
         else:
             self.pageserver.create_tenant(t, conf)
         return t
@@ -546,8 +553,37 @@ class Env:
         self, tenant_id: str, ancestor: str | None = None, lsn: str | None = None, **kw
     ) -> str:
         tl = uuid.uuid4().hex
-        self.api().create_timeline(tenant_id, tl, ancestor, lsn, **kw)
+        res = self.api().create_timeline(tenant_id, tl, ancestor, lsn, **kw)
+        sks = res.get("safekeepers") if isinstance(res, dict) else None
+        if sks:
+            self.timeline_sks[tl] = (
+                [
+                    h if ":" in h else f"{h}:5454"
+                    for h in (s["hostname"] for s in sks["safekeepers"])
+                ],
+                sks["generation"],
+            )
         return tl
+
+    def timeline_safekeepers(self, timeline_id: str) -> tuple[list[str], int | None]:
+        """The safekeepers of a timeline (host:port) and their generation
+        (None: no storage controller management, all of safekeeper_connstrings)."""
+        if timeline_id in self.timeline_sks:
+            return self.timeline_sks[timeline_id]
+        return self.safekeeper_connstrings, None
+
+    def neon_safekeepers(self, timeline_id: str) -> str:
+        """The value of neon.safekeepers for a timeline, as compute_ctl writes it."""
+        sks, gen = self.timeline_safekeepers(timeline_id)
+        return (f"g#{gen}:" if gen is not None else "") + ",".join(sks)
+
+    def attached_pageserver(self, tenant_id: str) -> Pageserver:
+        """The pageserver to which shard 0 of the tenant is attached."""
+        if self.storcon is None:
+            return self.pageserver
+        shards = self.storcon.get(f"/control/v1/tenant/{tenant_id}")["shards"]
+        shards.sort(key=lambda s: s["tenant_shard_id"])
+        return self.pageservers[shards[0]["node_attached"]][0]
 
     def compute(self, name: str, tenant_id: str, timeline_id: str, **kw) -> Compute:
         return Compute(self, name, tenant_id, timeline_id, **kw)

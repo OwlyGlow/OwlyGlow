@@ -146,11 +146,11 @@ def test_d2_branch_lsn_not_yet_at_pageserver(env_a: Env, rec):
     assert isinstance(out["never_arriving"], dict) and out["never_arriving"]["status"] == 406
 
 
-def test_d3_protect_lsn(env_a: Env, rec):
+def test_d3_protect_lsn(env: Env, rec):
     """pitr_interval = 0 and gc_horizon = 0: only a lease protects L."""
     # GC is skipped for one lease length after a tenant attaches (leases are
     # not persisted): use 30 s leases and wait for that grace period to end.
-    t = env_a.new_tenant(
+    t = env.new_tenant(
         {
             "pitr_interval": "0s",
             "gc_horizon": 0,
@@ -160,8 +160,8 @@ def test_d3_protect_lsn(env_a: Env, rec):
         }
     )
     attached = time.time()
-    parent = env_a.new_timeline(t)
-    p = env_a.compute("parent", t, parent).start()
+    parent = env.new_timeline(t)
+    p = env.compute("parent", t, parent).start()
     p.sql("create table t(id int, pad text)")
     p.sql("insert into t select g, repeat('x', 500) from generate_series(1, 20000) g")
     leased = p.sql("select pg_current_wal_flush_lsn()::text")[0][0]
@@ -170,11 +170,14 @@ def test_d3_protect_lsn(env_a: Env, rec):
     p.sql("update t set pad = repeat('z', 500)")
     p.sql("checkpoint")
     end = p.sql("select pg_current_wal_flush_lsn()::text")[0][0]
-    ps = env_a.pageserver
+    # Leases go through the storage controller when there is one; compaction
+    # and GC are run on the pageserver that holds the tenant.
+    api = env.api()
+    ps = env.attached_pageserver(t)
     ps.wait_ingested(t, parent, end)
     out: dict[str, Any] = {"leased_lsn": leased, "unleased_lsn": unleased}
     time.sleep(max(0.0, attached + 35 - time.time()))
-    out["lease"] = ps.post(f"/v1/tenant/{t}/timeline/{parent}/lsn_lease", json={"lsn": leased})
+    out["lease"] = api.post(f"/v1/tenant/{t}/timeline/{parent}/lsn_lease", json={"lsn": leased})
     # layers (checkpoint_distance = 1 MiB), image layers, upload, then GC
     # (the /checkpoint API is testing-only in release builds)
     ps.put(
@@ -197,8 +200,8 @@ def test_d3_protect_lsn(env_a: Env, rec):
 
     for name, lsn in (("leased", leased), ("unleased", unleased)):
         try:
-            br = env_a.new_timeline(t, parent, lsn)
-            c = env_a.compute(f"d3{name}", t, br).start()
+            br = env.new_timeline(t, parent, lsn)
+            c = env.compute(f"d3{name}", t, br).start()
             out[f"branch_at_{name}"] = {
                 "created": True,
                 "rows": c.sql("select count(*) from t")[0][0],
@@ -208,12 +211,16 @@ def test_d3_protect_lsn(env_a: Env, rec):
             out[f"branch_at_{name}"] = {"created": False, "status": e.status, "body": e.body[:300]}
     # a lease below the GC cutoff is refused
     try:
-        ps.post(f"/v1/tenant/{t}/timeline/{parent}/lsn_lease", json={"lsn": unleased})
+        api.post(f"/v1/tenant/{t}/timeline/{parent}/lsn_lease", json={"lsn": unleased})
         out["late_lease_on_unleased"] = "granted"
     except HttpError as e:
         out["late_lease_on_unleased"] = {"status": e.status, "body": e.body[:200]}
     rec["results"] = out
     assert out["branch_at_leased"]["created"] and out["branch_at_leased"]["rows"] == 20000
+    # the lease is answered with its expiry, through the storage controller too
+    assert isinstance(out["lease"], dict) and out["lease"].get("valid_until"), out["lease"]
+    assert not out["branch_at_unleased"]["created"], "GC kept an LSN nothing protected"
+    assert out["late_lease_on_unleased"] != "granted", "a lease below the GC cutoff was granted"
 
 
 def test_d4_delete_parent_and_archival(env_a: Env, rec):

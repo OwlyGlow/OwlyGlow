@@ -93,7 +93,7 @@ def test_a1_term_bump_majority(env_a: Env, rec):
 
 
 @pytest.mark.parametrize("mode", ["busy", "idle", "pristine"])
-def test_a1_fence_timeline(env_a: Env, rec, mode: str):
+def test_a1_fence_timeline(env: Env, rec, mode: str):
     """A1 with the documented "fence timeline" operation (fence.py).
 
     busy: the writer runs during the fence. idle: the compute is idle when
@@ -102,9 +102,9 @@ def test_a1_fence_timeline(env_a: Env, rec, mode: str):
     pristine: like idle, but the compute has written no WAL since it started
     (its basebackup LSN is still the end of WAL)."""
     busy = mode == "busy"
-    t = env_a.new_tenant()
-    tl = env_a.new_timeline(t)
-    old = env_a.compute("old", t, tl).start()
+    t = env.new_tenant()
+    tl = env.new_timeline(t)
+    old = env.compute("old", t, tl).start()
     w = Writer(old).setup()
     # A second client with a short statement_timeout: a COMMIT whose wait for
     # the safekeepers is cancelled is acknowledged with a WARNING only.
@@ -123,9 +123,10 @@ def test_a1_fence_timeline(env_a: Env, rec, mode: str):
             "select pg_current_wal_insert_lsn()::text, pg_control_checkpoint()::text"
         )[0]
 
-    rec["sk_before"] = sk_summary(env_a, t, tl)
+    rec["neon_safekeepers"] = env.neon_safekeepers(tl)
+    rec["sk_before"] = sk_summary(env, t, tl)
     t_fence = time.time()
-    res = fence.fence_timeline(env_a, t, tl)
+    res = fence.fence_timeline(env, t, tl)
     t_fenced = time.time()
     rec["fence_result"] = res
     rec["fence_duration_s"] = round(t_fenced - t_fence, 3)
@@ -135,7 +136,7 @@ def test_a1_fence_timeline(env_a: Env, rec, mode: str):
     time.sleep(20)
     w.stop()
     w2.stop()
-    rec["sk_after_20s"] = sk_summary(env_a, t, tl)
+    rec["sk_after_20s"] = sk_summary(env, t, tl)
 
     after = [c for c in w.commits + w2.commits if c.ok and c.start > t_fenced]
     rec["commits_confirmed_started_after_fence"] = len(after)
@@ -154,9 +155,9 @@ def test_a1_fence_timeline(env_a: Env, rec, mode: str):
 
     # Everything the clients saw as committed is in a branch at the fence LSN.
     fence_lsn = res["lsn"]
-    env_a.pageserver.wait_ingested(t, tl, fence_lsn, timeout=60)
-    br = env_a.new_timeline(t, tl, fence_lsn)
-    reader = env_a.compute("reader", t, br).start()
+    env.attached_pageserver(t).wait_ingested(t, tl, fence_lsn, timeout=60)
+    br = env.new_timeline(t, tl, fence_lsn)
+    reader = env.compute("reader", t, br).start()
     missing = {}
     for wr in (w, w2):
         present = {r[0] for r in reader.sql(f"select seq from {wr.table}")}

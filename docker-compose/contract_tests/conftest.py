@@ -2,7 +2,7 @@ import os
 from collections.abc import Iterator
 
 import pytest
-from harness import Env, Recorder, topology_a, topology_b
+from harness import Env, Recorder, register_safekeepers, topology_a, topology_b
 
 
 @pytest.fixture(scope="session")
@@ -20,8 +20,17 @@ def env_b() -> Iterator[Env]:
         env.sc.get("/status", timeout=5)
     except Exception as e:  # noqa: BLE001
         pytest.skip(f"topology b is not running: {e}")
+    # The storage controller places new timelines on these safekeepers
+    # (--timelines-onto-safekeepers), as in a deployment it manages.
+    register_safekeepers(env)
     yield env
     env.cleanup()
+
+
+@pytest.fixture(params=["a", "b"])
+def env(request) -> Env:
+    """Topology a or b, for the tests that must hold in both."""
+    return request.getfixturevalue(f"env_{request.param}")
 
 
 @pytest.fixture
