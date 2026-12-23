@@ -8,6 +8,7 @@ succeeded.
 from __future__ import annotations
 
 import threading
+import time
 from typing import TYPE_CHECKING
 
 import psycopg2
@@ -36,6 +37,11 @@ def _start(neon_env_builder: NeonEnvBuilder) -> tuple[NeonEnv, Endpoint]:
     return env, endpoint
 
 
+def _waiting_for_safekeepers(endpoint: Endpoint, pid: int):
+    rows = endpoint.safe_psql(f"select wait_event from pg_stat_activity where pid = {pid}")
+    assert rows == [("SyncRep",)], rows
+
+
 def _backend_gone(endpoint: Endpoint, pid: int):
     rows = endpoint.safe_psql(f"select count(*) from pg_stat_activity where pid = {pid}")
     assert rows[0][0] == 0, f"backend {pid} still exists"
@@ -43,7 +49,7 @@ def _backend_gone(endpoint: Endpoint, pid: int):
 
 @ONLY_V17
 @pytest.mark.parametrize(
-    "interrupt", ["pg_cancel_backend", "client_cancel", "statement_timeout", "pg_terminate_backend"]
+    "interrupt", ["pg_cancel_backend", "client_cancel", "pg_terminate_backend"]
 )
 def test_unconfirmed_commit_not_acknowledged(neon_env_builder: NeonEnvBuilder, interrupt: str):
     env, endpoint = _start(neon_env_builder)
@@ -62,8 +68,6 @@ def test_unconfirmed_commit_not_acknowledged(neon_env_builder: NeonEnvBuilder, i
         row = cur.fetchone()
         assert row is not None
         pid = int(row[0])
-        if interrupt == "statement_timeout":
-            cur.execute("set statement_timeout = '3s'")
 
     outcome: dict[str, Any] = {}
 
@@ -78,11 +82,7 @@ def test_unconfirmed_commit_not_acknowledged(neon_env_builder: NeonEnvBuilder, i
     thread = threading.Thread(target=write, daemon=True)
     thread.start()
 
-    def waiting_for_safekeepers():
-        rows = endpoint.safe_psql(f"select wait_event from pg_stat_activity where pid = {pid}")
-        assert rows == [("SyncRep",)], rows
-
-    wait_until(waiting_for_safekeepers)
+    wait_until(lambda: _waiting_for_safekeepers(endpoint, pid))
 
     if interrupt == "pg_cancel_backend":
         endpoint.safe_psql(f"select pg_cancel_backend({pid})")
@@ -90,7 +90,6 @@ def test_unconfirmed_commit_not_acknowledged(neon_env_builder: NeonEnvBuilder, i
         writer.cancel()
     elif interrupt == "pg_terminate_backend":
         endpoint.safe_psql(f"select pg_terminate_backend({pid})")
-    # statement_timeout fires by itself
 
     thread.join(timeout=60)
     assert not thread.is_alive(), "the commit is still waiting"
@@ -118,6 +117,56 @@ def test_unconfirmed_commit_not_acknowledged(neon_env_builder: NeonEnvBuilder, i
     with bystander.cursor() as cur:
         cur.execute("insert into t values (3)")
     assert endpoint.safe_psql("select pg_postmaster_start_time()")[0][0] == postmaster_start
+
+
+@ONLY_V17
+@pytest.mark.parametrize("timeout", ["statement_timeout", "transaction_timeout"])
+def test_timeout_does_not_end_safekeeper_wait(neon_env_builder: NeonEnvBuilder, timeout: str):
+    """
+    Postgres turns statement_timeout off before it commits (finish_xact_command)
+    and transaction_timeout too (CommitTransaction), so neither interrupts the
+    wait for the safekeepers: the commit keeps waiting, and is acknowledged only
+    once a majority of safekeepers has confirmed it.
+    """
+    env, endpoint = _start(neon_env_builder)
+    for sk in env.safekeepers[1:]:
+        sk.stop()
+
+    writer = endpoint.connect()
+    with writer.cursor() as cur:
+        cur.execute("select pg_backend_pid()")
+        row = cur.fetchone()
+        assert row is not None
+        pid = int(row[0])
+        cur.execute(f"set {timeout} = '2s'")
+
+    outcome: dict[str, Any] = {}
+
+    def write():
+        try:
+            with writer.cursor() as cur:
+                cur.execute("insert into t values (1)")
+            outcome["acknowledged"] = True
+        except psycopg2.Error as e:
+            outcome["error"] = e
+
+    thread = threading.Thread(target=write, daemon=True)
+    thread.start()
+    wait_until(lambda: _waiting_for_safekeepers(endpoint, pid))
+
+    # Three times the timeout: the commit is neither acknowledged nor failed.
+    time.sleep(6)
+    assert thread.is_alive(), f"{timeout}: the wait ended with {outcome}"
+    assert outcome == {}
+    _waiting_for_safekeepers(endpoint, pid)
+
+    # Once a majority confirms it, the commit is acknowledged.
+    for sk in env.safekeepers[1:]:
+        sk.start()
+    thread.join(timeout=60)
+    assert not thread.is_alive(), "the commit is still waiting"
+    assert outcome == {"acknowledged": True}, outcome
+    assert endpoint.safe_psql("select count(*) from t where id = 1")[0][0] == 1
 
 
 @ONLY_V17
