@@ -18,7 +18,7 @@ from typing import Any
 
 import fence
 import pytest
-from harness import Env, Writer, int_to_lsn, lsn_to_int, wait_until
+from harness import PG_VERSION, Env, Writer, int_to_lsn, lsn_to_int, wait_until
 
 
 def sk_summary(env: Env, t: str, tl: str) -> list[dict[str, Any]]:
@@ -251,11 +251,17 @@ def test_a2_compute_ctl_after_postgres_exit(env_a: Env, rec):
     rec["container_exit_code"] = d("inspect", "-f", "{{.State.ExitCode}}", c.container)
 
 
+# Postgres versions whose fork ends the session when a wait for the safekeepers
+# is cancelled, instead of acknowledging the commit (syncrep.c).
+UNCONFIRMED_COMMIT_FIXED = {17}
+
+
 def test_a3_cancelled_commit_is_acknowledged(env_a: Env, rec):
-    """A COMMIT waiting for the safekeepers and cancelled by the client
-    (pg_cancel_backend, or a driver-side cancel request) is acknowledged with
-    a WARNING only. If the compute then dies, that transaction is lost: the
-    client saw a success beyond the committed LSN."""
+    """A COMMIT waiting for the safekeepers and cancelled with
+    pg_cancel_backend. Without the fix, it is acknowledged with a WARNING only,
+    and if the compute then dies the transaction is lost: the client saw a
+    success beyond the committed LSN. With the fix, the session ends and the
+    client gets an error instead."""
     import threading
 
     from harness import docker
@@ -306,5 +312,13 @@ def test_a3_cancelled_commit_is_acknowledged(env_a: Env, rec):
     env_a.pageserver.wait_ingested(t, tl, lsn)
     r = env_a.compute("cancel-check", t, tl).start()
     rec["rows_after_restart"] = r.sql("select count(*) from t where id = 42")[0][0]
-    assert result["outcome"] == "success"
+    rec["fixed_in_this_version"] = PG_VERSION in UNCONFIRMED_COMMIT_FIXED
     assert rec["rows_after_restart"] == 0
+    if PG_VERSION in UNCONFIRMED_COMMIT_FIXED:
+        assert result["outcome"] != "success", (
+            "a commit not confirmed by the safekeepers was acknowledged"
+        )
+        assert any("terminating connection" in n for n in result["notices"]), result["notices"]
+    else:
+        # Not ported to this version yet: the known gap (OWLYSTACK-ANSWERS.md, point 2).
+        assert result["outcome"] == "success"
