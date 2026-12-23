@@ -252,10 +252,10 @@ def test_c1_inactive_slot_retention(env_a: Env, rec):
 # ---------------------------------------------------------------------------
 
 
-def test_c2_max_slot_wal_keep_size(env_a: Env, rec):
-    t = env_a.new_tenant()
-    tl = env_a.new_timeline(t)
-    c = env_a.compute(
+def test_c2_max_slot_wal_keep_size(env: Env, rec):
+    t = env.new_tenant()
+    tl = env.new_timeline(t)
+    c = env.compute(
         "c2", t, tl, settings={"max_slot_wal_keep_size": "32MB", "max_wal_size": "64MB"}
     ).start()
     out: dict[str, Any] = {
@@ -284,7 +284,7 @@ def test_c2_max_slot_wal_keep_size(env_a: Env, rec):
             break
     out["status_history"] = history
     out["slot_after"] = slot(c, "c2_slot")
-    out["compute_pg_wal_after"] = storage_usage(env_a, c, t, tl)["compute_pg_wal"]
+    out["compute_pg_wal_after"] = storage_usage(env, c, t, tl)["compute_pg_wal"]
     try:
         changes(c, "c2_slot")
         out["decode_after_lost"] = "ok"
@@ -308,6 +308,10 @@ def test_c2_max_slot_wal_keep_size(env_a: Env, rec):
         out["decode_after_new_container"] = {"ok": False, "error": str(e).strip()[:300]}
     rec["results"] = out
     assert out["slot_after"]["wal_status"] == "lost"
+    # the invalidation survives both kinds of restart
+    for when in ("slot_after_docker_restart", "slot_after_new_container"):
+        assert out[when] is not None and out[when]["wal_status"] == "lost", (when, out[when])
+    assert not out["decode_after_new_container"]["ok"], "an invalidated slot is decodable again"
 
 
 # ---------------------------------------------------------------------------
@@ -566,17 +570,16 @@ def test_c4_monitor_zero_files(env_a: Env, rec):
 # ---------------------------------------------------------------------------
 
 
-def test_c5_drop_subscriptions_before_start(env_a: Env, rec):
-    ps = env_a.pageserver
+def test_c5_drop_subscriptions_before_start(env: Env, rec):
     # remote publisher (a different tenant), like the source of a CDC pipeline
-    tx = env_a.new_tenant()
-    pub = env_a.compute("publisher", tx, env_a.new_timeline(tx)).start()
+    tx = env.new_tenant()
+    pub = env.compute("publisher", tx, env.new_timeline(tx)).start()
     pub.sql("create table src(id int primary key)")
     pub.sql("create publication pub for table src")
 
-    t = env_a.new_tenant()
-    P = env_a.new_timeline(t)
-    pc = env_a.compute("c5parent", t, P).start()
+    t = env.new_tenant()
+    P = env.new_timeline(t)
+    pc = env.compute("c5parent", t, P).start()
     pc.sql("create database appdb")
     conninfo = "host=publisher port=55433 user=cloud_admin password=cloud_admin dbname=postgres"
     for db, sub in (("appdb", "sub_app"), ("postgres", "sub_pg")):
@@ -591,8 +594,11 @@ def test_c5_drop_subscriptions_before_start(env_a: Env, rec):
         and pc.sql("select count(*) from src")[0][0] == 10,
         what="parent subscriptions to receive",
     )
-    L = pc.sql("select pg_current_wal_flush_lsn()::text")[0][0]
-    ps.wait_ingested(t, P, L)
+    # Apply workers commit asynchronously (synchronous_commit = off by default
+    # for subscriptions): rows can be visible before their commit is flushed.
+    # The insert LSN covers them; the pageserver waits until it has them.
+    L = pc.sql("select pg_current_wal_insert_lsn()::text")[0][0]
+    env.attached_pageserver(t).wait_ingested(t, P, L)
 
     def pub_slots():
         return pub.sql(
@@ -615,8 +621,8 @@ def test_c5_drop_subscriptions_before_start(env_a: Env, rec):
         "databases_appdb": [{"name": "appdb", "owner": "cloud_admin", "options": None}],
     }
     for label, dbs in cases.items():
-        B = env_a.new_timeline(t, P, L)
-        bc = env_a.compute(
+        B = env.new_timeline(t, P, L)
+        bc = env.compute(
             f"c5{label.split('_')[1]}", t, B, spec_extra={"drop_subscriptions_before_start": True}
         )
         spec_cluster_dbs = dbs
@@ -706,6 +712,17 @@ def test_c5_drop_subscriptions_before_start(env_a: Env, rec):
     rec["results"] = out
     names = [r[0] for r in out["publisher_slots_end"]]
     assert "sub_app" in names and "sub_pg" in names, "a parent slot on the publisher was dropped"
+    # Inherited subscriptions are dropped in every database, whether or not
+    # the spec lists it, and the parent loses nothing.
+    for label in cases:
+        assert out[label]["branch_subscriptions"] == {"appdb": [], "postgres": []}, (
+            label,
+            out[label]["branch_subscriptions"],
+        )
+    assert out["parent_rows_end"] == {
+        "appdb": out["publisher_rows_end"],
+        "postgres": out["publisher_rows_end"],
+    }, (out["parent_rows_end"], out["publisher_rows_end"])
 
 
 # ---------------------------------------------------------------------------

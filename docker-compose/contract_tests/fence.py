@@ -43,7 +43,7 @@ def _conf(env: Env, tenant_id: str, timeline_id: str) -> str:
             f"neon.tenant_id = '{tenant_id}'",
             f"neon.timeline_id = '{timeline_id}'",
             "neon.pageserver_connstring = ''",
-            f"neon.safekeepers = '{','.join(env.safekeeper_connstrings)}'",
+            f"neon.safekeepers = '{env.neon_safekeepers(timeline_id)}'",
         ]
     )
 
@@ -121,7 +121,7 @@ def fence_timeline(
         fenced = [
             s for s in after if "acceptor_state" in s and s["acceptor_state"]["epoch"] >= fence_term
         ]
-        quorum = len(env.safekeepers) // 2 + 1
+        quorum = len(env.timeline_safekeepers(timeline_id)[0]) // 2 + 1
         if len(fenced) >= quorum:
             return {
                 "lsn": lsn,
@@ -151,4 +151,4 @@ def committed_lsn(env: Env, tenant_id: str, timeline_id: str) -> str:
     )
     from harness import int_to_lsn
 
-    return int_to_lsn(flushes[len(env.safekeepers) // 2])
+    return int_to_lsn(flushes[len(env.timeline_safekeepers(timeline_id)[0]) // 2])
