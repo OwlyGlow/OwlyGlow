@@ -2229,6 +2229,12 @@ def test_timeline_copy(neon_env_builder: NeonEnvBuilder, insert_rows: int):
         new_timeline_id = TimelineId.generate()
         log.info(f"Copying branch for LSN {lsn}, to timeline {new_timeline_id}")
 
+        # A commit only needs 2 of the 3 safekeepers: the first one may still be behind,
+        # and the digest would then cover the zeros its segments are preallocated with.
+        wait(
+            partial(is_flush_lsn_caught_up, env.safekeepers[0], tenant_id, timeline_id, lsn),
+            f"sk_id={env.safekeepers[0].id} to flush {lsn}",
+        )
         orig_digest = (
             env.safekeepers[0]
             .http_client()

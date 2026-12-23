@@ -673,6 +673,10 @@ class NeonLocalCli(AbstractNeonCli):
 
         proc = self.raw_cli(args, check_return_code=check_return_code)
         log.debug(f"endpoint stop stdout: {proc.stdout}")
+        if proc.returncode != 0:
+            # Only reached with check_return_code=False: Postgres was already gone,
+            # so the command failed without printing an LSN.
+            return None, proc
         lsn_str = proc.stdout.split()[-1]
         lsn: Lsn | None = None if lsn_str == "null" else Lsn(lsn_str)
         return lsn, proc
