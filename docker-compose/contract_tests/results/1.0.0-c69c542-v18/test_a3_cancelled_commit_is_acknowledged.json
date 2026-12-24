@@ -1,0 +1,14 @@
+{
+  "test": "test_a3_cancelled_commit_is_acknowledged",
+  "started": "2026-12-24T22:19:07+0100",
+  "client_view": {
+    "blocked_after_2s": true,
+    "outcome": "error: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.\n",
+    "seconds": 2.026,
+    "notices": [
+      "WARNING:  canceling the wait for the safekeepers and terminating connection due to user request\nDETAIL:  The transaction has already committed locally, but might not have been confirmed by a majority of safekeepers."
+    ]
+  },
+  "rows_after_restart": 0,
+  "fixed_in_this_version": true
+}

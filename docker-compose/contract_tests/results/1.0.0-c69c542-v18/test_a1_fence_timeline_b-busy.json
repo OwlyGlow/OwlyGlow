@@ -1,0 +1,113 @@
+{
+  "test": "test_a1_fence_timeline_b-busy",
+  "started": "2026-12-24T22:17:04+0100",
+  "neon_safekeepers": "g#1:safekeeper1:5454,safekeeper2:5454,safekeeper3:5454",
+  "sk_before": [
+    {
+      "sk": 1,
+      "term": 1,
+      "last_log_term": 1,
+      "flush_lsn": "0/174E0E8",
+      "commit_lsn": "0/174DFB0"
+    },
+    {
+      "sk": 2,
+      "term": 1,
+      "last_log_term": 1,
+      "flush_lsn": "0/174E688",
+      "commit_lsn": "0/174E568"
+    },
+    {
+      "sk": 3,
+      "term": 1,
+      "last_log_term": 1,
+      "flush_lsn": "0/174EB08",
+      "commit_lsn": "0/174E9E8"
+    },
+    {
+      "sk_id": 4,
+      "error": "HTTP 404: {\"msg\":\"NotFound: timeline c0b4e33261dd4867b184f844271248d5/fae997ea32cd4871a18b8ec860f3e45a not found\"}"
+    }
+  ],
+  "fence_result": {
+    "lsn": "0/17663B8",
+    "fence_term": 2,
+    "previous_last_log_term": 1,
+    "safekeepers_with_fence_term": [
+      1,
+      2,
+      3
+    ],
+    "failed_attempts": []
+  },
+  "fence_duration_s": 1.386,
+  "sk_after_20s": [
+    {
+      "sk": 1,
+      "term": 3,
+      "last_log_term": 2,
+      "flush_lsn": "0/17663B8",
+      "commit_lsn": "0/17663B8"
+    },
+    {
+      "sk": 2,
+      "term": 3,
+      "last_log_term": 2,
+      "flush_lsn": "0/17663B8",
+      "commit_lsn": "0/17663B8"
+    },
+    {
+      "sk": 3,
+      "term": 3,
+      "last_log_term": 2,
+      "flush_lsn": "0/17663B8",
+      "commit_lsn": "0/17663B8"
+    },
+    {
+      "sk_id": 4,
+      "error": "HTTP 404: {\"msg\":\"NotFound: timeline c0b4e33261dd4867b184f844271248d5/fae997ea32cd4871a18b8ec860f3e45a not found\"}"
+    }
+  ],
+  "commits_confirmed_started_after_fence": 0,
+  "commits_confirmed_after_fence_with_syncrep_warning": 0,
+  "syncrep_warnings_whole_test": 0,
+  "writer_after_fence": {
+    "commits_ok": 0,
+    "commits_ok_with_syncrep_warning": 0,
+    "errors": 187,
+    "first_errors": [
+      "connection to server at \"127.0.0.1\", port 50592 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?",
+      "connection to server at \"127.0.0.1\", port 50592 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request."
+    ]
+  },
+  "writer_short_timeout_after_fence": {
+    "commits_ok": 0,
+    "commits_ok_with_syncrep_warning": 0,
+    "errors": 187,
+    "first_errors": [
+      "connection to server at \"127.0.0.1\", port 50592 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?",
+      "connection to server at \"127.0.0.1\", port 50592 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request."
+    ]
+  },
+  "old_compute_log": [
+    "PG:2026-12-24 21:17:21.612 GMT [49] LOG:  [WP] walproposer elected in term 1, epochStartLsn 0/1527178, donor safekeeper2:5454, truncate_lsn 0/1527178",
+    "PG:2026-12-24 21:17:25.088 GMT [49] FATAL:  [WP] WAL acceptor safekeeper2:5454 with term 2 rejected our request, our term 1, meaning another compute is running at the same time, and it conflicts with us",
+    "PG:2026-12-24 21:17:25.090 GMT [29] LOG:  background worker \"WAL proposer\" (PID 49) exited with exit code 1",
+    "PG:2026-12-24 21:17:26.101 GMT [65] LOG:  [WP] walproposer elected in term 3, epochStartLsn 0/17663B8, donor safekeeper1:5454, truncate_lsn 0/17663B8",
+    "PG:2026-12-24 21:17:26.101 GMT [65] PANIC:  [WP] collected propTermStartLsn 0/17663B8, but basebackup LSN 0/1527178",
+    "PG:2026-12-24 21:17:26.106 GMT [29] LOG:  shutting down because \"restart_after_crash\" is off",
+    "2026-12-24T21:17:26.109679Z  INFO Postgres exited with code exit status: 1, shutting down",
+    "2026-12-24T21:17:26.109724Z  INFO Postgres exited abnormally (Some(1)) without a termination request, not syncing safekeepers",
+    "2026-12-24T21:17:26.410901Z  INFO shutting down tracing",
+    "2026-12-24T21:17:26.413139Z  INFO shutting down"
+  ],
+  "old_compute_container_running": false,
+  "confirmed": {
+    "writer_log": 2730,
+    "writer_short_timeout": 2735
+  },
+  "confirmed_missing_from_fence_lsn": {
+    "writer_log": [],
+    "writer_short_timeout": []
+  }
+}

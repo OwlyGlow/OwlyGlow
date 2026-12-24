@@ -1,0 +1,119 @@
+{
+  "test": "test_a1_fence_timeline_b-pristine",
+  "started": "2026-12-24T22:10:00+0100",
+  "pristine_wal_since_start": [
+    "0/15B6AB8",
+    "(0/0,0/15AFC30,000000010000000000000001,1,1,t,0:1024,24576,1,0,730,1,738,1,1,0,0,\"2026-12-24 21:10:16+00\")"
+  ],
+  "neon_safekeepers": "g#1:safekeeper1:5454,safekeeper2:5454,safekeeper3:5454",
+  "sk_before": [
+    {
+      "sk": 1,
+      "term": 2,
+      "last_log_term": 2,
+      "flush_lsn": "0/15B4BE0",
+      "commit_lsn": "0/15B4BE0"
+    },
+    {
+      "sk": 2,
+      "term": 2,
+      "last_log_term": 2,
+      "flush_lsn": "0/15B4BE0",
+      "commit_lsn": "0/15B4BE0"
+    },
+    {
+      "sk": 3,
+      "term": 2,
+      "last_log_term": 2,
+      "flush_lsn": "0/15B4BE0",
+      "commit_lsn": "0/15B4BE0"
+    },
+    {
+      "sk_id": 4,
+      "error": "HTTP 404: {\"msg\":\"NotFound: timeline 31874983eab24b45a074ebed0cc2ba60/87584e8cafb64c4da8a92746572d3ef4 not found\"}"
+    }
+  ],
+  "fence_result": {
+    "lsn": "0/15B6AB8",
+    "fence_term": 3,
+    "previous_last_log_term": 2,
+    "safekeepers_with_fence_term": [
+      1,
+      2,
+      3
+    ],
+    "failed_attempts": []
+  },
+  "fence_duration_s": 0.35,
+  "sk_after_20s": [
+    {
+      "sk": 1,
+      "term": 4,
+      "last_log_term": 3,
+      "flush_lsn": "0/15B6AB8",
+      "commit_lsn": "0/15B6AB8"
+    },
+    {
+      "sk": 2,
+      "term": 4,
+      "last_log_term": 3,
+      "flush_lsn": "0/15B6AB8",
+      "commit_lsn": "0/15B6AB8"
+    },
+    {
+      "sk": 3,
+      "term": 4,
+      "last_log_term": 3,
+      "flush_lsn": "0/15B6AB8",
+      "commit_lsn": "0/15B6AB8"
+    },
+    {
+      "sk_id": 4,
+      "error": "HTTP 404: {\"msg\":\"NotFound: timeline 31874983eab24b45a074ebed0cc2ba60/87584e8cafb64c4da8a92746572d3ef4 not found\"}"
+    }
+  ],
+  "commits_confirmed_started_after_fence": 0,
+  "commits_confirmed_after_fence_with_syncrep_warning": 0,
+  "syncrep_warnings_whole_test": 0,
+  "writer_after_fence": {
+    "commits_ok": 0,
+    "commits_ok_with_syncrep_warning": 0,
+    "errors": 178,
+    "first_errors": [
+      "connection to server at \"127.0.0.1\", port 64361 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?",
+      "connection to server at \"127.0.0.1\", port 64361 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+      "server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request."
+    ]
+  },
+  "writer_short_timeout_after_fence": {
+    "commits_ok": 0,
+    "commits_ok_with_syncrep_warning": 0,
+    "errors": 179,
+    "first_errors": [
+      "connection to server at \"127.0.0.1\", port 64361 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?",
+      "connection to server at \"127.0.0.1\", port 64361 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+      "server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request."
+    ]
+  },
+  "old_compute_log": [
+    "PG:2026-12-24 21:10:17.805 GMT [45] LOG:  [WP] walproposer elected in term 2, epochStartLsn 0/15AFC30, donor safekeeper1:5454, truncate_lsn 0/15AA648",
+    "PG:2026-12-24 21:10:20.401 GMT [45] FATAL:  [WP] WAL acceptor safekeeper1:5454 with term 3 rejected our request, our term 2, meaning another compute is running at the same time, and it conflicts with us",
+    "PG:2026-12-24 21:10:20.403 GMT [29] LOG:  background worker \"WAL proposer\" (PID 45) exited with exit code 1",
+    "PG:2026-12-24 21:10:21.417 GMT [64] LOG:  [WP] walproposer elected in term 4, epochStartLsn 0/15B6AB8, donor safekeeper1:5454, truncate_lsn 0/15B6AB8",
+    "PG:2026-12-24 21:10:21.417 GMT [64] PANIC:  [WP] collected propTermStartLsn 0/15B6AB8, but basebackup LSN 0/15AFC30",
+    "PG:2026-12-24 21:10:21.425 GMT [29] LOG:  shutting down because \"restart_after_crash\" is off",
+    "2026-12-24T21:10:21.432177Z  INFO Postgres exited with code exit status: 1, shutting down",
+    "2026-12-24T21:10:21.432306Z  INFO Postgres exited abnormally (Some(1)) without a termination request, not syncing safekeepers",
+    "2026-12-24T21:10:21.733459Z  INFO shutting down tracing",
+    "2026-12-24T21:10:21.736507Z  INFO shutting down"
+  ],
+  "old_compute_container_running": false,
+  "confirmed": {
+    "writer_log": 0,
+    "writer_short_timeout": 0
+  },
+  "confirmed_missing_from_fence_lsn": {
+    "writer_log": [],
+    "writer_short_timeout": []
+  }
+}

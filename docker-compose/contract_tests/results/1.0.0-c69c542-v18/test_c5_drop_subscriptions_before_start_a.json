@@ -1,0 +1,238 @@
+{
+  "test": "test_c5_drop_subscriptions_before_start_a",
+  "started": "2026-12-24T22:20:11+0100",
+  "results": {
+    "publisher_slots_before": [
+      [
+        "sub_app",
+        true,
+        65,
+        "0/15D85F8"
+      ],
+      [
+        "sub_pg",
+        true,
+        68,
+        "0/15D85F8"
+      ],
+      [
+        "wal_proposer_slot",
+        true,
+        49,
+        null
+      ]
+    ],
+    "databases_empty": {
+      "branch_subscriptions": {
+        "appdb": [],
+        "postgres": []
+      },
+      "disable_subscribers_setting": "off",
+      "drop_subscriptions_done": [
+        [
+          "ea76522febf846ae97c93d9272e62443"
+        ]
+      ],
+      "publisher_slots": [
+        [
+          "sub_app",
+          true,
+          65,
+          "0/15D85F8"
+        ],
+        [
+          "sub_pg",
+          true,
+          68,
+          "0/15D85F8"
+        ],
+        [
+          "wal_proposer_slot",
+          true,
+          49,
+          null
+        ]
+      ],
+      "after_flag_off": {
+        "disable_subscribers_setting": "off",
+        "branch_subscriptions": {
+          "appdb": [],
+          "postgres": []
+        },
+        "branch_rows": {
+          "appdb": 10,
+          "postgres": 10
+        },
+        "parent_rows": {
+          "appdb": 15,
+          "postgres": 15
+        },
+        "publisher_slots": [
+          [
+            "sub_app",
+            true,
+            65,
+            "0/15D8D08"
+          ],
+          [
+            "sub_pg",
+            true,
+            68,
+            "0/15D8D08"
+          ],
+          [
+            "wal_proposer_slot",
+            true,
+            49,
+            null
+          ]
+        ],
+        "branch_worker_errors": []
+      }
+    },
+    "databases_appdb": {
+      "branch_subscriptions": {
+        "appdb": [],
+        "postgres": []
+      },
+      "disable_subscribers_setting": "off",
+      "drop_subscriptions_done": [
+        [
+          "45d8a2ccd15b427e9d9c541f200dd344"
+        ]
+      ],
+      "publisher_slots": [
+        [
+          "sub_app",
+          true,
+          65,
+          "0/15D8D08"
+        ],
+        [
+          "sub_pg",
+          true,
+          68,
+          "0/15D8D08"
+        ],
+        [
+          "wal_proposer_slot",
+          true,
+          49,
+          null
+        ]
+      ],
+      "after_flag_off": {
+        "disable_subscribers_setting": "off",
+        "branch_subscriptions": {
+          "appdb": [],
+          "postgres": []
+        },
+        "branch_rows": {
+          "appdb": 10,
+          "postgres": 10
+        },
+        "parent_rows": {
+          "appdb": 20,
+          "postgres": 20
+        },
+        "publisher_slots": [
+          [
+            "sub_app",
+            true,
+            65,
+            "0/15D9660"
+          ],
+          [
+            "sub_pg",
+            true,
+            68,
+            "0/15D9660"
+          ],
+          [
+            "wal_proposer_slot",
+            true,
+            49,
+            null
+          ]
+        ],
+        "branch_worker_errors": []
+      },
+      "takeover_while_parent_down": {
+        "publisher_slots": [
+          [
+            "sub_app",
+            false,
+            null,
+            "0/15D9660"
+          ],
+          [
+            "sub_pg",
+            false,
+            null,
+            "0/15D9660"
+          ],
+          [
+            "wal_proposer_slot",
+            true,
+            49,
+            null
+          ]
+        ],
+        "branch_rows_postgres": 10,
+        "publisher_rows": 70
+      },
+      "parent_after_restart": {
+        "parent_rows": {
+          "appdb": 70,
+          "postgres": 70
+        },
+        "publisher_rows": 70,
+        "publisher_slots": [
+          [
+            "sub_app",
+            true,
+            80,
+            "0/15EE8A8"
+          ],
+          [
+            "sub_pg",
+            true,
+            81,
+            "0/15EE8A8"
+          ],
+          [
+            "wal_proposer_slot",
+            true,
+            49,
+            null
+          ]
+        ]
+      }
+    },
+    "publisher_slots_end": [
+      [
+        "sub_app",
+        true,
+        80,
+        "0/15EE8A8"
+      ],
+      [
+        "sub_pg",
+        true,
+        81,
+        "0/15EE8A8"
+      ],
+      [
+        "wal_proposer_slot",
+        true,
+        49,
+        null
+      ]
+    ],
+    "parent_rows_end": {
+      "appdb": 70,
+      "postgres": 70
+    },
+    "publisher_rows_end": 70
+  }
+}
