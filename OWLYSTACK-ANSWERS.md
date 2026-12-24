@@ -21,21 +21,31 @@ Cette section fait le point sur la seconde demande : publier les correctifs (poi
 
 | Point | État | Branche, commit | CI |
 |---|---|---|---|
-| 1. Fusion, sous-module, images, rejeu | **Fait.** Le premier rejeu a trouvé un bogue en topologie b (D3) ; corrigé, fusionné, 1.0.0 reconstruite avec, puis rejouée | `main` = `v1.0.0` = 7cba7c734 (première construction 1.0.0 : ae6ec3348) ; correctif D3 : 6ae1539a4 | 7cba7c734 : Build and Test 51462603367 vert, « extra platform builds » 51462603180 verts (macOS compris, à la troisième tentative), publication 51462610103 réussie ; rejeu des tests de contrat sur les images publiées : 15 sur 15 en v17 et en v18 |
-| 2. Commit annulé | **Fait, non fusionné** | `pg17/unconfirmed-commit` 18293d8a1 (rebasé sur 7cba7c734) ; fork PostgreSQL 45d48b394 | régression v17 et tests de contrat verts, macOS compris ; un job rouge, `test-images (arm64, v17)`, par une course du script de test, sans lien avec le correctif (corrigée sur `ci/ext-upgrade-branch-lsn`) |
+| 1. Fusion, sous-module, images, rejeu | **Fait.** Le premier rejeu a trouvé un bogue en topologie b (D3) ; corrigé, fusionné, 1.0.0 reconstruite avec et rejouée ; puis 1.0.0 reconstruite une troisième fois avec le point 2 | `main` = `v1.0.0` = c69c542f8 (constructions précédentes de 1.0.0 : ae6ec3348, puis 7cba7c734) ; correctif D3 : 6ae1539a4 | Publication 51610173905 (2ᵉ tentative, après un runner sans DNS) réussie. Build and Test 51610166623 sur `main` : rouge sur le benchmark `test_compaction_l0_memory` (seuil mémoire) et sur le rapport Allure (API Adoptium hors ligne), sans lien avec les correctifs ; la régression et les tests de contrat v17 et v18 étaient verts sur la même arborescence (51539674106). Rejeu final : 22 sur 22 |
+| 2. Commit annulé | **Fait, fusionné et publié dans 1.0.0, en v17 et v18** | v17 : e29c849bc, e5e64d241, 18293d8a1 ; v18 : c69c542f8 ; fork PostgreSQL 45d48b394 (v17) et 21c2f3688 (v18) | Build and Test 51539674106 vert sur c69c542f8 (régression v17 et v18, tests de contrat v17 et v18) ; sur 18293d8a1 seul, un job rouge, `test-images (arm64, v17)`, par une course du script de test, sans lien avec le correctif (corrigée sur `ci/ext-upgrade-branch-lsn`) |
 | 3. Champs de la spec, `/configure` | **Fait, non fusionné** | `ci/compute-spec-guards` 561f6f1cc (rebasé sur 7cba7c734) | Build and Test et régression debug verts ; macOS : construction et contrôle des avertissements réussis, job arrêté par la limite d'une heure pendant la sauvegarde du cache |
 | 4. Migration de safekeepers sous 1 s | **Non fait : conception chiffrée** (6 à 9 jours, risque moyen à élevé) | — | — |
 
-Les points 2 et 3 ne sont pas dans `main` et aucune image publiée ne les contient. Après la publication de la construction 1.0.0 en vigueur, ils ont été rebasés sur 7cba7c734 (`pg17/unconfirmed-commit` 18293d8a1, `ci/compute-spec-guards` 561f6f1cc) ; ils n'entreront dans `main` qu'avec l'accord du responsable du dépôt et une CI entièrement verte sur ces commits. Aucune PR n'a pu être ouverte depuis l'environnement de travail (pas d'outil ni de jeton pour l'API GitHub) : chaque sujet est une branche poussée, validée par la CI sur son commit exact.
+Le point 2 est dans `main` et dans 1.0.0 : le responsable du dépôt a décidé de le porter en v18 et de le publier dans 1.0.0 ; `main` a avancé de 7cba7c734 à c69c542f8 (les trois commits de `pg17/unconfirmed-commit`, puis le port v18), et le tag `v1.0.0` a été déplacé sur c69c542f8. Le point 3 n'est pas dans `main` et aucune image publiée ne le contient : rebasé sur 7cba7c734 (`ci/compute-spec-guards` 561f6f1cc), il attend l'accord du responsable du dépôt et une CI entièrement verte. Aucune PR n'a pu être ouverte depuis l'environnement de travail (pas d'outil ni de jeton pour l'API GitHub) : chaque sujet est une branche poussée, validée par la CI sur son commit exact.
 
 ### Point 1 : correctifs fusionnés et images publiées
 
 - **Fusion** : `main` = `v1.0.0` = ae6ec3348. Ce commit contient la fusion sans avance rapide 800b060a3 de `test/control-plane-contract` (3c3e50a90 : les six correctifs, les tests de contrat, les correctifs de la CI et ce document), le support de PostgreSQL 18, les labels d'image et deux correctifs de tests. Seule `test/control-plane-contract` a été fusionnée ; `ci/control-plane-contract` n'en est qu'un sous-ensemble. `main` avait avancé : la fusion a été faite sur sa nouvelle tête (f7070ce38) et toute la CI rejouée sur le commit fusionné, verte, avant l'avance rapide de `main`.
-- **Tag `v1.0.0` déplacé** : après le rejeu, le correctif D3 (6ae1539a4) a été fusionné, avec deux changements de CI, dans 7cba7c734, et le tag `v1.0.0` déplacé sur ce commit. La nouvelle construction remplace la première sous les mêmes tags `1.0.0` et `latest`. **Le tag `1.0.0` n'est donc pas resté immuable** : il faut désigner chaque construction par son empreinte ou par son commit, et toute machine qui a tiré `1.0.0` ou `latest` avant la nouvelle publication doit les tirer à nouveau.
-- **Sous-module v17** : `vendor/postgres-v17` = e3cce7ee5 (« Persist logical slots invalidated for removed WAL »). Ce commit est désormais la tête de la branche stable v17 du fork, `REL_17_STABLE_neon_17.12` (avance rapide depuis e6bded1d0, sans réécriture) ; vérifié par `git merge-base --is-ancestor` après un `fetch` du fork. La branche `REL_17_STABLE_neon_persist_invalidated_slots` est conservée.
+- **Tag `v1.0.0` déplacé** : après le rejeu, le correctif D3 (6ae1539a4) a été fusionné, avec deux changements de CI, dans 7cba7c734, et le tag `v1.0.0` déplacé sur ce commit. La nouvelle construction remplace la première sous les mêmes tags `1.0.0` et `latest`. Le tag a ensuite été déplacé **une seconde fois**, sur c69c542f8 (correctif du point 2 en v17 et v18), et les images 1.0.0 et `latest` reconstruites. **Le tag `1.0.0` n'est donc pas resté immuable** : il faut désigner chaque construction par son empreinte ou par son commit, et toute machine qui a tiré `1.0.0` avant la dernière publication doit la tirer à nouveau. **`latest` n'est pas fiable pour l'instant** : la CI Build and Test sur `main` réécrit `neon:latest` et `compute-node-v17:latest` avec des images de CI (correctif de la CI prêt, non fusionné).
+- **Sous-module v17** : `vendor/postgres-v17` = e3cce7ee5 (« Persist logical slots invalidated for removed WAL »). Ce commit est désormais la tête de la branche stable v17 du fork, `REL_17_STABLE_neon_17.12` (avance rapide depuis e6bded1d0, sans réécriture) ; vérifié par `git merge-base --is-ancestor` après un `fetch` du fork. La branche `REL_17_STABLE_neon_persist_invalidated_slots` est conservée. Depuis c69c542f8, `vendor/postgres-v17` = 45d48b394 (point 2), tête de `REL_17_STABLE_neon_17.12` après une nouvelle avance rapide, et `vendor/postgres-v18` = 21c2f3688, tête de `REL_18_STABLE_neon_18.7` (avance rapide également).
 - **Images publiées**, index multi-architecture amd64 + arm64 :
 
-  Construction en vigueur (run de publication 51462610103, commit 7cba7c734, correctif D3 inclus) ; `latest` pointe sur les mêmes empreintes :
+  Construction en vigueur (run de publication 51610173905, commit c69c542f8 : correctifs D3 et point 2, en v17 et v18) :
+
+  | Image | Tags | Empreinte de l'index | `org.opencontainers.image.revision` |
+  |---|---|---|---|
+  | `ghcr.io/owlyglow/neon` | `1.0.0`, `latest` | `sha256:8956212de558545ec6c05fd1e8001a53064db7fdba54f79d984308314cedf5ef` | c69c542f865d49a35e15fa3dd906337f6ad3a447 |
+  | `ghcr.io/owlyglow/compute-node-v17` | `1.0.0`, `latest` | `sha256:4fde8ab3c13855c9de8c48a69f4261543bdda4414205dd518951c1b812f30c09` | c69c542f865d49a35e15fa3dd906337f6ad3a447 |
+  | `ghcr.io/owlyglow/compute-node-v18` | `1.0.0`, `latest` | `sha256:3e1b82913b2494640d783062fb9b9130d03dba6cddf376d084836426fd4b6c13` | c69c542f865d49a35e15fa3dd906337f6ad3a447 |
+
+  Empreintes et labels relus sans authentification pour amd64 et arm64 (`version` = `1.0.0`) ; `1.0.0` et `latest` désignaient ces trois index au moment de la vérification. Sur l'image arm64 tirée par empreinte, `pageserver --version` renvoie `git-env:c69c542f865d49a35e15fa3dd906337f6ad3a447`. `latest` peut être réécrit par la CI de `main` (voir la synthèse) : utiliser les empreintes.
+
+  Deuxième construction, remplacée (run de publication 51462610103, commit 7cba7c734, correctif D3 inclus, sans le point 2) :
 
   | Image | Tags | Empreinte de l'index | `org.opencontainers.image.revision` |
   |---|---|---|---|
@@ -87,7 +97,24 @@ Les points 2 et 3 ne sont pas dans `main` et aucune image publiée ne les contie
   - *CI* : Build and Test 51376147315 vert sur 6ae1539a4, y compris le nouveau test. « Extra platform builds » 51376146785 : tous les jobs verts sauf la construction macOS, annulée trois fois faute de runner.
   - *Mesure après correctif* : image CI `ghcr.io/owlyglow/neon:51376147315` (index `sha256:f593d2c3870e864e974c768e895ee3f930bc396e4f2f28a45c91a74a0712b19b`, `pageserver --version` : 6ae1539a4), computes 1.0.0 épinglés par empreinte, v17 et v18. `test_d_branches.py` passe entièrement (D1, D2, D4 en a ; D3 en a et b) : en topologie b, le bail passe par le storage controller (`valid_until` renvoyé), la branche au LSN protégé est créée et un primaire y démarre et lit ses 20 000 lignes. Résultats dans `results/d3fix-v17/` et `results/d3fix-v18/`. Les latences de D1 de ce rejeu ne sont pas significatives : les deux topologies tournaient sur le même poste, et même la référence sans opération dépassait 100 ms au p50.
 
-- **Rejeu sur la construction en vigueur** (7cba7c734, empreintes du tableau ci-dessus) : stockage `neon@sha256:74223a06…` pour les 13 conteneurs des deux topologies (identifiant d'image vérifié sur chacun), compute `compute-node-v17@sha256:f4289216…` puis `compute-node-v18@sha256:015b6d08…`. Les 15 tests passent dans chaque version (v17 : 14 min 34 s ; v18 : 14 min 25 s). Résultats dans `results/1.0.0-7cba7c7-v17/` et `results/1.0.0-7cba7c7-v18/`.
+- **Rejeu final, sur la construction en vigueur** (c69c542f8, empreintes du premier tableau) : stockage `neon@sha256:8956212d…` pour les 13 conteneurs des deux topologies (identifiant d'image vérifié sur chacun), compute `compute-node-v17@sha256:4fde8ab3…` puis `compute-node-v18@sha256:3e1b8291…`, déploiements recréés à neuf pour chaque version. Les 11 tests passent dans chaque version, 22 sur 22 (v17 : 7 min 06 s ; v18 : 7 min 15 s). D1, D2, D4 et D3 n'ont pas été rejoués sur cette construction : ils l'ont été sur la deuxième (ci-dessous), et c69c542f8 n'a changé depuis que l'attente des safekeepers dans Postgres et des tests. Résultats dans `results/1.0.0-c69c542-v17/` et `results/1.0.0-c69c542-v18/`.
+
+  | Vérification | Test | a, v17 | b, v17 | a, v18 | b, v18 |
+  |---|---|---|---|---|---|
+  | Clôture sous charge | `test_a1_fence_timeline[busy]` | OK | OK | OK | OK |
+  | Clôture au repos | `test_a1_fence_timeline[idle]` | OK | OK | OK | OK |
+  | Clôture d'un compute qui vient de démarrer | `test_a1_fence_timeline[pristine]` | OK | OK | OK | OK |
+  | Commit annulé pendant l'attente des safekeepers (point 2) | `test_a3_cancelled_commit_is_acknowledged` | OK | — | OK | — |
+  | Slot invalidé après redémarrage | `test_c2_max_slot_wal_keep_size` | OK | OK | OK | OK |
+  | Souscriptions héritées, toutes les bases | `test_c5_drop_subscriptions_before_start` | OK | OK | OK | OK |
+
+  - *Clôture* : 0 commit confirmé après la clôture, 0 commit confirmé absent de la branche créée au LSN de clôture, 0 avertissement SyncRep, dans les 12 cas. Durée de la clôture : 0,31 à 1,39 s. Commits confirmés avant la clôture, sous charge : 2 684 (a) et 2 625 (b) en v17, 48 (a) et 2 730 (b) en v18 ; le chiffre bas de v18 en a est le même effet d'ordre d'exécution que ci-dessous (premier cas lancé juste après la session v17). En topologie b, la clôture atteint les 3 safekeepers de la timeline ([1, 2, 3] ou [1, 3, 4]).
+  - *A3 (point 2)* : safekeepers coupés du réseau, le COMMIT attend leur confirmation ; il est toujours bloqué après 2 s, puis `pg_cancel_backend`. Le client reçoit aussitôt le WARNING « canceling the wait for the safekeepers and terminating connection due to user request » et une erreur de connexion (« server closed the connection unexpectedly »), jamais un succès (2,0 s au total). Après clôture et redémarrage sur un nouveau compute, la ligne est absente (0 ligne), en v17 comme en v18.
+  - *C2* : le slot passe de `reserved` à `lost` (`wal_removed`) et le reste après `docker restart` (le test attend qu'une majorité de safekeepers ait reçu le WAL avant cet arrêt brutal), en a comme en b.
+  - *C5* : aucune souscription sur la branche, ni dans `appdb` ni dans `postgres`, aucune erreur de worker ; slots du publisher conservés.
+
+
+- **Rejeu sur la deuxième construction** (7cba7c734, empreintes du tableau ci-dessus) : stockage `neon@sha256:74223a06…` pour les 13 conteneurs des deux topologies (identifiant d'image vérifié sur chacun), compute `compute-node-v17@sha256:f4289216…` puis `compute-node-v18@sha256:015b6d08…`. Les 15 tests passent dans chaque version (v17 : 14 min 34 s ; v18 : 14 min 25 s). Résultats dans `results/1.0.0-7cba7c7-v17/` et `results/1.0.0-7cba7c7-v18/`.
 
   | Vérification | Test | a, v17 | b, v17 | a, v18 | b, v18 |
   |---|---|---|---|---|---|
@@ -113,7 +140,7 @@ Les points 2 et 3 ne sont pas dans `main` et aucune image publiée ne les contie
 ### Point 2 : un commit annulé n'est plus acquitté
 
 - **Correctif** : dans le fork PostgreSQL v17, `SyncRepWaitForLSN` (`src/backend/replication/syncrep.c`). Quand `synchronous_standby_names = 'walproposer'` et qu'une annulation arrive pendant l'attente des safekeepers, la session se termine au lieu de renvoyer un WARNING suivi d'un succès. Le correctif reprend le chemin existant de `pg_terminate_backend` : WARNING, plus aucune réponse au client, puis fin du processus une fois le commit local nettoyé. Un `ereport(FATAL)` direct n'est pas possible à cet endroit : la transaction est déjà commitée localement, et une erreur à ce stade devient un PANIC.
-  - Commit du fork : 45d48b394 sur la branche `REL_17_STABLE_neon_syncrep_cancel`, enfant direct de e3cce7ee5 (avance rapide possible de `REL_17_STABLE_neon_17.12`).
+  - Commit du fork : 45d48b394 sur la branche `REL_17_STABLE_neon_syncrep_cancel`, enfant direct de e3cce7ee5 (`REL_17_STABLE_neon_17.12` avancée jusqu'à ce commit à la fusion).
   - Branche : `pg17/unconfirmed-commit` (sous-module v17 → 45d48b394, `vendor/revisions.json`, test de régression).
 - **Comportement par cause d'interruption** (pendant l'attente des safekeepers) :
 
@@ -132,7 +159,7 @@ Les points 2 et 3 ne sont pas dans `main` et aucune image publiée ne les contie
   - `test_unconfirmed_commit_not_acknowledged[pg_cancel_backend, client_cancel, pg_terminate_backend]` : 2 safekeepers sur 3 arrêtés, le commit attend (`wait_event = SyncRep`), puis interruption. Vérifie : aucun succès, erreur `OperationalError`, session terminée, message attendu dans le journal, autre session et postmaster intacts, commits de nouveau confirmés au retour des safekeepers. Échoue sans le correctif pour les deux annulations (le client reçoit un succès).
   - `test_timeout_does_not_end_safekeeper_wait[statement_timeout, transaction_timeout]` : délai de 2 s ; 6 s plus tard, le commit attend toujours, sans succès ni erreur ; il est acquitté dès que les safekeepers reviennent.
   - `test_cancel_outside_safekeeper_wait_unchanged`.
-  - Ces tests ne tournent que sur v17 sur cette branche ; le port v18 (`pg18/unconfirmed-commit`) les ouvre à v18.
+  - Ces tests tournent en v17 et, depuis le port (c69c542f8), en v18.
 - **Mesure avant/après** (déploiement de test, topologie a, `test_a3_cancelled_commit_is_acknowledged`, même stockage, seule l'image du compute change ; `results/a3-cancel-v17/`) :
 
   | Compute | Vue du client | Ligne présente après clôture |
@@ -217,7 +244,7 @@ Une fois élu, le walproposer ne revient jamais à sa boucle : il diffuse le WAL
 | Correctif | v17 | v18 | v19 | Conflits prévisibles |
 |---|---|---|---|---|
 | Slots invalidés persistés au redémarrage (C2) | e3cce7ee5 | porté : sous-module 6509dcf72 (dans `main`, vérifié par le rejeu C2 sur `compute-node-v18:1.0.0`) | porté : sous-module 87af32d9b (dans `main`, non rejoué : pas d'image v19) | — |
-| Commit annulé non acquitté (point 2, A3) | 45d48b394 | porté, en cours de validation : fork 21c2f3688 (branche `pg18/unconfirmed-commit`, c69c542f8, construite sur la branche v17) | à faire | v18 : le correctif s'applique sans conflit (`patch --dry-run` sur `syncrep.c` de la branche v18 du fork Neon amont : bloc d'attente identique). v19 : non vérifié ; à surveiller, la gestion des interruptions évolue d'une version à l'autre (`ProcessInterrupts`, codes d'attente). Le test `test_unconfirmed_commit.py` et le test de contrat A3 attendent le correctif en v17 et v18 sur la branche du port. |
+| Commit annulé non acquitté (point 2, A3) | 45d48b394 | porté : fork 21c2f3688, sous-module dans `main` (c69c542f8), publié dans 1.0.0 | à faire | v18 : le correctif s'applique sans conflit (`patch --dry-run` sur `syncrep.c` de la branche v18 du fork Neon amont : bloc d'attente identique). v19 : non vérifié ; à surveiller, la gestion des interruptions évolue d'une version à l'autre (`ProcessInterrupts`, codes d'attente). Le test `test_unconfirmed_commit.py` et le test de contrat A3 attendent le correctif en v17 et v18. |
 
 ## Synthèse de la première campagne
 
@@ -381,11 +408,11 @@ Tests de régression ajoutés (`test_runner/regress/`, lancés par la CI) :
 
 Tous passent dans le run CI 50899600530 (commit 74024a305).
 
-Tests de régression de la seconde campagne, sur des branches non fusionnées :
+Tests de régression de la seconde campagne :
 
-- `test_unconfirmed_commit.py` (point 2, v17 seulement) ;
-- `test_compute_reconfigure.py::test_cluster_settings_do_not_override_storage_fields`, `::test_configure_refuses_tenant_timeline_or_mode_change`, et trois tests unitaires de `compute_tools` (point 3) ;
-- `test_branch_at_lease.py::test_primary_on_branch_at_leased_lsn` (correctif D3).
+- `test_unconfirmed_commit.py` (point 2, v17 et v18 ; dans `main`) ;
+- `test_compute_reconfigure.py::test_cluster_settings_do_not_override_storage_fields`, `::test_configure_refuses_tenant_timeline_or_mode_change`, et trois tests unitaires de `compute_tools` (point 3 ; branche non fusionnée) ;
+- `test_branch_at_lease.py::test_primary_on_branch_at_leased_lsn` (correctif D3 ; dans `main`).
 
 ## Écarts par rapport à Neon amont
 
@@ -398,15 +425,15 @@ Changements de cette branche, absents de Neon amont :
 5. **`drop_subscriptions_before_start` sur toutes les bases** (249bcd800). En amont, seules les bases de la spec sont traitées, et jamais `postgres`.
 6. **Bail de LSN via le storage controller** : la réponse contient `valid_until` (3806d0be7). En amont, elle vaut `null`.
 
-Changements de la seconde campagne, sur des branches non fusionnées :
+Changements de la seconde campagne :
 
-7. **Commit annulé pendant l'attente des safekeepers** : fin de session au lieu d'un succès (fork PostgreSQL v17 45d48b394). En amont, WARNING et succès.
-8. **`compute_ctl`** : les champs dédiés de la spec l'emportent sur `cluster.settings`, et `/configure` refuse un changement d'identité (409). En amont, `cluster.settings` peut écraser les champs dédiés et `/configure` accepte tout.
-9. **Branche à un LSN loué** : le cutoff de GC hérité est plafonné au LSN de départ. En amont, la branche hérite du cutoff de son parent (ligne marquée `FIXME`).
+7. **Commit annulé pendant l'attente des safekeepers** : fin de session au lieu d'un succès (fork PostgreSQL v17 45d48b394, v18 21c2f3688 ; dans `main`). En amont, WARNING et succès.
+8. **`compute_ctl`** : les champs dédiés de la spec l'emportent sur `cluster.settings`, et `/configure` refuse un changement d'identité (409). En amont, `cluster.settings` peut écraser les champs dédiés et `/configure` accepte tout. Branche non fusionnée.
+9. **Branche à un LSN loué** : le cutoff de GC hérité est plafonné au LSN de départ. En amont, la branche hérite du cutoff de son parent (ligne marquée `FIXME`). Dans `main`.
 
 Écarts de déploiement constatés, déjà présents avant ces travaux :
 
-- **PostgreSQL 17 et 18 sont construits et testés** par la CI depuis 1.0.0 (v19 est construit, sans image publiée). Le correctif des slots invalidés est porté en v18 et v19 ; celui du commit annulé est en v17 et, en cours de validation, en v18 (§ Hors périmètre).
+- **PostgreSQL 17 et 18 sont construits et testés** par la CI depuis 1.0.0 (v19 est construit, sans image publiée). Le correctif des slots invalidés est porté en v18 et v19 ; celui du commit annulé est en v17 et v18 (§ Hors périmètre).
 - **Le `docker-compose.yml` du dépôt tourne sans storage controller** (`control_plane_emergency_mode`). La validation des générations n'aboutit jamais (`/validate` en échec permanent). Conséquences :
   - `remote_consistent_lsn_visible` reste à 0/0 ;
   - **les safekeepers ne purgent jamais leur WAL local** ;
@@ -430,7 +457,7 @@ Changements de la seconde campagne, sur des branches non fusionnées :
    - **Correction proposée** : appliquer un changement de `neon.safekeepers` dans le walproposer en cours, sans FATAL : fermer les connexions, reconstruire l'état avec la nouvelle liste, relancer l'élection en quelques dizaines de ms. L'élection en mode conjoint est déjà gérée par le protocole.
    - **Coût** : estimé d'abord à 3 à 5 jours ; réévalué à **6 à 9 jours** après étude du code (point 4 : deux chemins de redémarrage, boucle de diffusion imbriquée, reprise sur erreur à écrire).
    - **À court terme** : le control plane peut planifier ces migrations hors des périodes sensibles. Baisser `bgw_restart_time` n'est pas une option : cela ferait boucler deux computes concurrents l'un contre l'autre.
-2. **Commit annulé acquitté mais non durable (A3, condition de A1).** *Corrigé par le point 2 en v17, non fusionné et non publié.* Un `pg_cancel_backend` pendant l'attente de réplication renvoie un succès avec un WARNING, et la ligne peut manquer après la clôture.
+2. **Commit annulé acquitté mais non durable (A3, condition de A1).** *Corrigé par le point 2 en v17 et v18, publié dans 1.0.0 (c69c542f8).* Un `pg_cancel_backend` pendant l'attente de réplication renvoie un succès avec un WARNING, et la ligne peut manquer après la clôture.
    - **Correction proposée** : dans le fork PostgreSQL, quand `synchronous_standby_names = 'walproposer'`, transformer cette annulation en FATAL (fin de session) plutôt qu'en WARNING. Le client verrait alors une erreur et devrait vérifier l'issue de sa transaction.
    - **Coût** : 1 à 2 jours pour v17 (patch `syncrep.c`, test de régression), puis autant par version majeure.
    - **Sans correctif** : les clients doivent traiter ce WARNING comme un échec.
@@ -442,21 +469,26 @@ Changements de la seconde campagne, sur des branches non fusionnées :
 
 ### 1. Images publiées
 
-À utiliser : la construction 1.0.0 du commit 7cba7c734ee3fe16e3f887d8d9e70e67380a9a64 (correctif D3 inclus).
+À utiliser : la construction 1.0.0 du commit c69c542f865d49a35e15fa3dd906337f6ad3a447 (correctifs D3 et point 2 inclus).
 
-| Image | Empreinte de l'index (tags `1.0.0` et `latest`) |
+| Image | Empreinte de l'index (tag `1.0.0`) |
 |---|---|
-| `ghcr.io/owlyglow/neon` | `sha256:74223a06d398e12784aabaf4ff5b47aca00bb7579e1c53aeefa9ebe37379eaa3` |
-| `ghcr.io/owlyglow/compute-node-v17` | `sha256:f428921689bf2ff90a69a43e3f1f80ac413e5531d49c8002673c6918676ad72c` |
-| `ghcr.io/owlyglow/compute-node-v18` | `sha256:015b6d08f0766825dfe123899e861f0e7ac37f0dab2b77725215ed094cb2b24c` |
+| `ghcr.io/owlyglow/neon` | `sha256:8956212de558545ec6c05fd1e8001a53064db7fdba54f79d984308314cedf5ef` |
+| `ghcr.io/owlyglow/compute-node-v17` | `sha256:4fde8ab3c13855c9de8c48a69f4261543bdda4414205dd518951c1b812f30c09` |
+| `ghcr.io/owlyglow/compute-node-v18` | `sha256:3e1b82913b2494640d783062fb9b9130d03dba6cddf376d084836426fd4b6c13` |
 
-Les trois images portent `org.opencontainers.image.revision` = `7cba7c734ee3fe16e3f887d8d9e70e67380a9a64` et `org.opencontainers.image.version` = `1.0.0`. Les tests de contrat ont été rejoués sur ces empreintes exactes (§ Point 1, « Rejeu sur la construction en vigueur ») : 15 sur 15 en v17 et en v18.
+Multi-architecture amd64 + arm64 ; label `org.opencontainers.image.revision` = `c69c542f865d49a35e15fa3dd906337f6ad3a447`, `version` = `1.0.0`, vérifiés sur les deux architectures.
 
-Le tag `1.0.0` a été **déplacé** de la première construction (commit ae6ec3348, bogue D3) vers celle-ci. Il le sera **une seconde fois** : le correctif du point 2, porté en v18, doit entrer dans 1.0.0 ; une fois la CI verte, le tag `v1.0.0` sera déplacé et les images 1.0.0 et `latest` reconstruites, et les empreintes ci-dessus remplacées. Le tag `1.0.0` n'est donc pas immuable : référencer les images **par empreinte** (`ghcr.io/owlyglow/neon@sha256:…`), et tirer de nouveau toute image `1.0.0` ou `latest` obtenue avant la nouvelle publication. Le commit se lit sans démarrer l'image (`docker buildx imagetools inspect … --format '{{ json .Image }}'`, label `org.opencontainers.image.revision`). Les empreintes de la première construction sont au § Point 1.
+Le commit se lit sans démarrer l'image : label `org.opencontainers.image.revision` (`docker buildx imagetools inspect … --format '{{ json .Image }}'`).
 
-Correctifs contenus dans les images 1.0.0 de 7cba7c734 :
+Le tag `1.0.0` a été **déplacé deux fois** : de la première construction (ae6ec3348, bogue D3) vers 7cba7c734 (correctif D3), puis vers c69c542f8 (point 2 en v17 et v18), et les images `1.0.0` et `latest` reconstruites à chaque fois. Il n'est donc pas immuable : référencer les images **par empreinte** (`ghcr.io/owlyglow/neon@sha256:…`), et tirer de nouveau toute image `1.0.0` obtenue avant la dernière publication. Les empreintes des deux constructions précédentes sont au § Point 1.
+
+**Ne pas utiliser `latest` pour l'instant** : la CI Build and Test sur `main` réécrit aujourd'hui `neon:latest` et `compute-node-v17:latest` avec ses propres images de CI, qui ne sont pas des livrables. Le correctif de la CI est prêt mais pas encore fusionné. D'ici là, `latest` peut désigner une autre image que la 1.0.0.
+
+Correctifs contenus dans les images 1.0.0 de c69c542f8 :
 
 - **A1** : opération « clôturer la timeline » (mode fence de sync-safekeepers, refus de reprendre une timeline) et `compute_ctl` qui ne relance plus sync-safekeepers après un crash (aff1b3d19, 9490e49c2) ;
+- **A3, point 2** : un commit annulé pendant l'attente des safekeepers n'est plus acquitté ; la session se termine (v17 : e29c849bc, fork 45d48b394 ; v18 : c69c542f8, fork 21c2f3688) ; absent des deux constructions précédentes ;
 - **C2** : un slot invalidé le reste après un redémarrage (cadf9380a ; v17 e3cce7ee5, porté en v18) ;
 - **C4** : moniteur de slots logiques, limite de taille effective et `max_snap_files = 0` corrigé (b8ff047d4) ;
 - **C5** : `drop_subscriptions_before_start` traite toutes les bases, y compris `postgres` (249bcd800) ;
@@ -464,26 +496,26 @@ Correctifs contenus dans les images 1.0.0 de 7cba7c734 :
 - **D3, topologie b** : un primaire démarre sur une branche créée à un LSN protégé seulement par un bail (6ae1539a4) ; absent de la première construction ;
 - labels `org.opencontainers.image.*` sur les images et l'index.
 
-Ne sont **pas** dans 1.0.0 : le commit annulé (point 2) et les garde-fous de la spec (point 3). Ils existent seulement sous forme de branches validées par la CI ; aucune image publiée ne les contient.
+N'est **pas** dans 1.0.0 : les garde-fous de la spec (point 3). Ils existent seulement sur une branche validée par la CI ; aucune image publiée ne les contient.
 
 ### 2. Changements de comportement et de contrat
 
-Dans 1.0.0 (construction de 7cba7c734) :
+Dans 1.0.0 (construction de c69c542f8) :
 
 - **Clôturer une timeline** = l'opération documentée au § A1 (`fence.py`), pas un `term_bump`. Avec la topologie b, utiliser la liste de safekeepers et la génération de la timeline (`g#<génération>:<liste>`). Le LSN renvoyé est le dernier LSN commité (A3).
-- **Arrêt d'un compute** : `docker stop`, `docker restart` ou la suppression du pod sont des **arrêts brutaux** : sur SIGTERM, `compute_ctl` (PID 1) sort aussitôt et Postgres meurt avec lui, sans checkpoint, et le WAL que la majorité des safekeepers n'a pas encore reçu est perdu (jamais un commit acquitté). L'arrêt propre passe par `POST /terminate`, à appeler avant de supprimer ou de redémarrer le conteneur.
+- **Commit annulé (point 2)** : une annulation pendant l'attente des safekeepers (`pg_cancel_backend`, annulation du pilote) termine la session, en v17 comme en v18. Le client reçoit le WARNING « canceling the wait for the safekeepers and terminating connection due to user request », puis une erreur de connexion (« server closed the connection unexpectedly », sans code SQLSTATE), plus jamais un succès. **L'issue de la transaction est inconnue** : elle est déjà commitée localement, devient durable si une majorité de safekeepers la confirme ensuite, et disparaît si le compute est clôturé avant. **Un client ne doit donc pas la rejouer à l'aveugle** : vérifier d'abord son effet (lecture, clé d'idempotence), et désactiver dans le pilote et le pooler toute relance automatique sur perte de connexion pour les transactions non idempotentes.
+- **`statement_timeout` et `transaction_timeout` ne bornent pas l'attente des safekeepers** (avant comme après le correctif) : un commit attend la confirmation du quorum, sans succès ni erreur, tant qu'elle manque.
+- **`synchronous_commit`** : un client qui le met à `off` ou `local` reçoit un succès sans confirmation des safekeepers. Le réserver aux écritures qu'on accepte de perdre lors d'une clôture.
+- **Arrêt d'un compute** : `docker stop`, `docker restart` ou la suppression du pod sont des **arrêts brutaux** : sur SIGTERM, `compute_ctl` (PID 1) sort aussitôt et Postgres meurt avec lui, sans checkpoint, et le WAL que la majorité des safekeepers n'a pas encore reçu est perdu (jamais un commit acquitté, mais par exemple l'invalidation d'un slot, C2). L'arrêt propre passe par `POST /terminate`, à appeler avant de supprimer ou de redémarrer le conteneur.
 - **Branche d'un cluster CDC** : `drop_subscriptions_before_start: true` nettoie désormais toutes les bases, avec `skip_pg_catalog_updates: false`. Remettre le drapeau à `false` après le démarrage.
 - **Point de branchement sous réplication logique** : les workers d'application commitent en asynchrone. Pour inclure des lignes déjà visibles chez l'abonné, brancher au LSN d'insertion (`pg_current_wal_insert_lsn()`), pas au LSN de flush ; le pageserver attend ce LSN.
 - **Branche à un LSN loué (D3)** : un primaire démarre désormais sur une branche créée à un LSN protégé seulement par un bail. Avec la première construction 1.0.0 (ae6ec3348), en topologie b, il ne démarrait pas ; une branche créée ainsi avec la première construction garde un cutoff erroné dans ses métadonnées et **doit être recréée**.
 - **Bail de LSN** : la réponse du storage controller contient `valid_until` ; à renouveler avant expiration. Via le storage controller, une branche à un LSN non protégé et un bail demandé sous le cutoff de GC sont refusés en 409 (406 et 500 directement auprès du pageserver).
 
-Avec les branches non encore publiées (à prendre en compte dès qu'une version les contiendra) :
+Avec la branche non publiée du point 3 (à prendre en compte dès qu'une version la contiendra) :
 
-- **Commit annulé (point 2)** : une annulation pendant l'attente des safekeepers (`pg_cancel_backend`, annulation du pilote) termine la session. Le client reçoit le WARNING puis une erreur de connexion (« server closed the connection unexpectedly », sans code SQLSTATE), plus jamais un succès. **L'issue de la transaction est inconnue** : elle est déjà commitée localement, devient durable si une majorité de safekeepers la confirme ensuite, et disparaît si le compute est clôturé avant. **Un client ne doit donc pas la rejouer à l'aveugle** : vérifier d'abord son effet (lecture, clé d'idempotence), et désactiver dans le pilote et le pooler toute relance automatique sur perte de connexion pour les transactions non idempotentes. `statement_timeout` et `transaction_timeout` **ne bornent pas** cette attente : le commit attend la confirmation du quorum.
-- **`synchronous_commit`** : un client qui le met à `off` ou `local` reçoit un succès sans confirmation des safekeepers, avec ou sans correctif. Le réserver aux écritures qu'on accepte de perdre lors d'une clôture.
-- **`POST /configure` (point 3)** : un changement de `tenant_id`, de `timeline_id` ou de mode d'un compute en marche est refusé par **409 Conflict** avec un message explicite, au lieu d'être accepté en silence. Pour changer de timeline : démarrer un nouveau compute ; pour promouvoir un réplica : `/promote`.
-- **`cluster.settings` (point 3)** : `neon.safekeepers`, `neon.pageserver_connstring`, `neon.stripe_size`, `neon.tenant_id` et `neon.timeline_id` y sont ignorés quand le champ dédié de la spec est renseigné, avec un avertissement dans le journal de `compute_ctl`. Sans champ dédié, ils s'appliquent comme avant.
-
+- **`POST /configure`** : un changement de `tenant_id`, de `timeline_id` ou de mode d'un compute en marche est refusé par **409 Conflict** avec un message explicite, au lieu d'être accepté en silence. Pour changer de timeline : démarrer un nouveau compute ; pour promouvoir un réplica : `/promote`.
+- **`cluster.settings`** : `neon.safekeepers`, `neon.pageserver_connstring`, `neon.stripe_size`, `neon.tenant_id` et `neon.timeline_id` y sont ignorés quand le champ dédié de la spec est renseigné, avec un avertissement dans le journal de `compute_ctl`. Sans champ dédié, ils s'appliquent comme avant.
 
 Inchangé :
 
@@ -492,11 +524,11 @@ Inchangé :
 ### 3. Non fait ou non vérifié
 
 - **Point 4 non fait** : seule la conception chiffrée est livrée (6 à 9 jours, risque moyen à élevé). Aucune mesure des 10 migrations sous écriture continue.
-- **Points 2 et 3 non fusionnés** dans `main` et non publiés : rebasés sur 7cba7c734 (18293d8a1 et 561f6f1cc), ils attendent l'accord du responsable du dépôt et une CI entièrement verte. Point 2 : un job rouge par une course du script de test des extensions, sans lien avec le correctif (corrigée sur `ci/ext-upgrade-branch-lsn`). Point 3 : job macOS arrêté par la limite d'une heure pendant la sauvegarde du cache, après une construction et un contrôle des avertissements réussis. Aucune PR ouverte (pas d'accès à l'API GitHub depuis l'environnement de travail) ; une branche par sujet, CI sur le commit exact.
-- **Course du test d'extensions** (`ci/ext-upgrade-branch-lsn`, b0c420eaf) : poussée, CI non terminée à la rédaction ; non fusionnée.
-- **Correctif D3** : vérifié en v17 et v18 avec l'image CI du correctif (`neon:51376147315`), puis sur les images publiées de 7cba7c734 (15 tests sur 15 en v17 et en v18, D3 en a et b). Le rejeu n'a tourné que sur un poste macOS (Docker Desktop, arm64).
-- **Point 2 en v18** : porté sur `pg18/unconfirmed-commit` (c69c542f8, fork 21c2f3688), en cours de validation par la CI ; à fusionner avec le correctif v17 et à publier dans une nouvelle construction de 1.0.0. **En v19** : non porté, non vérifié.
+- **Point 3 non fusionné** dans `main` et non publié : rebasé sur 7cba7c734 (561f6f1cc), il attend l'accord du responsable du dépôt et une CI entièrement verte (job macOS arrêté par la limite d'une heure pendant la sauvegarde du cache, après une construction et un contrôle des avertissements réussis).
+- **Aucune PR ouverte** (pas d'accès à l'API GitHub depuis l'environnement de travail) : une branche par sujet, CI sur le commit exact.
+- **Course du test d'extensions** (`ci/ext-upgrade-branch-lsn`, b0c420eaf) : non fusionnée. Le test corrigé passe sur les deux jobs v17 ; la CI reste rouge sur un test d'isolation de `pg_ivm` (`create_insert2`, verrou de vue matérialisée), sans lien avec ce correctif.
+- **Point 2, limites** : non couverts par un test, les transactions préparées et les workers d'arrière-plan annulés pendant leur commit ; **v19** : non porté, non vérifié.
 - **v19** : aucune image publiée ; rien n'a été rejoué en v19.
-- **Images 1.0.0 démarrées** : seulement sur macOS (Docker Desktop, arm64) pour le rejeu ; l'image amd64 n'a été vérifiée que par ses labels.
-- **Topologie b** : la clôture, C2, C5 et D3 y sont maintenant rejoués ; les autres tests de contrat (B, C1, C3, C4, C6, D1, D2, D4, E) ne tournent toujours qu'en topologie a.
-- **Images CI** des branches non publiées : seule `compute-node-v17:51129783496` (point 2, avant rebasage) a servi à une mesure ; ces images ne sont pas des livrables.
+- **Rejeu** : uniquement sur un poste macOS (Docker Desktop, arm64) ; l'image amd64 n'a été vérifiée que par ses labels. Sur la construction de c69c542f8 : la clôture, A3, C2 et C5 (22 sur 22, en topologies a et b, v17 et v18) ; D1 à D4 ont été rejoués sur la construction de 7cba7c734 (15 sur 15), et c69c542f8 n'a changé depuis que l'attente des safekeepers dans Postgres et des tests.
+- **Topologie b** : la clôture, C2, C5 et D3 y sont rejoués ; les autres tests de contrat (B, C1, C3, C4, C6, D1, D2, D4, E) ne tournent qu'en topologie a.
+- **Images CI** : celles des branches (par exemple `compute-node-v17:51129783496`, `neon:51539674106`) ont servi à des mesures ; ce ne sont pas des livrables.
