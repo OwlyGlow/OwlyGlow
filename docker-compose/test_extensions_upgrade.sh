@@ -33,16 +33,23 @@ function create_extensions() {
     docker compose exec neon-test-extensions psql -X -v ON_ERROR_STOP=1 -d contrib_regression -c "CREATE EXTENSION IF NOT EXISTS ${ext} CASCADE"
   done
 }
-# Creates a new timeline. Gets the parent ID and an extension name as parameters.
+# Creates a new timeline. Gets the parent ID, an extension name and, optionally,
+# the LSN to branch at as parameters.
 # Saves the timeline ID in the variable EXT_TIMELINE
+# Without an LSN, the pageserver branches at the last WAL it has ingested, which
+# can be older than what a compute running on the parent has just committed.
 function create_timeline() {
   generate_id new_timeline_id
 
+  local start_lsn=""
+  if [ -n "${3:-}" ]; then
+    start_lsn=", \"ancestor_start_lsn\": \"${3}\""
+  fi
   PARAMS=(
       -sbf
       -X POST
       -H "Content-Type: application/json"
-      -d "{\"new_timeline_id\": \"${new_timeline_id}\", \"pg_version\": ${PG_VERSION}, \"ancestor_timeline_id\": \"${1}\"}"
+      -d "{\"new_timeline_id\": \"${new_timeline_id}\", \"pg_version\": ${PG_VERSION}, \"ancestor_timeline_id\": \"${1}\"${start_lsn}}"
       "http://127.0.0.1:9898/v1/tenant/${tenant_id}/timeline/"
   )
   result=$(curl "${PARAMS[@]}")
@@ -100,8 +107,14 @@ docker compose exec neon-test-extensions psql -c "DROP DATABASE IF EXISTS contri
 docker compose exec neon-test-extensions psql -c "CREATE DATABASE contrib_regression"
 tenant_id=$(docker compose exec neon-test-extensions psql -Aqt -c "SHOW neon.tenant_id")
 EXT_TIMELINE["main"]=$(docker compose exec neon-test-extensions psql -Aqt -c "SHOW neon.timeline_id")
-create_timeline "${EXT_TIMELINE["main"]}" init
+# Branch after the CREATE DATABASE above: the pageserver waits for this LSN.
+main_lsn=$(docker compose exec neon-test-extensions psql -Aqt -c "SELECT pg_current_wal_insert_lsn()")
+create_timeline "${EXT_TIMELINE["main"]}" init "${main_lsn}"
 restart_compute "${OLD_COMPUTE_TAG}" "${EXT_TIMELINE["init"]}"
+if [ "$(docker compose exec neon-test-extensions psql -Aqt -c "SELECT count(*) FROM pg_database WHERE datname = 'contrib_regression'")" != 1 ]; then
+  echo "The branch made at ${main_lsn} has no contrib_regression database"
+  exit 1
+fi
 create_extensions "${EXTNAMES}"
 if [ "${FORCE_ALL_UPGRADE_TESTS:-false}" = true ]; then
   exts="${EXTNAMES}"
