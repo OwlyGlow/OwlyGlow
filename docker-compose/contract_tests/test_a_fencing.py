@@ -253,7 +253,7 @@ def test_a2_compute_ctl_after_postgres_exit(env_a: Env, rec):
 
 # Postgres versions whose fork ends the session when a wait for the safekeepers
 # is cancelled, instead of acknowledging the commit (syncrep.c).
-UNCONFIRMED_COMMIT_FIXED = {17}
+UNCONFIRMED_COMMIT_FIXED = {17, 18}
 
 
 def test_a3_cancelled_commit_is_acknowledged(env_a: Env, rec):

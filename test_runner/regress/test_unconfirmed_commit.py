@@ -24,8 +24,9 @@ if TYPE_CHECKING:
     from fixtures.neon_fixtures import Endpoint, NeonEnv, NeonEnvBuilder
 
 
-ONLY_V17 = run_only_on_postgres(
-    [PgVersion.V17], "the cancelled-commit fix is only in the Postgres 17 fork for now"
+ONLY_FIXED_VERSIONS = run_only_on_postgres(
+    [PgVersion.V17, PgVersion.V18],
+    "the cancelled-commit fix is only in the Postgres 17 and 18 forks",
 )
 
 
@@ -47,7 +48,7 @@ def _backend_gone(endpoint: Endpoint, pid: int):
     assert rows[0][0] == 0, f"backend {pid} still exists"
 
 
-@ONLY_V17
+@ONLY_FIXED_VERSIONS
 @pytest.mark.parametrize(
     "interrupt", ["pg_cancel_backend", "client_cancel", "pg_terminate_backend"]
 )
@@ -119,7 +120,7 @@ def test_unconfirmed_commit_not_acknowledged(neon_env_builder: NeonEnvBuilder, i
     assert endpoint.safe_psql("select pg_postmaster_start_time()")[0][0] == postmaster_start
 
 
-@ONLY_V17
+@ONLY_FIXED_VERSIONS
 @pytest.mark.parametrize("timeout", ["statement_timeout", "transaction_timeout"])
 def test_timeout_does_not_end_safekeeper_wait(neon_env_builder: NeonEnvBuilder, timeout: str):
     """
@@ -169,7 +170,7 @@ def test_timeout_does_not_end_safekeeper_wait(neon_env_builder: NeonEnvBuilder, 
     assert endpoint.safe_psql("select count(*) from t where id = 1")[0][0] == 1
 
 
-@ONLY_V17
+@ONLY_FIXED_VERSIONS
 def test_cancel_outside_safekeeper_wait_unchanged(neon_env_builder: NeonEnvBuilder):
     """A cancel that does not interrupt a wait for the safekeepers keeps the session."""
     _env, endpoint = _start(neon_env_builder)
