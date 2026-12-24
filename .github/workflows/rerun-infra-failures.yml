@@ -34,12 +34,13 @@ jobs:
         run: |
           set -euo pipefail
           # Failures of the runner or of GitHub itself, as GitHub reports them.
-          infra='lost communication with the server|runner has received a shutdown signal|was not acquired by Runner|An error occurred while provisioning resources|Failed to download action|Unable to download artifact|Internal Server Error|Service Unavailable|Bad Gateway|Docker login for .* failed with exit code|Parameter .ContainerId.'
+          infra='lost communication with the server|runner has received a shutdown signal|was not acquired by Runner|An error occurred while provisioning resources|Failed to download action|Unable to download artifact|Internal Server Error|Service Unavailable|Bad Gateway|Docker login for .* failed with exit code|Parameter .ContainerId.|Could not resolve host|error sending request for url'
           # Reported as failures by steps that may fail without failing the job:
           # the regression tests run without a compatibility snapshot when there
           # is none, and every job then ends with the exit code of the step that
-          # really failed.
-          ignored='Artifact not found for name: compatibility-snapshot-|^Process completed with exit code'
+          # really failed. buildx only names the step that failed, not why: the job's
+          # annotation with the end of the build log decides (none: a real failure).
+          ignored='Artifact not found for name: compatibility-snapshot-|^buildx failed with: ERROR: failed to build: failed to solve: process |^Process completed with exit code'
 
           # Failed jobs of this attempt. 'conclusion' only reports the others, and
           # 'create-test-report' fails whenever a job it needs died (it then pulls a

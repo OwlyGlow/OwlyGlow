@@ -56,6 +56,9 @@ for component_name, component_images in components.items():
                 f"{registry}/{component_image}:{tag}"
                 for registry, tag in itertools.product(registries[stage], target_tags)
                 if not (registry == ghcr and tag == source_tag)
+                # OwlyGlow: on GHCR, :latest is the last release (release-images.yml),
+                # not the last CI build of main
+                if not (registry == ghcr and tag == "latest")
             ]
             for component_image in component_images
         }
