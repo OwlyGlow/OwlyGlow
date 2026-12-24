@@ -23,7 +23,8 @@ from typing import Any
 
 import psycopg2
 import pytest
-from harness import Env, Writer, docker, wait_until
+from fence import committed_lsn
+from harness import Env, Writer, docker, lsn_to_int, wait_until
 
 MiB = 1024 * 1024
 
@@ -292,6 +293,18 @@ def test_c2_max_slot_wal_keep_size(env: Env, rec):
         out["decode_after_lost"] = str(e).strip()[:300]
 
     # does the invalidation survive a restart (same container: docker restart)?
+    # docker restart is a hard stop: compute_ctl, PID 1, forwards the signal
+    # to Postgres and exits at once, so WAL that a majority of safekeepers has
+    # not received yet is lost, here the invalidated slot's state (written
+    # after the last commit, nobody waits for it). Wait for that majority
+    # first: the question is whether a saved invalidation survives.
+    flush_lsn = c.sql("select pg_current_wal_flush_lsn()::text")[0][0]
+    out["flush_lsn_before_restart"] = flush_lsn
+    wait_until(
+        lambda: lsn_to_int(committed_lsn(env, t, tl)) >= lsn_to_int(flush_lsn),
+        timeout=60,
+        what=f"a majority of safekeepers at {flush_lsn}",
+    )
     c.docker_restart()
     out["slot_after_docker_restart"] = slot(c, "c2_slot")
     # and a new container (basebackup from the pageserver)

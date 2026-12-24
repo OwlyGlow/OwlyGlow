@@ -30,7 +30,8 @@ def env_b() -> Iterator[Env]:
 @pytest.fixture(params=["a", "b"])
 def env(request) -> Env:
     """Topology a or b, for the tests that must hold in both."""
-    return request.getfixturevalue(f"env_{request.param}")
+    env: Env = request.getfixturevalue(f"env_{request.param}")
+    return env
 
 
 @pytest.fixture
