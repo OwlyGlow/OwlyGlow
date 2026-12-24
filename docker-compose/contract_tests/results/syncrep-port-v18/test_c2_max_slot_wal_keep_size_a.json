@@ -1,0 +1,80 @@
+{
+  "test": "test_c2_max_slot_wal_keep_size_a",
+  "started": "2026-12-24T15:54:59+0100",
+  "results": {
+    "setting": [
+      [
+        "32",
+        "MB",
+        "sighup"
+      ]
+    ],
+    "slot_initial": {
+      "slot_name": "c2_slot",
+      "active": false,
+      "restart_lsn": "0/15D2478",
+      "confirmed_flush_lsn": "0/15D24B0",
+      "wal_status": "reserved",
+      "safe_wal_size": 44226648,
+      "invalidation_reason": null
+    },
+    "status_history": [
+      {
+        "wal_mib_written": 16,
+        "wal_status": "reserved",
+        "safe_wal_size": 27175544
+      },
+      {
+        "wal_mib_written": 32,
+        "wal_status": "reserved",
+        "safe_wal_size": 10347784
+      },
+      {
+        "wal_mib_written": 48,
+        "wal_status": "lost",
+        "safe_wal_size": null
+      }
+    ],
+    "slot_after": {
+      "slot_name": "c2_slot",
+      "active": false,
+      "restart_lsn": null,
+      "confirmed_flush_lsn": "0/15D24B0",
+      "wal_status": "lost",
+      "safe_wal_size": null,
+      "invalidation_reason": "wal_removed"
+    },
+    "compute_pg_wal_after": {
+      "files": 4,
+      "mib": 64.0,
+      "oldest": "000000010000000000000002",
+      "newest": "000000010000000000000005"
+    },
+    "decode_after_lost": "can no longer access replication slot \"c2_slot\"\nDETAIL:  This replication slot has been invalidated due to \"wal_removed\".",
+    "slot_after_docker_restart": {
+      "slot_name": "c2_slot",
+      "active": false,
+      "restart_lsn": "0/15D2478",
+      "confirmed_flush_lsn": "0/15D24B0",
+      "wal_status": "unreserved",
+      "safe_wal_size": -5432744,
+      "invalidation_reason": null
+    },
+    "slot_after_new_container": {
+      "slot_name": "c2_slot",
+      "active": false,
+      "restart_lsn": "0/15D2478",
+      "confirmed_flush_lsn": "0/15D24B0",
+      "wal_status": "unreserved",
+      "safe_wal_size": -5437696,
+      "invalidation_reason": null
+    },
+    "decode_after_new_container": {
+      "ok": true,
+      "changes": 58,
+      "c2t_inserts": [
+        1
+      ]
+    }
+  }
+}
