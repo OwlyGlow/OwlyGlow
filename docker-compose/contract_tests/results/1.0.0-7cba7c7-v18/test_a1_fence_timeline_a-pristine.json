@@ -1,0 +1,111 @@
+{
+  "test": "test_a1_fence_timeline_a-pristine",
+  "started": "2026-12-24T03:23:39+0100",
+  "pristine_wal_since_start": [
+    "0/15E7128",
+    "(0/0,0/15E0690,000000010000000000000001,1,1,t,0:1024,24576,1,0,744,1,752,1,1,0,0,\"2026-12-24 02:23:40+00\")"
+  ],
+  "neon_safekeepers": "safekeeper1:5454,safekeeper2:5454,safekeeper3:5454",
+  "sk_before": [
+    {
+      "sk": 1,
+      "term": 3,
+      "last_log_term": 3,
+      "flush_lsn": "0/15E5478",
+      "commit_lsn": "0/15E5478"
+    },
+    {
+      "sk": 2,
+      "term": 3,
+      "last_log_term": 3,
+      "flush_lsn": "0/15E5478",
+      "commit_lsn": "0/15E5478"
+    },
+    {
+      "sk": 3,
+      "term": 3,
+      "last_log_term": 3,
+      "flush_lsn": "0/15E5478",
+      "commit_lsn": "0/15E5478"
+    }
+  ],
+  "fence_result": {
+    "lsn": "0/15E7128",
+    "fence_term": 4,
+    "previous_last_log_term": 3,
+    "safekeepers_with_fence_term": [
+      1,
+      2,
+      3
+    ],
+    "failed_attempts": []
+  },
+  "fence_duration_s": 0.42,
+  "sk_after_20s": [
+    {
+      "sk": 1,
+      "term": 5,
+      "last_log_term": 4,
+      "flush_lsn": "0/15E7128",
+      "commit_lsn": "0/15E7128"
+    },
+    {
+      "sk": 2,
+      "term": 5,
+      "last_log_term": 4,
+      "flush_lsn": "0/15E7128",
+      "commit_lsn": "0/15E7128"
+    },
+    {
+      "sk": 3,
+      "term": 5,
+      "last_log_term": 4,
+      "flush_lsn": "0/15E7128",
+      "commit_lsn": "0/15E7128"
+    }
+  ],
+  "commits_confirmed_started_after_fence": 0,
+  "commits_confirmed_after_fence_with_syncrep_warning": 0,
+  "syncrep_warnings_whole_test": 0,
+  "writer_after_fence": {
+    "commits_ok": 0,
+    "commits_ok_with_syncrep_warning": 0,
+    "errors": 178,
+    "first_errors": [
+      "connection to server at \"127.0.0.1\", port 50933 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?",
+      "connection to server at \"127.0.0.1\", port 50933 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+      "server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request."
+    ]
+  },
+  "writer_short_timeout_after_fence": {
+    "commits_ok": 0,
+    "commits_ok_with_syncrep_warning": 0,
+    "errors": 179,
+    "first_errors": [
+      "connection to server at \"127.0.0.1\", port 50933 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?",
+      "connection to server at \"127.0.0.1\", port 50933 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+      "server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request."
+    ]
+  },
+  "old_compute_log": [
+    "PG:2026-12-24 02:23:43.836 GMT [49] LOG:  [WP] walproposer elected in term 3, epochStartLsn 0/15E0690, donor safekeeper1:5454, truncate_lsn 0/15DABD0",
+    "PG:2026-12-24 02:23:46.458 GMT [49] FATAL:  [WP] WAL acceptor safekeeper3:5454 with term 4 rejected our request, our term 3, meaning another compute is running at the same time, and it conflicts with us",
+    "PG:2026-12-24 02:23:46.460 GMT [29] LOG:  background worker \"WAL proposer\" (PID 49) exited with exit code 1",
+    "PG:2026-12-24 02:23:47.487 GMT [64] LOG:  [WP] walproposer elected in term 5, epochStartLsn 0/15E7128, donor safekeeper2:5454, truncate_lsn 0/15E7128",
+    "PG:2026-12-24 02:23:47.487 GMT [64] PANIC:  [WP] collected propTermStartLsn 0/15E7128, but basebackup LSN 0/15E0690",
+    "PG:2026-12-24 02:23:47.495 GMT [29] LOG:  shutting down because \"restart_after_crash\" is off",
+    "2026-12-24T02:23:47.504288Z  INFO Postgres exited with code exit status: 1, shutting down",
+    "2026-12-24T02:23:47.504380Z  INFO Postgres exited abnormally (Some(1)) without a termination request, not syncing safekeepers",
+    "2026-12-24T02:23:47.804901Z  INFO shutting down tracing",
+    "2026-12-24T02:23:47.809113Z  INFO shutting down"
+  ],
+  "old_compute_container_running": false,
+  "confirmed": {
+    "writer_log": 0,
+    "writer_short_timeout": 0
+  },
+  "confirmed_missing_from_fence_lsn": {
+    "writer_log": [],
+    "writer_short_timeout": []
+  }
+}

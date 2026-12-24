@@ -1,0 +1,106 @@
+{
+  "test": "test_a1_fence_timeline_a-idle",
+  "started": "2026-12-23T16:31:49+0100",
+  "sk_before": [
+    {
+      "sk": 1,
+      "term": 2,
+      "last_log_term": 2,
+      "flush_lsn": "0/15AFE30",
+      "commit_lsn": "0/15AFE30"
+    },
+    {
+      "sk": 2,
+      "term": 2,
+      "last_log_term": 2,
+      "flush_lsn": "0/15AFE30",
+      "commit_lsn": "0/15AFE30"
+    },
+    {
+      "sk": 3,
+      "term": 2,
+      "last_log_term": 2,
+      "flush_lsn": "0/15AFE30",
+      "commit_lsn": "0/15AFE30"
+    }
+  ],
+  "fence_result": {
+    "lsn": "0/15AFE30",
+    "fence_term": 3,
+    "previous_last_log_term": 2,
+    "safekeepers_with_fence_term": [
+      1,
+      2,
+      3
+    ],
+    "failed_attempts": []
+  },
+  "fence_duration_s": 2.016,
+  "sk_after_20s": [
+    {
+      "sk": 1,
+      "term": 4,
+      "last_log_term": 3,
+      "flush_lsn": "0/15AFE30",
+      "commit_lsn": "0/15AFE30"
+    },
+    {
+      "sk": 2,
+      "term": 4,
+      "last_log_term": 3,
+      "flush_lsn": "0/15AFE30",
+      "commit_lsn": "0/15AFE30"
+    },
+    {
+      "sk": 3,
+      "term": 4,
+      "last_log_term": 3,
+      "flush_lsn": "0/15AFE30",
+      "commit_lsn": "0/15AFE30"
+    }
+  ],
+  "commits_confirmed_started_after_fence": 0,
+  "commits_confirmed_after_fence_with_syncrep_warning": 0,
+  "syncrep_warnings_whole_test": 0,
+  "writer_after_fence": {
+    "commits_ok": 0,
+    "commits_ok_with_syncrep_warning": 0,
+    "errors": 174,
+    "first_errors": [
+      "connection to server at \"127.0.0.1\", port 62335 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?",
+      "connection to server at \"127.0.0.1\", port 62335 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+      "server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request."
+    ]
+  },
+  "writer_short_timeout_after_fence": {
+    "commits_ok": 0,
+    "commits_ok_with_syncrep_warning": 0,
+    "errors": 179,
+    "first_errors": [
+      "canceling statement due to statement timeout",
+      "connection to server at \"127.0.0.1\", port 62335 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?",
+      "connection to server at \"127.0.0.1\", port 62335 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request."
+    ]
+  },
+  "old_compute_log": [
+    "PG:2026-12-23 15:32:27.723 GMT [49] LOG:  [WP] walproposer elected in term 2, epochStartLsn 0/14FAE40, donor safekeeper2:5454, truncate_lsn 0/14FAE40",
+    "PG:2026-12-23 15:32:33.664 GMT [49] FATAL:  [WP] WAL acceptor safekeeper1:5454 with term 3 rejected our request, our term 2, meaning another compute is running at the same time, and it conflicts with us",
+    "PG:2026-12-23 15:32:33.670 GMT [30] LOG:  background worker \"WAL proposer\" (PID 49) exited with exit code 1",
+    "PG:2026-12-23 15:32:34.771 GMT [71] LOG:  [WP] walproposer elected in term 4, epochStartLsn 0/15AFE30, donor safekeeper1:5454, truncate_lsn 0/15AFE30",
+    "PG:2026-12-23 15:32:34.771 GMT [71] PANIC:  [WP] collected propTermStartLsn 0/15AFE30, but basebackup LSN 0/14FAE40",
+    "PG:2026-12-23 15:32:34.789 GMT [30] LOG:  shutting down because \"restart_after_crash\" is off",
+    "2026-12-23T15:32:34.804402Z  INFO Postgres exited with code exit status: 1, shutting down",
+    "2026-12-23T15:32:34.805814Z  INFO Postgres exited abnormally (Some(1)) without a termination request, not syncing safekeepers",
+    "2026-12-23T15:32:35.107255Z  INFO shutting down tracing",
+    "2026-12-23T15:32:35.111931Z  INFO shutting down"
+  ],
+  "old_compute_container_running": false,
+  "confirmed": {
+    "writer_log": 0,
+    "writer_short_timeout": 0
+  },
+  "confirmed_missing_from_fence_lsn": {
+    "writer_log": [],
+    "writer_short_timeout": []
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "test": "test_d3_protect_lsn_a",
+  "started": "2026-12-24T03:20:18+0100",
+  "results": {
+    "leased_lsn": "0/2097898",
+    "unleased_lsn": "0/2B876E0",
+    "lease": {
+      "valid_until": "2026-12-24T02:21:23.661Z"
+    },
+    "gc": {
+      "layers_total": 79,
+      "layers_needed_by_cutoff": 78,
+      "layers_needed_by_pitr": 0,
+      "layers_needed_by_branches": 0,
+      "layers_needed_by_leases": 1,
+      "layers_not_updated": 0,
+      "layers_removed": 0,
+      "elapsed": 2
+    },
+    "gc_cutoffs": {
+      "latest_gc_cutoff_lsn": null,
+      "applied_gc_cutoff_lsn": "0/4487BA8",
+      "planned_gc_cutoff_lsn": null,
+      "gc_info": null
+    },
+    "branch_at_leased": {
+      "created": true,
+      "rows": 20000
+    },
+    "branch_at_unleased": {
+      "created": false,
+      "status": 406,
+      "body": "{\"msg\":\"invalid branch start lsn: less than latest GC cutoff 0/4487BA8: LSN 0/2B876E0 is earlier than latest GC cutoff 0/4487BA8 (we might've already garbage collected needed data)\"}"
+    },
+    "late_lease_on_unleased": {
+      "status": 500,
+      "body": "{\"msg\":\"invalid lsn lease request at 0/2B876E0: tried to request an lsn lease for an lsn below the latest gc cutoff. requested at 0/2B876E0 gc cutoff 0/4487BA8\"}"
+    }
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "test": "test_a1_fence_timeline_b-idle",
+  "started": "2026-12-24T03:24:48+0100",
+  "neon_safekeepers": "g#1:safekeeper2:5454,safekeeper3:5454,safekeeper4:5454",
+  "sk_before": [
+    {
+      "sk_id": 1,
+      "error": "HTTP 404: {\"msg\":\"NotFound: timeline 4f9817aa3af64a09a6d1469ed97a82e5/86b8490205f0465fa39913b641b9c72d not found\"}"
+    },
+    {
+      "sk": 2,
+      "term": 1,
+      "last_log_term": 1,
+      "flush_lsn": "0/15E0890",
+      "commit_lsn": "0/15E0890"
+    },
+    {
+      "sk": 3,
+      "term": 1,
+      "last_log_term": 1,
+      "flush_lsn": "0/15E0890",
+      "commit_lsn": "0/15E0890"
+    },
+    {
+      "sk": 4,
+      "term": 1,
+      "last_log_term": 1,
+      "flush_lsn": "0/15E0890",
+      "commit_lsn": "0/15E0890"
+    }
+  ],
+  "fence_result": {
+    "lsn": "0/15E0890",
+    "fence_term": 2,
+    "previous_last_log_term": 1,
+    "safekeepers_with_fence_term": [
+      2,
+      3,
+      4
+    ],
+    "failed_attempts": []
+  },
+  "fence_duration_s": 0.322,
+  "sk_after_20s": [
+    {
+      "sk_id": 1,
+      "error": "HTTP 404: {\"msg\":\"NotFound: timeline 4f9817aa3af64a09a6d1469ed97a82e5/86b8490205f0465fa39913b641b9c72d not found\"}"
+    },
+    {
+      "sk": 2,
+      "term": 3,
+      "last_log_term": 2,
+      "flush_lsn": "0/15E0890",
+      "commit_lsn": "0/15E0890"
+    },
+    {
+      "sk": 3,
+      "term": 3,
+      "last_log_term": 2,
+      "flush_lsn": "0/15E0890",
+      "commit_lsn": "0/15E0890"
+    },
+    {
+      "sk": 4,
+      "term": 3,
+      "last_log_term": 2,
+      "flush_lsn": "0/15E0890",
+      "commit_lsn": "0/15E0890"
+    }
+  ],
+  "commits_confirmed_started_after_fence": 0,
+  "commits_confirmed_after_fence_with_syncrep_warning": 0,
+  "syncrep_warnings_whole_test": 0,
+  "writer_after_fence": {
+    "commits_ok": 0,
+    "commits_ok_with_syncrep_warning": 0,
+    "errors": 178,
+    "first_errors": [
+      "connection to server at \"127.0.0.1\", port 52083 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?",
+      "connection to server at \"127.0.0.1\", port 52083 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+      "server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request."
+    ]
+  },
+  "writer_short_timeout_after_fence": {
+    "commits_ok": 0,
+    "commits_ok_with_syncrep_warning": 0,
+    "errors": 178,
+    "first_errors": [
+      "connection to server at \"127.0.0.1\", port 52083 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?",
+      "connection to server at \"127.0.0.1\", port 52083 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+      "server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request."
+    ]
+  },
+  "old_compute_log": [
+    "PG:2026-12-24 02:25:05.276 GMT [49] LOG:  [WP] walproposer elected in term 1, epochStartLsn 0/1527178, donor safekeeper2:5454, truncate_lsn 0/1527178",
+    "PG:2026-12-24 02:25:07.807 GMT [49] FATAL:  [WP] WAL acceptor safekeeper3:5454 with term 2 rejected our request, our term 1, meaning another compute is running at the same time, and it conflicts with us",
+    "PG:2026-12-24 02:25:07.809 GMT [29] LOG:  background worker \"WAL proposer\" (PID 49) exited with exit code 1",
+    "PG:2026-12-24 02:25:08.827 GMT [66] LOG:  [WP] walproposer elected in term 3, epochStartLsn 0/15E0890, donor safekeeper2:5454, truncate_lsn 0/15E0890",
+    "PG:2026-12-24 02:25:08.827 GMT [66] PANIC:  [WP] collected propTermStartLsn 0/15E0890, but basebackup LSN 0/1527178",
+    "PG:2026-12-24 02:25:08.833 GMT [29] LOG:  shutting down because \"restart_after_crash\" is off",
+    "2026-12-24T02:25:08.837293Z  INFO Postgres exited with code exit status: 1, shutting down",
+    "2026-12-24T02:25:08.837337Z  INFO Postgres exited abnormally (Some(1)) without a termination request, not syncing safekeepers",
+    "2026-12-24T02:25:09.137965Z  INFO shutting down tracing",
+    "2026-12-24T02:25:09.141188Z  INFO shutting down"
+  ],
+  "old_compute_container_running": false,
+  "confirmed": {
+    "writer_log": 0,
+    "writer_short_timeout": 0
+  },
+  "confirmed_missing_from_fence_lsn": {
+    "writer_log": [],
+    "writer_short_timeout": []
+  }
+}

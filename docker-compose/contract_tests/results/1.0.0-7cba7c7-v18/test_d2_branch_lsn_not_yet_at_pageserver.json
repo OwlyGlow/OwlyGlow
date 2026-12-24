@@ -1,0 +1,32 @@
+{
+  "test": "test_d2_branch_lsn_not_yet_at_pageserver",
+  "started": "2026-12-24T03:29:28+0100",
+  "results": {
+    "current_insert_lsn": "0/164E180",
+    "requested_lsn": "0/168E180",
+    "pageserver_last_record_lsn": "0/164E140",
+    "create_waited_s": 5.046,
+    "branch_ancestor_lsn": "0/168E180",
+    "exact_lsn": "0/1714E18",
+    "branch_content": {
+      "count": 3218,
+      "max_seq": 2001200,
+      "md5": "9c43125d90e76a58f984697493e21eac"
+    },
+    "static_parent_content_at_lsn": {
+      "count": 3218,
+      "max_seq": 2001200,
+      "md5": "9c43125d90e76a58f984697493e21eac"
+    },
+    "parent_content_now": {
+      "count": 4810,
+      "max_seq": 2002792,
+      "md5": "0e468bfe02c0fa51d8bd767dafa08338"
+    },
+    "never_arriving": {
+      "status": 406,
+      "body": "{\"msg\":\"Timed out while waiting for WAL record at LSN 0/57868B8 to arrive, last_record_lsn 0/17D4C68 disk consistent LSN=0/1527178, WalReceiver status:  (update 2026-12-24 02:34:42): streaming WAL from node 1, commit|streaming Lsn: 0/17D4C68|0/17D4C68, safekeeper candidates (id|update_time|commit_ls",
+      "after_s": 300.0
+    }
+  }
+}
