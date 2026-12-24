@@ -1,0 +1,30 @@
+{
+  "test": "test_d4_delete_parent_and_archival",
+  "started": "2026-12-23T22:55:42+0100",
+  "results": {
+    "delete_parent_with_child": {
+      "status": 412,
+      "body": "{\"msg\":\"Precondition failed: Cannot delete timeline which has child timelines: [fce025d90dab44d4b0ffc7765a537ddc]\"}"
+    },
+    "archive_parent_first": {
+      "status": 412,
+      "body": "{\"msg\":\"Precondition failed: Cannot archive timeline which has non-archived child timelines: [fce025d90dab44d4b0ffc7765a537ddc]\"}"
+    },
+    "archive_child_s": 0.042,
+    "compute_on_archived": "compute archived not ready: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))",
+    "compute_on_archived_log": [
+      "2026-12-23T21:56:27.594231Z  WARN start_compute:prepare_pgdata:get_basebackup{lsn=0/0}: Failed to get basebackup: db error: ERROR: Not found: timeline is archived",
+      "    ERROR: Not found: timeline is archived (attempt 0/10)",
+      "2026-12-23T21:56:28.110259Z  WARN start_compute:prepare_pgdata:get_basebackup{lsn=0/0}: Failed to get basebackup: db error: ERROR: Not found: timeline is archived"
+    ],
+    "offloaded_after_s": 0.0,
+    "timelines_listed": [
+      "a82574691b57437a8c7ac3b096d71138"
+    ],
+    "child_in_offloaded_list": true,
+    "unarchive_s": 0.361,
+    "compute_after_unarchive_s": 7.23,
+    "rows_after_unarchive": 1000,
+    "delete_parent_after_child_deleted": "accepted"
+  }
+}

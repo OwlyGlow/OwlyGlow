@@ -1,0 +1,148 @@
+{
+  "test": "test_d1_branch_under_load",
+  "started": "2026-12-23T22:32:25+0100",
+  "baseline_parent": {
+    "commits_ok": 27,
+    "commits_ok_with_syncrep_warning": 0,
+    "errors": 0,
+    "first_errors": [],
+    "p50_ms": 146.95,
+    "p99_ms": 280.63,
+    "max_ms": 280.63,
+    "max_gap_between_commits_ms": 280.65
+  },
+  "runs": [
+    {
+      "lsn": "0/15ACDE8",
+      "create_s": 0.274,
+      "first_select_after_create_s": 7.45,
+      "parent_during_create": {
+        "commits_ok": 3,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 107.75,
+        "p99_ms": 163.23,
+        "max_ms": 163.23,
+        "max_gap_between_commits_ms": 107.77
+      },
+      "parent_during_create_and_compute_start": {
+        "commits_ok": 56,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 131.46,
+        "p99_ms": 231.31,
+        "max_ms": 231.31,
+        "max_gap_between_commits_ms": 231.33
+      }
+    },
+    {
+      "lsn": "0/15B2DA8",
+      "create_s": 0.313,
+      "first_select_after_create_s": 10.3,
+      "parent_during_create": {
+        "commits_ok": 2,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 174.19,
+        "p99_ms": 210.55,
+        "max_ms": 210.55,
+        "max_gap_between_commits_ms": 210.57
+      },
+      "parent_during_create_and_compute_start": {
+        "commits_ok": 57,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 181.43,
+        "p99_ms": 374.18,
+        "max_ms": 374.18,
+        "max_gap_between_commits_ms": 374.2
+      }
+    },
+    {
+      "lsn": "0/15B8860",
+      "create_s": 0.205,
+      "first_select_after_create_s": 8.947,
+      "parent_during_create": {
+        "commits_ok": 3,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 184.35,
+        "p99_ms": 300.76,
+        "max_ms": 300.76,
+        "max_gap_between_commits_ms": 300.78
+      },
+      "parent_during_create_and_compute_start": {
+        "commits_ok": 40,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 218.21,
+        "p99_ms": 486.04,
+        "max_ms": 486.04,
+        "max_gap_between_commits_ms": 486.06
+      }
+    },
+    {
+      "lsn": "0/15BD100",
+      "create_s": 0.305,
+      "first_select_after_create_s": 8.933,
+      "parent_during_create": {
+        "commits_ok": 1,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 305.27,
+        "p99_ms": 305.27,
+        "max_ms": 305.27
+      },
+      "parent_during_create_and_compute_start": {
+        "commits_ok": 44,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 185.92,
+        "p99_ms": 394.65,
+        "max_ms": 394.65,
+        "max_gap_between_commits_ms": 394.67
+      }
+    },
+    {
+      "lsn": "0/15D5B78",
+      "create_s": 0.367,
+      "first_select_after_create_s": 8.904,
+      "parent_during_create": {
+        "commits_ok": 2,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 285.56,
+        "p99_ms": 293.43,
+        "max_ms": 293.43,
+        "max_gap_between_commits_ms": 293.44
+      },
+      "parent_during_create_and_compute_start": {
+        "commits_ok": 43,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 204.92,
+        "p99_ms": 374.35,
+        "max_ms": 374.35,
+        "max_gap_between_commits_ms": 374.4
+      }
+    }
+  ],
+  "summary": {
+    "create_s_median": 0.305,
+    "create_s_max": 0.367,
+    "first_select_s_median": 8.933,
+    "first_select_s_max": 10.3,
+    "parent_max_commit_ms_during_ops": 486.04,
+    "parent_errors_during_ops": 0
+  }
+}

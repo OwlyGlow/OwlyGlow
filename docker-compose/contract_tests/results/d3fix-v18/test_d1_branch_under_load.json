@@ -1,0 +1,149 @@
+{
+  "test": "test_d1_branch_under_load",
+  "started": "2026-12-23T22:45:49+0100",
+  "baseline_parent": {
+    "commits_ok": 49,
+    "commits_ok_with_syncrep_warning": 0,
+    "errors": 0,
+    "first_errors": [],
+    "p50_ms": 44.37,
+    "p99_ms": 1832.84,
+    "max_ms": 1832.84,
+    "max_gap_between_commits_ms": 1832.88
+  },
+  "runs": [
+    {
+      "lsn": "0/15DF470",
+      "create_s": 0.128,
+      "first_select_after_create_s": 4.492,
+      "parent_during_create": {
+        "commits_ok": 3,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 56.44,
+        "p99_ms": 78.41,
+        "max_ms": 78.41,
+        "max_gap_between_commits_ms": 78.43
+      },
+      "parent_during_create_and_compute_start": {
+        "commits_ok": 160,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 16.63,
+        "p99_ms": 122.83,
+        "max_ms": 160.83,
+        "max_gap_between_commits_ms": 160.85
+      }
+    },
+    {
+      "lsn": "0/1600A60",
+      "create_s": 0.098,
+      "first_select_after_create_s": 3.349,
+      "parent_during_create": {
+        "commits_ok": 6,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 10.42,
+        "p99_ms": 54.49,
+        "max_ms": 54.49,
+        "max_gap_between_commits_ms": 54.5
+      },
+      "parent_during_create_and_compute_start": {
+        "commits_ok": 286,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 8.18,
+        "p99_ms": 59.18,
+        "max_ms": 70.22,
+        "max_gap_between_commits_ms": 70.24
+      }
+    },
+    {
+      "lsn": "0/16243B8",
+      "create_s": 0.148,
+      "first_select_after_create_s": 3.878,
+      "parent_during_create": {
+        "commits_ok": 7,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 18.32,
+        "p99_ms": 54.56,
+        "max_ms": 54.56,
+        "max_gap_between_commits_ms": 54.59
+      },
+      "parent_during_create_and_compute_start": {
+        "commits_ok": 248,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 10.73,
+        "p99_ms": 96.34,
+        "max_ms": 148.76,
+        "max_gap_between_commits_ms": 148.77
+      }
+    },
+    {
+      "lsn": "0/1641858",
+      "create_s": 0.247,
+      "first_select_after_create_s": 5.609,
+      "parent_during_create": {
+        "commits_ok": 6,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 42.63,
+        "p99_ms": 104.16,
+        "max_ms": 104.16,
+        "max_gap_between_commits_ms": 104.17
+      },
+      "parent_during_create_and_compute_start": {
+        "commits_ok": 176,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 25.61,
+        "p99_ms": 134.49,
+        "max_ms": 164.47,
+        "max_gap_between_commits_ms": 164.5
+      }
+    },
+    {
+      "lsn": "0/1655C28",
+      "create_s": 0.266,
+      "first_select_after_create_s": 5.592,
+      "parent_during_create": {
+        "commits_ok": 5,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 49.03,
+        "p99_ms": 105.08,
+        "max_ms": 105.08,
+        "max_gap_between_commits_ms": 99.46
+      },
+      "parent_during_create_and_compute_start": {
+        "commits_ok": 170,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 25.31,
+        "p99_ms": 151.57,
+        "max_ms": 156.16,
+        "max_gap_between_commits_ms": 156.18
+      }
+    }
+  ],
+  "summary": {
+    "create_s_median": 0.148,
+    "create_s_max": 0.266,
+    "first_select_s_median": 4.492,
+    "first_select_s_max": 5.609,
+    "parent_max_commit_ms_during_ops": 164.47,
+    "parent_errors_during_ops": 0
+  }
+}

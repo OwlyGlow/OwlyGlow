@@ -1,0 +1,13 @@
+{
+  "test": "test_a3_cancelled_commit_is_acknowledged",
+  "started": "2026-12-23T09:36:42+0100",
+  "client_view": {
+    "blocked_after_2s": true,
+    "outcome": "success",
+    "seconds": 2.016,
+    "notices": [
+      "WARNING:  canceling wait for synchronous replication due to user request\nDETAIL:  The transaction has already committed locally, but might not have been replicated to the standby."
+    ]
+  },
+  "rows_after_restart": 0
+}

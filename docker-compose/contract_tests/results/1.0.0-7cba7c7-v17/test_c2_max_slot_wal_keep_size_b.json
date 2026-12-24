@@ -1,0 +1,77 @@
+{
+  "test": "test_c2_max_slot_wal_keep_size_b",
+  "started": "2026-12-24T03:11:39+0100",
+  "results": {
+    "setting": [
+      [
+        "32",
+        "MB",
+        "sighup"
+      ]
+    ],
+    "slot_initial": {
+      "slot_name": "c2_slot",
+      "active": false,
+      "restart_lsn": "0/15A2630",
+      "confirmed_flush_lsn": "0/15A2668",
+      "wal_status": "reserved",
+      "safe_wal_size": 44422816,
+      "invalidation_reason": null
+    },
+    "status_history": [
+      {
+        "wal_mib_written": 16,
+        "wal_status": "reserved",
+        "safe_wal_size": 27396472
+      },
+      {
+        "wal_mib_written": 32,
+        "wal_status": "reserved",
+        "safe_wal_size": 10568712
+      },
+      {
+        "wal_mib_written": 48,
+        "wal_status": "lost",
+        "safe_wal_size": null
+      }
+    ],
+    "slot_after": {
+      "slot_name": "c2_slot",
+      "active": false,
+      "restart_lsn": null,
+      "confirmed_flush_lsn": "0/15A2668",
+      "wal_status": "lost",
+      "safe_wal_size": null,
+      "invalidation_reason": "wal_removed"
+    },
+    "compute_pg_wal_after": {
+      "files": 4,
+      "mib": 64.0,
+      "oldest": "000000010000000000000002",
+      "newest": "000000010000000000000005"
+    },
+    "decode_after_lost": "can no longer get changes from replication slot \"c2_slot\"\nDETAIL:  This slot has been invalidated because it exceeded the maximum reserved size.",
+    "slot_after_docker_restart": {
+      "slot_name": "c2_slot",
+      "active": false,
+      "restart_lsn": null,
+      "confirmed_flush_lsn": "0/15A2668",
+      "wal_status": "lost",
+      "safe_wal_size": null,
+      "invalidation_reason": "wal_removed"
+    },
+    "slot_after_new_container": {
+      "slot_name": "c2_slot",
+      "active": false,
+      "restart_lsn": null,
+      "confirmed_flush_lsn": "0/15A2668",
+      "wal_status": "lost",
+      "safe_wal_size": null,
+      "invalidation_reason": "wal_removed"
+    },
+    "decode_after_new_container": {
+      "ok": false,
+      "error": "can no longer get changes from replication slot \"c2_slot\"\nDETAIL:  This slot has been invalidated because it exceeded the maximum reserved size."
+    }
+  }
+}
