@@ -5,6 +5,8 @@ C1: where the WAL held by an inactive slot is retained (compute pg_wal,
     safekeeper disk, remote storage).
 C2: does max_slot_wal_keep_size bound the retention (slot -> unreserved ->
     lost), and does the invalidation survive a compute restart?
+    It also bounds walproposer's own slot: WAL the safekeepers have not
+    received can be removed (known gap).
 C3: does a slot survive a compute restart and a move to a new container,
     keeping its position (restart_lsn, confirmed_flush_lsn)?
 C4: the logical replication monitor (neon.logical_replication_max_snap_files,
@@ -98,6 +100,31 @@ def slot(c, name: str) -> dict[str, Any] | None:
         if s["slot_name"] == name:
             return s
     return None
+
+
+def wait_safekeepers(
+    env: Env, c, t: str, tl: str, out: dict[str, Any], timeout: float = 60
+) -> None:
+    """Wait until a majority of safekeepers has the compute's WAL up to its
+    flush LSN. Non-transactional WAL (gen_wal) does not wait for them, and if
+    they fall more than max_slot_wal_keep_size behind, the checkpoint
+    invalidates walproposer's own slot and removes WAL they never received
+    (see test_c2_walproposer_slot_invalidated)."""
+    flush_lsn = c.sql("select pg_current_wal_flush_lsn()::text")[0][0]
+
+    def majority_at_flush_lsn() -> bool:
+        out["safekeepers"] = [
+            {k: s.get(k) for k in ("sk_id", "flush_lsn", "commit_lsn", "error")}
+            for s in env.sk_statuses(t, tl)
+        ]
+        return lsn_to_int(committed_lsn(env, t, tl)) >= lsn_to_int(flush_lsn)
+
+    try:
+        wait_until(
+            majority_at_flush_lsn, timeout=timeout, what=f"a majority of safekeepers at {flush_lsn}"
+        )
+    except TimeoutError as e:
+        raise TimeoutError(f"{e}; safekeepers: {out['safekeepers']}") from None
 
 
 def changes(c, name: str, consume: bool = False, upto: int | None = None) -> list[str]:
@@ -271,16 +298,23 @@ def test_c2_max_slot_wal_keep_size(env: Env, rec):
     history = []
     for i in range(8):
         gen_wal(c, 16)
+        # keep the safekeepers within max_slot_wal_keep_size, or the
+        # checkpoint removes WAL they have not received (walproposer's slot is
+        # bound by the same limit): only c2_slot should fall behind
+        wait_safekeepers(env, c, t, tl, {})
         c.sql("checkpoint")
         s = slot(c, "c2_slot")
         assert s is not None
+        wp = slot(c, "wal_proposer_slot")
         history.append(
             {
                 "wal_mib_written": 16 * (i + 1),
                 "wal_status": s["wal_status"],
                 "safe_wal_size": s["safe_wal_size"],
+                "wal_proposer_slot": wp and wp["wal_status"],
             }
         )
+        assert wp is None or wp["wal_status"] != "lost", wp
         if s["wal_status"] == "lost":
             break
     out["status_history"] = history
@@ -298,22 +332,12 @@ def test_c2_max_slot_wal_keep_size(env: Env, rec):
     # not received yet is lost, here the invalidated slot's state (written
     # after the last commit, nobody waits for it). Wait for that majority
     # first: the question is whether a saved invalidation survives.
-    flush_lsn = c.sql("select pg_current_wal_flush_lsn()::text")[0][0]
-    out["flush_lsn_before_restart"] = flush_lsn
-
-    def majority_at_flush_lsn() -> bool:
-        out["sk_before_restart"] = [
-            {k: s.get(k) for k in ("sk_id", "flush_lsn", "commit_lsn", "error")}
-            for s in env.sk_statuses(t, tl)
-        ]
-        return lsn_to_int(committed_lsn(env, t, tl)) >= lsn_to_int(flush_lsn)
-
+    out["flush_lsn_before_restart"] = c.sql("select pg_current_wal_flush_lsn()::text")[0][0]
+    sk: dict[str, Any] = {}
     try:
-        wait_until(
-            majority_at_flush_lsn, timeout=60, what=f"a majority of safekeepers at {flush_lsn}"
-        )
-    except TimeoutError as e:
-        raise TimeoutError(f"{e}; safekeepers: {out['sk_before_restart']}") from None
+        wait_safekeepers(env, c, t, tl, sk)
+    finally:
+        out["sk_before_restart"] = sk.get("safekeepers")
     c.docker_restart()
     out["slot_after_docker_restart"] = slot(c, "c2_slot")
     # and a new container (basebackup from the pageserver)
@@ -339,6 +363,81 @@ def test_c2_max_slot_wal_keep_size(env: Env, rec):
 # ---------------------------------------------------------------------------
 # C3
 # ---------------------------------------------------------------------------
+
+
+def test_c2_walproposer_slot_invalidated(env_a: Env, rec):
+    """max_slot_wal_keep_size also bounds walproposer's own slot. When the
+    safekeepers fall further behind than that (here: cut off the network while
+    non-transactional WAL is written; in production: a large transaction or a
+    bulk load while they are slow or unreachable), the checkpoint invalidates
+    wal_proposer_slot and removes WAL they never received. They can then never
+    catch up: every later commit on this compute waits forever, and the
+    compute has to be replaced (its WAL past the safekeepers is lost; nothing
+    in it was acknowledged).
+
+    This records a known gap: when the fork exempts wal_proposer_slot from
+    max_slot_wal_keep_size, this test fails and must be turned around."""
+    t = env_a.new_tenant()
+    tl = env_a.new_timeline(t)
+    c = env_a.compute(
+        "wpslot", t, tl, settings={"max_slot_wal_keep_size": "32MB", "max_wal_size": "64MB"}
+    ).start()
+    c.sql("create table t(id int)")
+    out: dict[str, Any] = {"slot_before": slot(c, "wal_proposer_slot")}
+    sks = [f"{env_a.project}-safekeeper{i}-1" for i in (1, 2, 3)]
+    for sk in sks:
+        docker("network", "disconnect", env_a.network, sk)
+    try:
+        for _ in range(4):
+            gen_wal(c, 16)
+            c.sql("checkpoint")
+        out["compute_flush_lsn"] = c.sql("select pg_current_wal_flush_lsn()::text")[0][0]
+        out["slot_after_wal"] = slot(c, "wal_proposer_slot")
+    finally:
+        for i, sk in enumerate(sks, 1):
+            docker(
+                "network", "connect", "--alias", f"safekeeper{i}", env_a.network, sk, check=False
+            )
+        # they listen on the address they resolved at start, which changed
+        docker("restart", *sks)
+
+    # a commit after the safekeepers are back
+    conn = c.connect()
+    result: dict[str, Any] = {}
+
+    def insert():
+        try:
+            with conn.cursor() as cur:
+                cur.execute("insert into t values (1)")
+            result["outcome"] = "success"
+        except Exception as e:  # noqa: BLE001
+            result["outcome"] = f"error: {e}"
+
+    th = threading.Thread(target=insert)
+    th.start()
+    time.sleep(30)
+    out["commit_blocked_after_30s"] = th.is_alive()
+    out["safekeepers_after_30s"] = [
+        {k: s.get(k) for k in ("sk_id", "flush_lsn", "commit_lsn")}
+        for s in env_a.sk_statuses(t, tl)
+    ]
+    out["committed_lsn_after_30s"] = committed_lsn(env_a, t, tl)
+    out["walproposer_log"] = [
+        line[:300]
+        for line in c.logs().splitlines()
+        if "wal_proposer_slot" in line or "has been removed" in line
+    ][:6]
+    c.kill("KILL")
+    th.join(10)
+    out["commit_outcome"] = result.get("outcome")
+    rec["results"] = out
+
+    assert out["slot_before"]["wal_status"] == "reserved", out["slot_before"]
+    assert out["slot_after_wal"]["wal_status"] == "lost", out["slot_after_wal"]
+    assert out["slot_after_wal"]["invalidation_reason"] == "wal_removed"
+    assert lsn_to_int(out["committed_lsn_after_30s"]) < lsn_to_int(out["compute_flush_lsn"])
+    assert out["commit_blocked_after_30s"], result
+    assert out["commit_outcome"] != "success"
 
 
 def test_c3_slot_survives_restart_and_move(env_a: Env, rec):
