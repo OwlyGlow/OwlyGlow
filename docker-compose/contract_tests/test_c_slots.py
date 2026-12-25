@@ -300,11 +300,20 @@ def test_c2_max_slot_wal_keep_size(env: Env, rec):
     # first: the question is whether a saved invalidation survives.
     flush_lsn = c.sql("select pg_current_wal_flush_lsn()::text")[0][0]
     out["flush_lsn_before_restart"] = flush_lsn
-    wait_until(
-        lambda: lsn_to_int(committed_lsn(env, t, tl)) >= lsn_to_int(flush_lsn),
-        timeout=60,
-        what=f"a majority of safekeepers at {flush_lsn}",
-    )
+
+    def majority_at_flush_lsn() -> bool:
+        out["sk_before_restart"] = [
+            {k: s.get(k) for k in ("sk_id", "flush_lsn", "commit_lsn", "error")}
+            for s in env.sk_statuses(t, tl)
+        ]
+        return lsn_to_int(committed_lsn(env, t, tl)) >= lsn_to_int(flush_lsn)
+
+    try:
+        wait_until(
+            majority_at_flush_lsn, timeout=60, what=f"a majority of safekeepers at {flush_lsn}"
+        )
+    except TimeoutError as e:
+        raise TimeoutError(f"{e}; safekeepers: {out['sk_before_restart']}") from None
     c.docker_restart()
     out["slot_after_docker_restart"] = slot(c, "c2_slot")
     # and a new container (basebackup from the pageserver)
