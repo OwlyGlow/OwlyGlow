@@ -1,0 +1,107 @@
+{
+  "test": "test_c2_max_slot_wal_keep_size_b",
+  "started": "2026-12-25T11:30:03+0100",
+  "results": {
+    "setting": [
+      [
+        "32",
+        "MB",
+        "sighup"
+      ]
+    ],
+    "slot_initial": {
+      "slot_name": "c2_slot",
+      "active": false,
+      "restart_lsn": "0/15A2630",
+      "confirmed_flush_lsn": "0/15A2668",
+      "wal_status": "reserved",
+      "safe_wal_size": 44422816,
+      "invalidation_reason": null
+    },
+    "status_history": [
+      {
+        "wal_mib_written": 16,
+        "wal_status": "reserved",
+        "safe_wal_size": 27396408,
+        "wal_proposer_slot": "reserved"
+      },
+      {
+        "wal_mib_written": 32,
+        "wal_status": "reserved",
+        "safe_wal_size": 10568648,
+        "wal_proposer_slot": "reserved"
+      },
+      {
+        "wal_mib_written": 48,
+        "wal_status": "lost",
+        "safe_wal_size": null,
+        "wal_proposer_slot": "reserved"
+      }
+    ],
+    "slot_after": {
+      "slot_name": "c2_slot",
+      "active": false,
+      "restart_lsn": null,
+      "confirmed_flush_lsn": "0/15A2668",
+      "wal_status": "lost",
+      "safe_wal_size": null,
+      "invalidation_reason": "wal_removed"
+    },
+    "compute_pg_wal_after": {
+      "files": 4,
+      "mib": 64.0,
+      "oldest": "000000010000000000000004",
+      "newest": "000000010000000000000007"
+    },
+    "decode_after_lost": "can no longer get changes from replication slot \"c2_slot\"\nDETAIL:  This slot has been invalidated because it exceeded the maximum reserved size.",
+    "flush_lsn_before_restart": "0/45F82E8",
+    "sk_before_restart": [
+      {
+        "sk_id": 1,
+        "flush_lsn": "0/45F82E8",
+        "commit_lsn": "0/45F82E8",
+        "error": null
+      },
+      {
+        "sk_id": 2,
+        "flush_lsn": "0/45F82E8",
+        "commit_lsn": "0/45F82E8",
+        "error": null
+      },
+      {
+        "sk_id": 3,
+        "flush_lsn": "0/45F82E8",
+        "commit_lsn": "0/45F82E8",
+        "error": null
+      },
+      {
+        "sk_id": 4,
+        "flush_lsn": null,
+        "commit_lsn": null,
+        "error": "HTTP 404: {\"msg\":\"NotFound: timeline f3413cda671344429ba2ceaad683169e/baa8ad524b8c4d8ba7440c551bb0ea4f not found\"}"
+      }
+    ],
+    "slot_after_docker_restart": {
+      "slot_name": "c2_slot",
+      "active": false,
+      "restart_lsn": null,
+      "confirmed_flush_lsn": "0/15A2668",
+      "wal_status": "lost",
+      "safe_wal_size": null,
+      "invalidation_reason": "wal_removed"
+    },
+    "slot_after_new_container": {
+      "slot_name": "c2_slot",
+      "active": false,
+      "restart_lsn": null,
+      "confirmed_flush_lsn": "0/15A2668",
+      "wal_status": "lost",
+      "safe_wal_size": null,
+      "invalidation_reason": "wal_removed"
+    },
+    "decode_after_new_container": {
+      "ok": false,
+      "error": "can no longer get changes from replication slot \"c2_slot\"\nDETAIL:  This slot has been invalidated because it exceeded the maximum reserved size."
+    }
+  }
+}

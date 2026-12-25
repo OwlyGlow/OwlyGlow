@@ -1,0 +1,49 @@
+{
+  "test": "test_c2_walproposer_slot_invalidated",
+  "started": "2026-12-25T11:30:22+0100",
+  "results": {
+    "slot_before": {
+      "slot_name": "wal_proposer_slot",
+      "active": true,
+      "restart_lsn": "0/15A3880",
+      "confirmed_flush_lsn": null,
+      "wal_status": "reserved",
+      "safe_wal_size": 44418944,
+      "invalidation_reason": null
+    },
+    "compute_flush_lsn": "0/5605610",
+    "slot_after_wal": {
+      "slot_name": "wal_proposer_slot",
+      "active": false,
+      "restart_lsn": null,
+      "confirmed_flush_lsn": null,
+      "wal_status": "lost",
+      "safe_wal_size": null,
+      "invalidation_reason": "wal_removed"
+    },
+    "commit_blocked_after_30s": true,
+    "safekeepers_after_30s": [
+      {
+        "sk_id": 1,
+        "flush_lsn": "0/15A38B8",
+        "commit_lsn": "0/15A38B8"
+      },
+      {
+        "sk_id": 2,
+        "flush_lsn": "0/15A38B8",
+        "commit_lsn": "0/15A38B8"
+      },
+      {
+        "sk_id": 3,
+        "flush_lsn": "0/15A38B8",
+        "commit_lsn": "0/15A38B8"
+      }
+    ],
+    "committed_lsn_after_30s": "0/15A38B8",
+    "walproposer_log": [
+      "PG:2026-12-25 10:30:28.000 GMT [32] LOG:  terminating process 49 to release replication slot \"wal_proposer_slot\"",
+      "PG:2026-12-25 10:30:28.001 GMT [32] LOG:  invalidating obsolete replication slot \"wal_proposer_slot\""
+    ],
+    "commit_outcome": "error: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.\n"
+  }
+}

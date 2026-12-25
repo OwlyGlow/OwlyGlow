@@ -1,0 +1,53 @@
+{
+  "test": "test_c2_walproposer_slot_invalidated",
+  "started": "2026-12-25T11:32:18+0100",
+  "results": {
+    "slot_before": {
+      "slot_name": "wal_proposer_slot",
+      "active": true,
+      "restart_lsn": "0/15D3648",
+      "confirmed_flush_lsn": null,
+      "wal_status": "reserved",
+      "safe_wal_size": 44222904,
+      "invalidation_reason": null
+    },
+    "compute_flush_lsn": "0/563B490",
+    "slot_after_wal": {
+      "slot_name": "wal_proposer_slot",
+      "active": false,
+      "restart_lsn": null,
+      "confirmed_flush_lsn": null,
+      "wal_status": "lost",
+      "safe_wal_size": null,
+      "invalidation_reason": "wal_removed"
+    },
+    "commit_blocked_after_30s": true,
+    "safekeepers_after_30s": [
+      {
+        "sk_id": 1,
+        "flush_lsn": "0/15D3648",
+        "commit_lsn": "0/15D3648"
+      },
+      {
+        "sk_id": 2,
+        "flush_lsn": "0/15D3648",
+        "commit_lsn": "0/15D3648"
+      },
+      {
+        "sk_id": 3,
+        "flush_lsn": "0/15D3648",
+        "commit_lsn": "0/15D3648"
+      }
+    ],
+    "committed_lsn_after_30s": "0/15D3648",
+    "walproposer_log": [
+      "PG:2026-12-25 10:32:24.501 GMT [31] LOG:  terminating process 49 to release replication slot \"wal_proposer_slot\"",
+      "PG:2026-12-25 10:32:24.501 GMT [31] LOG:  invalidating obsolete replication slot \"wal_proposer_slot\"",
+      "PG:2026-12-25 10:32:25.515 GMT [73] ERROR:  can no longer access replication slot \"wal_proposer_slot\"",
+      "PG:2026-12-25 10:32:26.531 GMT [74] ERROR:  can no longer access replication slot \"wal_proposer_slot\"",
+      "PG:2026-12-25 10:32:27.545 GMT [75] ERROR:  can no longer access replication slot \"wal_proposer_slot\"",
+      "PG:2026-12-25 10:32:28.559 GMT [76] ERROR:  can no longer access replication slot \"wal_proposer_slot\""
+    ],
+    "commit_outcome": "error: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.\n"
+  }
+}
