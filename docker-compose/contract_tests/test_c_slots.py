@@ -402,7 +402,24 @@ def test_c2_walproposer_slot_invalidated(env_a: Env, rec):
         docker("restart", *sks)
 
     # a commit after the safekeepers are back
-    conn = c.connect()
+    try:
+        conn = c.connect()
+    except psycopg2.OperationalError as e:
+        # Postgres is gone: say why in the failure itself (CI logs are not
+        # readable without credentials)
+        log = c.logs().splitlines()
+        out["compute_running"] = c.is_running()
+        out["compute_log_tail"] = log[-40:]
+        c.save_logs()
+        rec["results"] = out
+        why = [
+            line[:300]
+            for line in log
+            if any(w in line for w in ("PANIC", "FATAL", "terminated by signal", "exited with"))
+        ]
+        raise AssertionError(
+            f"compute not reachable ({e}); running: {out['compute_running']}; {why[-12:]}"
+        ) from None
     result: dict[str, Any] = {}
 
     def insert():
