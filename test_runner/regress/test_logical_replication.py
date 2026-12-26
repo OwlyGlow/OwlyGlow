@@ -14,7 +14,7 @@ from fixtures.neon_fixtures import (
     wait_for_last_flush_lsn,
 )
 from fixtures.pg_version import PgVersion
-from fixtures.utils import USE_LFC, wait_until
+from fixtures.utils import USE_LFC, run_only_on_postgres, wait_until
 
 if TYPE_CHECKING:
     from fixtures.neon_fixtures import (
@@ -323,6 +323,67 @@ def test_invalidated_slot_survives_restart(neon_simple_env: NeonEnv):
         endpoint.safe_psql(
             "select count(*) from pg_logical_slot_peek_changes('lost_slot', null, null)"
         )
+
+
+# max_slot_wal_keep_size must not apply to walproposer's own slot: that WAL has
+# not reached a majority of the safekeepers yet, and without it they can never
+# catch up, so that every later commit waits forever.
+@run_only_on_postgres(
+    [PgVersion.V17, PgVersion.V18],
+    "the walproposer slot is only protected in the Postgres 17 and 18 forks",
+)
+def test_walproposer_slot_ignores_max_slot_wal_keep_size(neon_env_builder: NeonEnvBuilder):
+    neon_env_builder.num_safekeepers = 3
+    env = neon_env_builder.init_start()
+    endpoint = env.endpoints.create_start(
+        "main", config_lines=["max_slot_wal_keep_size=16MB", "max_wal_size=32MB", "wal_keep_size=0"]
+    )
+    endpoint.safe_psql("create table t(i int)")
+    endpoint.safe_psql("select pg_create_logical_replication_slot('idle_slot', 'test_decoding')")
+    slot_query = (
+        "select wal_status, invalidation_reason from pg_replication_slots where slot_name = %s"
+    )
+
+    def write_and_checkpoint(cur):
+        # not transactional: does not wait for the safekeepers
+        for _ in range(16):
+            cur.execute(
+                "select pg_logical_emit_message(false, 'fill', repeat(md5(random()::text), 32768))"
+            )
+        cur.execute("checkpoint")
+
+    with endpoint.cursor() as cur:
+        for sk in env.safekeepers:
+            sk.stop()
+        for _ in range(5):
+            write_and_checkpoint(cur)
+        cur.execute(slot_query, ("wal_proposer_slot",))
+        wal_status, reason = cur.fetchone()
+        log.info(f"wal_proposer_slot while the safekeepers are down: {wal_status}, {reason}")
+        assert wal_status in ("reserved", "extended")
+        assert reason is None
+        for sk in env.safekeepers:
+            sk.start()
+
+        # The safekeepers get the WAL they missed, and the commit completes.
+        cur.execute("set statement_timeout = '120s'")
+        cur.execute("insert into t values (1)")
+        wait_for_last_flush_lsn(env, endpoint, env.initial_tenant, env.initial_timeline)
+
+        # The limit still applies to the other slots.
+        def idle_slot_lost():
+            write_and_checkpoint(cur)
+            cur.execute(slot_query, ("idle_slot",))
+            assert cur.fetchone() == ("lost", "wal_removed")
+
+        wait_until(idle_slot_lost, timeout=60)
+        cur.execute(slot_query, ("wal_proposer_slot",))
+        wal_status, reason = cur.fetchone()
+        assert (wal_status, reason) in (("reserved", None), ("extended", None))
+        cur.execute("select count(*) from t")
+        assert cur.fetchone() == (1,)
+
+    assert not endpoint.log_contains("PANIC")
 
 
 def test_ondemand_wal_download_in_replication_slot_funcs(neon_env_builder: NeonEnvBuilder):
