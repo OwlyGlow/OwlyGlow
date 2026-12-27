@@ -358,7 +358,7 @@ def test_walproposer_slot_ignores_max_slot_wal_keep_size(neon_env_builder: NeonE
         for _ in range(5):
             write_and_checkpoint(cur)
         cur.execute(slot_query, ("wal_proposer_slot",))
-        wal_status, reason = cur.fetchone()
+        [(wal_status, reason)] = cur.fetchall()
         log.info(f"wal_proposer_slot while the safekeepers are down: {wal_status}, {reason}")
         assert wal_status in ("reserved", "extended")
         assert reason is None
@@ -378,7 +378,7 @@ def test_walproposer_slot_ignores_max_slot_wal_keep_size(neon_env_builder: NeonE
 
         wait_until(idle_slot_lost, timeout=60)
         cur.execute(slot_query, ("wal_proposer_slot",))
-        wal_status, reason = cur.fetchone()
+        [(wal_status, reason)] = cur.fetchall()
         assert (wal_status, reason) in (("reserved", None), ("extended", None))
         cur.execute("select count(*) from t")
         assert cur.fetchone() == (1,)
