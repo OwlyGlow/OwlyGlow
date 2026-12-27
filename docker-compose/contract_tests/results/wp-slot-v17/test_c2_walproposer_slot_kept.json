@@ -1,0 +1,50 @@
+{
+  "test": "test_c2_walproposer_slot_kept",
+  "started": "2026-12-27T00:10:18+0100",
+  "results": {
+    "slot_before": {
+      "slot_name": "wal_proposer_slot",
+      "active": true,
+      "restart_lsn": "0/15A3848",
+      "confirmed_flush_lsn": null,
+      "wal_status": "reserved",
+      "safe_wal_size": 44419000,
+      "invalidation_reason": null
+    },
+    "compute_flush_lsn": "0/56055D8",
+    "slot_after_wal": {
+      "slot_name": "wal_proposer_slot",
+      "active": false,
+      "restart_lsn": null,
+      "confirmed_flush_lsn": null,
+      "wal_status": "lost",
+      "safe_wal_size": null,
+      "invalidation_reason": "wal_removed"
+    },
+    "pg_wal_mib_while_behind": 64,
+    "commit_outcome": null,
+    "commit_seconds": null,
+    "safekeepers_after_commit": [
+      {
+        "sk_id": 1,
+        "flush_lsn": "0/15A3880",
+        "commit_lsn": "0/15A3848"
+      },
+      {
+        "sk_id": 2,
+        "flush_lsn": "0/15A3880",
+        "commit_lsn": "0/15A3848"
+      },
+      {
+        "sk_id": 3,
+        "flush_lsn": "0/15A3880",
+        "commit_lsn": "0/15A3848"
+      }
+    ],
+    "committed_lsn_after_commit": "0/15A3880",
+    "walproposer_log": [
+      "PG:2026-12-26 23:10:29.651 GMT [32] LOG:  terminating process 39 to release replication slot \"wal_proposer_slot\"",
+      "PG:2026-12-26 23:10:29.653 GMT [32] LOG:  invalidating obsolete replication slot \"wal_proposer_slot\""
+    ]
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "test": "test_c2_walproposer_slot_kept",
+  "started": "2026-12-27T10:04:04+0100",
+  "results": {
+    "slot_before": {
+      "slot_name": "wal_proposer_slot",
+      "active": true,
+      "restart_lsn": "0/15D3648",
+      "confirmed_flush_lsn": null,
+      "wal_status": "reserved",
+      "safe_wal_size": 44222904,
+      "invalidation_reason": null
+    },
+    "compute_flush_lsn": "0/563B490",
+    "slot_after_wal": {
+      "slot_name": "wal_proposer_slot",
+      "active": true,
+      "restart_lsn": "0/15D3648",
+      "confirmed_flush_lsn": null,
+      "wal_status": "reserved",
+      "safe_wal_size": -23311504,
+      "invalidation_reason": null
+    },
+    "pg_wal_mib_while_behind": 80,
+    "commit_outcome": "success",
+    "commit_seconds": 0.01,
+    "safekeepers_after_commit": [
+      {
+        "sk_id": 1,
+        "flush_lsn": "0/563D220",
+        "commit_lsn": "0/563D220"
+      },
+      {
+        "sk_id": 2,
+        "flush_lsn": "0/563D220",
+        "commit_lsn": "0/563D220"
+      },
+      {
+        "sk_id": 3,
+        "flush_lsn": "0/563D178",
+        "commit_lsn": "0/563D178"
+      }
+    ],
+    "committed_lsn_after_commit": "0/563D220",
+    "walproposer_log": [],
+    "slot_after_catch_up": {
+      "slot_name": "wal_proposer_slot",
+      "active": true,
+      "restart_lsn": "0/563D2F0",
+      "confirmed_flush_lsn": null,
+      "wal_status": "reserved",
+      "safe_wal_size": 43789584,
+      "invalidation_reason": null
+    },
+    "pg_wal_mib_after_catch_up": 64
+  }
+}
