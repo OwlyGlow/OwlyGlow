@@ -1,0 +1,147 @@
+{
+  "test": "test_b_detach_ancestor",
+  "started": "2026-12-27T13:55:42+0100",
+  "results": {
+    "detach_response": {
+      "reparented_timelines": [
+        "5e5e672c46a2455a963a47166b13742b",
+        "410fae179f154898a4c2d40f4cf72768"
+      ]
+    },
+    "detach_s": 1.48,
+    "parent_writer_during_detach": {
+      "commits_ok": 247,
+      "commits_ok_with_syncrep_warning": 0,
+      "errors": 0,
+      "first_errors": [],
+      "p50_ms": 9.4,
+      "p99_ms": 77.8,
+      "max_ms": 93.84,
+      "max_gap_between_commits_ms": 93.85
+    },
+    "parent_writer_baseline": {
+      "commits_ok": 296,
+      "commits_ok_with_syncrep_warning": 0,
+      "errors": 0,
+      "first_errors": [],
+      "p50_ms": 5.49,
+      "p99_ms": 80.21,
+      "max_ms": 104.88,
+      "max_gap_between_commits_ms": 104.94
+    },
+    "child_writer_during_detach": {
+      "commits_ok": 243,
+      "commits_ok_with_syncrep_warning": 0,
+      "errors": 0,
+      "first_errors": [],
+      "p50_ms": 9.52,
+      "p99_ms": 87.23,
+      "max_ms": 105.09,
+      "max_gap_between_commits_ms": 105.11
+    },
+    "child_postmaster_restarted": false,
+    "child_compute_status": "running",
+    "child_compute_pageserver_reconnects": [
+      "PG:2026-12-27 12:56:20.021 GMT [63] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver:6400' with protocol version 3",
+      "PG:2026-12-27 12:56:20.339 GMT [65] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver:6400' with protocol version 3",
+      "PG:2026-12-27 12:56:20.371 GMT [64] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver:6400' with protocol version 3",
+      "PG:2026-12-27 12:56:20.886 GMT [68] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver:6400' with protocol version 3",
+      "PG:2026-12-27 12:56:21.139 GMT [69] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver:6400' with protocol version 3 at character 44",
+      "PG:2026-12-27 12:56:24.260 GMT [71] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver:6400' with protocol version 3 at character 8"
+    ],
+    "parent_compute_pageserver_log": [
+      "PG:2026-12-27 12:56:12.479 GMT [63] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver:6400' with protocol version 3",
+      "PG:2026-12-27 12:56:12.536 GMT [64] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver:6400' with protocol version 3 at character 45",
+      "PG:2026-12-27 12:56:14.524 GMT [65] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver:6400' with protocol version 3",
+      "PG:2026-12-27 12:56:20.082 GMT [69] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver:6400' with protocol version 3 at character 186",
+      "PG:2026-12-27 12:56:20.347 GMT [71] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver:6400' with protocol version 3",
+      "PG:2026-12-27 12:56:24.188 GMT [72] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver:6400' with protocol version 3 at character 89"
+    ],
+    "ancestry_after": {
+      "C": {
+        "ancestor": null,
+        "ancestor_lsn": null
+      },
+      "P": {
+        "ancestor": null,
+        "ancestor_lsn": null
+      },
+      "S_same": {
+        "ancestor": "C",
+        "ancestor_lsn": "0/15E1430"
+      },
+      "S_early": {
+        "ancestor": "C",
+        "ancestor_lsn": "0/15CD028"
+      },
+      "G": {
+        "ancestor": "C",
+        "ancestor_lsn": "0/15E4540"
+      },
+      "S_late": {
+        "ancestor": "P",
+        "ancestor_lsn": "0/15EF410"
+      }
+    },
+    "reparented": [
+      "S_early",
+      "S_same"
+    ],
+    "slot_on_parent_before": [
+      [
+        "wal_proposer_slot",
+        true,
+        "0/161C048",
+        null,
+        "reserved"
+      ],
+      [
+        "sub",
+        true,
+        "0/15FFD50",
+        "0/161BD38",
+        "reserved"
+      ]
+    ],
+    "slot_on_parent_after": [
+      [
+        "wal_proposer_slot",
+        true,
+        "0/1686CD8",
+        null,
+        "reserved"
+      ],
+      [
+        "sub",
+        true,
+        "0/1627358",
+        "0/1686CD8",
+        "reserved"
+      ]
+    ],
+    "subscription_rows_8s_after_detach": 419,
+    "subscription_rows_11s_after_detach": 554,
+    "subscription_still_receiving": true,
+    "subscription_state": [
+      [
+        "sub",
+        true,
+        true
+      ]
+    ],
+    "pageserver_log": [
+      "2026-12-27T12:56:24.282648Z  INFO request{method=PUT path=/v1/tenant/b60587f8b4fd46f68d092be866c0a556/timeline/fe2d3ca326dc4c06ad047bd808e6448f/detach_ancestor request_id=40944cce-ff81-403d-ab96-efe4e5196031}: Handling request",
+      "2026-12-27T12:56:24.283587Z  INFO request{method=PUT path=/v1/tenant/b60587f8b4fd46f68d092be866c0a556/timeline/fe2d3ca326dc4c06ad047bd808e6448f/detach_ancestor request_id=40944cce-ff81-403d-ab96-efe4e5196031}:detach_ancestor{tenant_id=b60587f8b4fd46f68d092be866c0a556 shard_id=0000 timeline_id=fe2d3c",
+      "2026-12-27T12:56:24.286642Z  INFO request{method=PUT path=/v1/tenant/b60587f8b4fd46f68d092be866c0a556/timeline/fe2d3ca326dc4c06ad047bd808e6448f/detach_ancestor request_id=40944cce-ff81-403d-ab96-efe4e5196031}:detach_ancestor{tenant_id=b60587f8b4fd46f68d092be866c0a556 shard_id=0000 timeline_id=fe2d3c",
+      "2026-12-27T12:56:24.288217Z  INFO request{method=PUT path=/v1/tenant/b60587f8b4fd46f68d092be866c0a556/timeline/fe2d3ca326dc4c06ad047bd808e6448f/detach_ancestor request_id=40944cce-ff81-403d-ab96-efe4e5196031}:detach_ancestor{tenant_id=b60587f8b4fd46f68d092be866c0a556 shard_id=0000 timeline_id=fe2d3c",
+      "2026-12-27T12:56:24.423085Z  INFO request{method=PUT path=/v1/tenant/b60587f8b4fd46f68d092be866c0a556/timeline/fe2d3ca326dc4c06ad047bd808e6448f/detach_ancestor request_id=40944cce-ff81-403d-ab96-efe4e5196031}:detach_ancestor{tenant_id=b60587f8b4fd46f68d092be866c0a556 shard_id=0000 timeline_id=fe2d3c",
+      "2026-12-27T12:56:24.426046Z  INFO request{method=PUT path=/v1/tenant/b60587f8b4fd46f68d092be866c0a556/timeline/fe2d3ca326dc4c06ad047bd808e6448f/detach_ancestor request_id=40944cce-ff81-403d-ab96-efe4e5196031}:detach_ancestor{tenant_id=b60587f8b4fd46f68d092be866c0a556 shard_id=0000 timeline_id=fe2d3c",
+      "2026-12-27T12:56:24.427113Z  INFO request{method=PUT path=/v1/tenant/b60587f8b4fd46f68d092be866c0a556/timeline/fe2d3ca326dc4c06ad047bd808e6448f/detach_ancestor request_id=40944cce-ff81-403d-ab96-efe4e5196031}:detach_ancestor{tenant_id=b60587f8b4fd46f68d092be866c0a556 shard_id=0000 timeline_id=fe2d3c",
+      "2026-12-27T12:56:24.447898Z  INFO request{method=PUT path=/v1/tenant/b60587f8b4fd46f68d092be866c0a556/timeline/fe2d3ca326dc4c06ad047bd808e6448f/detach_ancestor request_id=40944cce-ff81-403d-ab96-efe4e5196031}:detach_ancestor{tenant_id=b60587f8b4fd46f68d092be866c0a556 shard_id=0000 timeline_id=fe2d3c",
+      "2026-12-27T12:56:24.449221Z  INFO request{method=PUT path=/v1/tenant/b60587f8b4fd46f68d092be866c0a556/timeline/fe2d3ca326dc4c06ad047bd808e6448f/detach_ancestor request_id=40944cce-ff81-403d-ab96-efe4e5196031}:detach_ancestor{tenant_id=b60587f8b4fd46f68d092be866c0a556 shard_id=0000 timeline_id=fe2d3c",
+      "2026-12-27T12:56:24.758696Z  INFO request{method=PUT path=/v1/tenant/b60587f8b4fd46f68d092be866c0a556/timeline/fe2d3ca326dc4c06ad047bd808e6448f/detach_ancestor request_id=40944cce-ff81-403d-ab96-efe4e5196031}:detach_ancestor{tenant_id=b60587f8b4fd46f68d092be866c0a556 shard_id=0000 timeline_id=fe2d3c",
+      "2026-12-27T12:56:25.397817Z  INFO request{method=PUT path=/v1/tenant/b60587f8b4fd46f68d092be866c0a556/timeline/fe2d3ca326dc4c06ad047bd808e6448f/detach_ancestor request_id=40944cce-ff81-403d-ab96-efe4e5196031}:detach_ancestor{tenant_id=b60587f8b4fd46f68d092be866c0a556 shard_id=0000 timeline_id=fe2d3c",
+      "2026-12-27T12:56:25.399118Z  INFO request{method=PUT path=/v1/tenant/b60587f8b4fd46f68d092be866c0a556/timeline/fe2d3ca326dc4c06ad047bd808e6448f/detach_ancestor request_id=40944cce-ff81-403d-ab96-efe4e5196031}:detach_ancestor{tenant_id=b60587f8b4fd46f68d092be866c0a556 shard_id=0000 timeline_id=fe2d3c"
+    ]
+  }
+}

@@ -1,0 +1,263 @@
+{
+  "test": "test_f2_notify_attach_live_migration",
+  "started": "2026-12-27T14:30:53+0100",
+  "results": {
+    "timeline_create_response_safekeepers": {
+      "tenant_id": "5687611e9dc4480283943c71aaa84f0e",
+      "timeline_id": "0bd102b9cf4a430d835d81890c51299f",
+      "generation": 1,
+      "safekeepers": [
+        {
+          "id": 4,
+          "hostname": "safekeeper4"
+        },
+        {
+          "id": 1,
+          "hostname": "safekeeper1"
+        },
+        {
+          "id": 2,
+          "hostname": "safekeeper2"
+        }
+      ]
+    },
+    "notifications_at_creation": [
+      {
+        "t": 1798378253.130154,
+        "method": "PUT",
+        "path": "/notify-attach",
+        "authorization": "absent",
+        "body": {
+          "tenant_id": "5687611e9dc4480283943c71aaa84f0e",
+          "preferred_az": "az-1",
+          "stripe_size": null,
+          "shards": [
+            {
+              "node_id": 1,
+              "shard_number": 0
+            }
+          ]
+        },
+        "answered": 200
+      },
+      {
+        "t": 1798378254.021593,
+        "method": "PUT",
+        "path": "/notify-attach",
+        "authorization": "absent",
+        "body": {
+          "tenant_id": "c4eb4ddbbaba4e778062d3e9a6d146c0",
+          "preferred_az": "az-1",
+          "stripe_size": null,
+          "shards": [
+            {
+              "node_id": 1,
+              "shard_number": 0
+            }
+          ]
+        },
+        "answered": 200
+      },
+      {
+        "t": 1798378254.021714,
+        "method": "PUT",
+        "path": "/notify-attach",
+        "authorization": "absent",
+        "body": {
+          "tenant_id": "03640701f7904ddd947d21b7c3da59de",
+          "preferred_az": "az-1",
+          "stripe_size": null,
+          "shards": [
+            {
+              "node_id": 1,
+              "shard_number": 0
+            }
+          ]
+        },
+        "answered": 200
+      },
+      {
+        "t": 1798378254.021836,
+        "method": "PUT",
+        "path": "/notify-attach",
+        "authorization": "absent",
+        "body": {
+          "tenant_id": "cf2501f63ff54dbaa8fef8755a6b54c1",
+          "preferred_az": "az-2",
+          "stripe_size": null,
+          "shards": [
+            {
+              "node_id": 2,
+              "shard_number": 0
+            }
+          ]
+        },
+        "answered": 200
+      },
+      {
+        "t": 1798378254.022057,
+        "method": "PUT",
+        "path": "/notify-attach",
+        "authorization": "absent",
+        "body": {
+          "tenant_id": "4cfbf6659eec48c588feb57287f111f9",
+          "preferred_az": "az-2",
+          "stripe_size": null,
+          "shards": [
+            {
+              "node_id": 2,
+              "shard_number": 0
+            }
+          ]
+        },
+        "answered": 200
+      },
+      {
+        "t": 1798378254.022362,
+        "method": "PUT",
+        "path": "/notify-attach",
+        "authorization": "absent",
+        "body": {
+          "tenant_id": "9358d2bbb5dd4abaa32db6597da32b48",
+          "preferred_az": "az-1",
+          "stripe_size": null,
+          "shards": [
+            {
+              "node_id": 1,
+              "shard_number": 0
+            }
+          ]
+        },
+        "answered": 200
+      },
+      {
+        "t": 1798378254.053807,
+        "method": "PUT",
+        "path": "/notify-attach",
+        "authorization": "absent",
+        "body": {
+          "tenant_id": "080c38bdaaa2483da890fc30ae2559da",
+          "preferred_az": "az-1",
+          "stripe_size": null,
+          "shards": [
+            {
+              "node_id": 1,
+              "shard_number": 0
+            }
+          ]
+        },
+        "answered": 200
+      },
+      {
+        "t": 1798378254.053924,
+        "method": "PUT",
+        "path": "/notify-attach",
+        "authorization": "absent",
+        "body": {
+          "tenant_id": "78ff856df545439591579cf21a3f5175",
+          "preferred_az": "az-2",
+          "stripe_size": null,
+          "shards": [
+            {
+              "node_id": 2,
+              "shard_number": 0
+            }
+          ]
+        },
+        "answered": 200
+      }
+    ],
+    "migrate_response": {},
+    "migrate_s": 0.68,
+    "notifications_during_migration": [
+      {
+        "t": 1798378258.575477,
+        "method": "PUT",
+        "path": "/notify-attach",
+        "authorization": "absent",
+        "body": {
+          "tenant_id": "5687611e9dc4480283943c71aaa84f0e",
+          "preferred_az": "az-1",
+          "stripe_size": null,
+          "shards": [
+            {
+              "node_id": 2,
+              "shard_number": 0
+            }
+          ]
+        },
+        "answered": 200
+      },
+      {
+        "t": 1798378259.052279,
+        "method": "PUT",
+        "path": "/notify-attach",
+        "authorization": "absent",
+        "body": {
+          "tenant_id": "343fabe6d79246889d4af16bb4b9112e",
+          "preferred_az": "az-2",
+          "stripe_size": 2048,
+          "shards": [
+            {
+              "node_id": 2,
+              "shard_number": 0
+            },
+            {
+              "node_id": 2,
+              "shard_number": 1
+            }
+          ]
+        },
+        "answered": 200
+      }
+    ],
+    "configure_calls": [
+      {
+        "hook": "/notify-attach",
+        "t": 1798378258.5775669,
+        "configure_s": 0.014,
+        "error": null,
+        "pageserver_connstring": "postgresql://no_user@pageserver2:6400",
+        "shard_stripe_size": null,
+        "safekeeper_connstrings": [
+          "safekeeper4:5454",
+          "safekeeper1:5454",
+          "safekeeper2:5454"
+        ],
+        "safekeepers_generation": 1
+      }
+    ],
+    "writer_during_migration": {
+      "commits_ok": 6286,
+      "commits_ok_with_syncrep_warning": 0,
+      "errors": 0,
+      "first_errors": [],
+      "p50_ms": 0.8,
+      "p99_ms": 3.68,
+      "max_ms": 135.88,
+      "max_gap_between_commits_ms": 135.89
+    },
+    "writer_baseline": {
+      "commits_ok": 2589,
+      "commits_ok_with_syncrep_warning": 0,
+      "errors": 0,
+      "first_errors": [],
+      "p50_ms": 0.79,
+      "p99_ms": 3.32,
+      "max_ms": 57.84,
+      "max_gap_between_commits_ms": 12.09
+    },
+    "reader_errors": [],
+    "postmaster_restarted": false,
+    "compute_status": "running",
+    "compute_pageserver_connstring_now": "postgresql://no_user@pageserver2:6400",
+    "compute_log_pageserver": [
+      "PG:2026-12-27 13:30:54.833 GMT [61] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver1:6400' with protocol version 3 at character 22",
+      "PG:2026-12-27 13:30:54.911 GMT [62] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver1:6400' with protocol version 3",
+      "PG:2026-12-27 13:30:54.938 GMT [63] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver1:6400' with protocol version 3 at character 45",
+      "PG:2026-12-27 13:30:57.922 GMT [79] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver1:6400' with protocol version 3",
+      "PG:2026-12-27 13:30:58.581 GMT [28] LOG:  parameter \"neon.pageserver_connstring\" changed to \"postgresql://no_user@pageserver2:6400\"",
+      "PG:2026-12-27 13:30:58.584 GMT [63] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver2:6400' with protocol version 3"
+    ]
+  }
+}

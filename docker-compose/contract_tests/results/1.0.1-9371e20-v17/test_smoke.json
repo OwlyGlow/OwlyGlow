@@ -1,0 +1,15 @@
+{
+  "test": "test_smoke",
+  "started": "2026-12-27T14:35:17+0100",
+  "writer": {
+    "commits_ok": 3455,
+    "commits_ok_with_syncrep_warning": 0,
+    "errors": 0,
+    "first_errors": [],
+    "p50_ms": 0.73,
+    "p99_ms": 2.51,
+    "max_ms": 16.21,
+    "max_gap_between_commits_ms": 16.21
+  },
+  "timeline_id": "b669c22c97e94b9ca4c13489a26596c8"
+}

@@ -1,0 +1,74 @@
+{
+  "test": "test_f2_notify_attach_failures",
+  "started": "2026-12-27T14:31:04+0100",
+  "results": {
+    "answer_500": {
+      "migrate_response": null,
+      "migrate_error": "408: HTTP 408: {\"msg\":\"Timeout waiting for shard 255faff86b0943af9961a537ef4b498b\"}",
+      "migrate_call_s": 55.0,
+      "notify_calls_in_25s": 9,
+      "call_offsets_s": [
+        0.02,
+        0.03,
+        2.03,
+        6.03,
+        14.04,
+        24.04,
+        34.05,
+        44.06,
+        54.06
+      ],
+      "attached_after": 2,
+      "shard_state": {
+        "is_pending_compute_notification": false,
+        "is_reconciling": true,
+        "is_splitting": false
+      },
+      "resent_after_recovery_in_20s": 1,
+      "pending_after_recovery": false
+    },
+    "answer_423": {
+      "migrate_response": null,
+      "migrate_error": "408: HTTP 408: {\"msg\":\"Timeout waiting for shard cdda65f45e824b75862db3a39ae38995\"}",
+      "migrate_call_s": 55.0,
+      "notify_calls_in_25s": 9,
+      "call_offsets_s": [
+        0.03,
+        0.03,
+        2.03,
+        6.04,
+        14.05,
+        24.05,
+        34.06,
+        44.07,
+        54.08
+      ],
+      "attached_after": 2,
+      "shard_state": {
+        "is_pending_compute_notification": false,
+        "is_reconciling": true,
+        "is_splitting": false
+      },
+      "resent_after_recovery_in_20s": 1,
+      "pending_after_recovery": false
+    },
+    "answer_400": {
+      "migrate_response": null,
+      "migrate_error": "500: HTTP 500: {\"msg\":\"Reconcile error on shard 8b1992860e0d4c7d9745fdaed580fbe4: Non-retryable error 400 Bad Request\"}",
+      "migrate_call_s": 25.0,
+      "notify_calls_in_25s": 2,
+      "call_offsets_s": [
+        0.03,
+        15.01
+      ],
+      "attached_after": 2,
+      "shard_state": {
+        "is_pending_compute_notification": true,
+        "is_reconciling": false,
+        "is_splitting": false
+      },
+      "resent_after_recovery_in_20s": 1,
+      "pending_after_recovery": false
+    }
+  }
+}

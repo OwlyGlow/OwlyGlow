@@ -1,0 +1,149 @@
+{
+  "test": "test_d1_branch_under_load",
+  "started": "2026-12-27T14:56:37+0100",
+  "baseline_parent": {
+    "commits_ok": 4461,
+    "commits_ok_with_syncrep_warning": 0,
+    "errors": 0,
+    "first_errors": [],
+    "p50_ms": 0.74,
+    "p99_ms": 2.78,
+    "max_ms": 15.98,
+    "max_gap_between_commits_ms": 15.98
+  },
+  "runs": [
+    {
+      "lsn": "0/17633D8",
+      "create_s": 0.009,
+      "first_select_after_create_s": 0.977,
+      "parent_during_create": {
+        "commits_ok": 9,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 0.99,
+        "p99_ms": 1.79,
+        "max_ms": 1.79,
+        "max_gap_between_commits_ms": 1.79
+      },
+      "parent_during_create_and_compute_start": {
+        "commits_ok": 566,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 1.32,
+        "p99_ms": 9.14,
+        "max_ms": 16.23,
+        "max_gap_between_commits_ms": 16.23
+      }
+    },
+    {
+      "lsn": "0/17EDA78",
+      "create_s": 0.016,
+      "first_select_after_create_s": 0.787,
+      "parent_during_create": {
+        "commits_ok": 10,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 1.38,
+        "p99_ms": 2.27,
+        "max_ms": 2.27,
+        "max_gap_between_commits_ms": 2.27
+      },
+      "parent_during_create_and_compute_start": {
+        "commits_ok": 340,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 1.66,
+        "p99_ms": 18.99,
+        "max_ms": 27.39,
+        "max_gap_between_commits_ms": 27.39
+      }
+    },
+    {
+      "lsn": "0/1856320",
+      "create_s": 0.044,
+      "first_select_after_create_s": 1.349,
+      "parent_during_create": {
+        "commits_ok": 8,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 3.34,
+        "p99_ms": 28.81,
+        "max_ms": 28.81,
+        "max_gap_between_commits_ms": 8.1
+      },
+      "parent_during_create_and_compute_start": {
+        "commits_ok": 265,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 2.96,
+        "p99_ms": 30.76,
+        "max_ms": 33.95,
+        "max_gap_between_commits_ms": 33.97
+      }
+    },
+    {
+      "lsn": "0/1891370",
+      "create_s": 0.025,
+      "first_select_after_create_s": 2.057,
+      "parent_during_create": {
+        "commits_ok": 3,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 10.95,
+        "p99_ms": 13.35,
+        "max_ms": 13.35,
+        "max_gap_between_commits_ms": 13.36
+      },
+      "parent_during_create_and_compute_start": {
+        "commits_ok": 185,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 7.43,
+        "p99_ms": 41.46,
+        "max_ms": 46.41,
+        "max_gap_between_commits_ms": 46.43
+      }
+    },
+    {
+      "lsn": "0/18AB968",
+      "create_s": 0.203,
+      "first_select_after_create_s": 1.724,
+      "parent_during_create": {
+        "commits_ok": 9,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 19.83,
+        "p99_ms": 48.8,
+        "max_ms": 48.8,
+        "max_gap_between_commits_ms": 48.82
+      },
+      "parent_during_create_and_compute_start": {
+        "commits_ok": 134,
+        "commits_ok_with_syncrep_warning": 0,
+        "errors": 0,
+        "first_errors": [],
+        "p50_ms": 9.85,
+        "p99_ms": 48.8,
+        "max_ms": 55.39,
+        "max_gap_between_commits_ms": 55.4
+      }
+    }
+  ],
+  "summary": {
+    "create_s_median": 0.025,
+    "create_s_max": 0.203,
+    "first_select_s_median": 1.349,
+    "first_select_s_max": 2.057,
+    "parent_max_commit_ms_during_ops": 55.39,
+    "parent_errors_during_ops": 0
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "test": "test_c6_create_slot_under_load",
+  "started": "2026-12-27T14:22:10+0100",
+  "results": {
+    "under_load": {
+      "ok": true,
+      "lsn": "0/16AC8E8",
+      "seconds": 0.007
+    },
+    "writer_during_create": {
+      "commits_ok": 248,
+      "commits_ok_with_syncrep_warning": 0,
+      "errors": 0,
+      "first_errors": [],
+      "p50_ms": 0.71,
+      "p99_ms": 2.33,
+      "max_ms": 11.16,
+      "max_gap_between_commits_ms": 11.16
+    },
+    "behind_long_tx_statement_timeout_5s": {
+      "ok": false,
+      "error": "canceling statement due to statement timeout",
+      "seconds": 5.001
+    },
+    "writer_during_blocked_create": {
+      "commits_ok": 4269,
+      "commits_ok_with_syncrep_warning": 0,
+      "errors": 0,
+      "first_errors": [],
+      "p50_ms": 1.01,
+      "p99_ms": 4.91,
+      "max_ms": 13.85,
+      "max_gap_between_commits_ms": 13.85
+    },
+    "slot_left_after_timeout": null,
+    "blocked_backend_wait": [
+      [
+        69,
+        "Lock",
+        "transactionid"
+      ]
+    ],
+    "behind_long_tx_cancelled": {
+      "ok": false,
+      "error": "canceling statement due to user request",
+      "seconds": 2.009
+    },
+    "slot_left_after_cancel": null,
+    "completes_after_long_tx_commit": {
+      "ok": true,
+      "seconds_total": 2.001,
+      "seconds_after_commit": 0.002
+    },
+    "writer_whole_test": {
+      "commits_ok": 13766,
+      "commits_ok_with_syncrep_warning": 0,
+      "errors": 0,
+      "first_errors": [],
+      "p50_ms": 0.75,
+      "p99_ms": 2.62,
+      "max_ms": 13.85,
+      "max_gap_between_commits_ms": 13.85
+    }
+  }
+}

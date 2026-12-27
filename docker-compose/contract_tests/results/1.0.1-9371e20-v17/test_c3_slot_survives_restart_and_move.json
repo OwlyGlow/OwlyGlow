@@ -1,0 +1,162 @@
+{
+  "test": "test_c3_slot_survives_restart_and_move",
+  "started": "2026-12-27T14:15:27+0100",
+  "results": {
+    "slot_created": {
+      "slot_name": "c3_slot",
+      "active": false,
+      "restart_lsn": "0/15A53C8",
+      "confirmed_flush_lsn": "0/15A5400",
+      "wal_status": "reserved",
+      "safe_wal_size": null,
+      "invalidation_reason": null
+    },
+    "fresh_slot_consume_then_SIGKILL": {
+      "consumed": 100,
+      "slot_before": {
+        "slot_name": "c3_fresh",
+        "active": false,
+        "restart_lsn": "0/15A5688",
+        "confirmed_flush_lsn": "0/15A8C40",
+        "wal_status": "reserved",
+        "safe_wal_size": null,
+        "invalidation_reason": null
+      },
+      "slot_after": {
+        "slot_name": "c3_fresh",
+        "active": false,
+        "restart_lsn": "0/15A5688",
+        "confirmed_flush_lsn": "0/15A56C0",
+        "wal_status": "reserved",
+        "safe_wal_size": null,
+        "invalidation_reason": null
+      },
+      "redelivered_rows": 100,
+      "position_kept": false
+    },
+    "docker_restart_SIGTERM": {
+      "stop_result": {
+        "seconds": 0.47
+      },
+      "stop_and_start_s": 0.62,
+      "slot_before_stop": {
+        "slot_name": "c3_slot",
+        "active": false,
+        "restart_lsn": "0/15AA1D0",
+        "confirmed_flush_lsn": "0/15AEB38",
+        "wal_status": "reserved",
+        "safe_wal_size": null,
+        "invalidation_reason": null
+      },
+      "slot_after_start": {
+        "slot_name": "c3_slot",
+        "active": false,
+        "restart_lsn": "0/15AA1D0",
+        "confirmed_flush_lsn": "0/15AEB38",
+        "wal_status": "reserved",
+        "safe_wal_size": null,
+        "invalidation_reason": null
+      },
+      "marker": 201,
+      "pending_after_start": [
+        201,
+        201,
+        1
+      ],
+      "position_kept": true,
+      "redelivered_rows": 0
+    },
+    "terminate_then_new_container": {
+      "stop_result": {
+        "lsn": "0/15B67A0"
+      },
+      "stop_and_start_s": 0.74,
+      "slot_before_stop": {
+        "slot_name": "c3_slot",
+        "active": false,
+        "restart_lsn": "0/15B02B0",
+        "confirmed_flush_lsn": "0/15B62D0",
+        "wal_status": "reserved",
+        "safe_wal_size": null,
+        "invalidation_reason": null
+      },
+      "slot_after_start": {
+        "slot_name": "c3_slot",
+        "active": false,
+        "restart_lsn": "0/15B02B0",
+        "confirmed_flush_lsn": "0/15B62D0",
+        "wal_status": "reserved",
+        "safe_wal_size": null,
+        "invalidation_reason": null
+      },
+      "marker": 302,
+      "pending_after_start": [
+        302,
+        302,
+        1
+      ],
+      "position_kept": true,
+      "redelivered_rows": 0
+    },
+    "SIGKILL_then_new_container": {
+      "stop_result": null,
+      "stop_and_start_s": 0.72,
+      "slot_before_stop": {
+        "slot_name": "c3_slot",
+        "active": false,
+        "restart_lsn": "0/15B7DE8",
+        "confirmed_flush_lsn": "0/15BD3D0",
+        "wal_status": "reserved",
+        "safe_wal_size": null,
+        "invalidation_reason": null
+      },
+      "slot_after_start": {
+        "slot_name": "c3_slot",
+        "active": false,
+        "restart_lsn": "0/15B7DE8",
+        "confirmed_flush_lsn": "0/15BD3D0",
+        "wal_status": "reserved",
+        "safe_wal_size": null,
+        "invalidation_reason": null
+      },
+      "marker": 403,
+      "pending_after_start": [
+        403,
+        403,
+        1
+      ],
+      "position_kept": true,
+      "redelivered_rows": 0
+    },
+    "checkpoint_then_SIGKILL_new_container": {
+      "stop_result": null,
+      "stop_and_start_s": 0.86,
+      "slot_before_stop": {
+        "slot_name": "c3_slot",
+        "active": false,
+        "restart_lsn": "0/15BEDF8",
+        "confirmed_flush_lsn": "0/15C5DD0",
+        "wal_status": "reserved",
+        "safe_wal_size": null,
+        "invalidation_reason": null
+      },
+      "slot_after_start": {
+        "slot_name": "c3_slot",
+        "active": false,
+        "restart_lsn": "0/15BEDF8",
+        "confirmed_flush_lsn": "0/15C5DD0",
+        "wal_status": "reserved",
+        "safe_wal_size": null,
+        "invalidation_reason": null
+      },
+      "marker": 504,
+      "pending_after_start": [
+        504,
+        504,
+        1
+      ],
+      "position_kept": true,
+      "redelivered_rows": 0
+    }
+  }
+}

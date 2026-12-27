@@ -1,0 +1,832 @@
+{
+  "test": "test_f1_topology_detection_a",
+  "started": "2026-12-27T14:30:38+0100",
+  "results": {
+    "storage_controller_status (127.0.0.1:11234 is topology b's; none in topology a)": "n/a",
+    "pageserver GET /v1/status": {
+      "status": 200,
+      "body": {
+        "id": 1234
+      }
+    },
+    "pageserver GET /v1/tenant": {
+      "status": 200,
+      "body": [
+        {
+          "id": "0bcac2a74d004b568755b0fb690fa01f",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "1463ae5596bc49b9a2b3231ad6ae7d4b",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "1e328419f4534fc1bf4491b2104377cd",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "2017209a83ec4aea9f0c3760bd01d62e",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "2058711c28304c38857813e76966c287",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "31f84726618b470abce6dad4156c6858",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "4dde91bb31654c73945bc88737fc683b",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "4ef61f85db4a45319841ebc40425712c",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "5eb82e7b7b964a46800539941a879fca",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "5f1aba657ee24a7e9e5ee9bba5cb8f44",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "663123fc05004b9088765b0f0bc6e128",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "6d2550bae2cb4521aac6276edb867141",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "81f35c606ff3490dba6d6faa2d40b259",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "8212d923d5ca4db6815324258ce07d50",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "8375e5a9d15a4b3d94b7d041f6825472",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "88d4e46b24ca4c90b727ef21ebb6e236",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "8bd6d707dc964dd7999159b04113b988",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "92573acf0bc64fb98bfde25a1b40d5a9",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "927839f62fd14c48ac117fe8916e1b97",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "972b7a0ded794f669ae2d8f8ace5380f",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "9c0eed66ffd64d87bbc3047a1e0e6af6",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "9ffef18c61684a3ea62dd589204be484",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "a1348784045e4b4d953e8daae2f7ad34",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "b60587f8b4fd46f68d092be866c0a556",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "b67e5af5a91d4d5ba60564ec9f8c378a",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "b77383798a244647b41a0e7f167e6879",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "b849afcf41d44590ae768e0086c0ed6d",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "ba0b3d1ee61d49f6825c3d21bd7b01a2",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "bcd97250eb2342a88d95f7e6c41c3207",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "cfea12e944484d9f9beb6530c8e6a6ef",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "df18a85a291343df938aa1f6d1444e7f",
+          "state": {
+            "slug": "Attaching"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "maybe"
+          },
+          "generation": 1
+        },
+        {
+          "id": "ee377c1b83524db39bbf3b07043a4c9c",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        },
+        {
+          "id": "fee407e2fe604af7a24fc3df0b0ad91a",
+          "state": {
+            "slug": "Active"
+          },
+          "current_physical_size": null,
+          "attachment_status": {
+            "slug": "attached"
+          },
+          "generation": 1
+        }
+      ]
+    },
+    "pageserver GET /v1/tenant/{t}": {
+      "status": 200,
+      "body": {
+        "id": "df18a85a291343df938aa1f6d1444e7f",
+        "state": {
+          "slug": "Active"
+        },
+        "current_physical_size": 0,
+        "attachment_status": {
+          "slug": "attached"
+        },
+        "generation": 1,
+        "walredo": {
+          "last_redo_at": null,
+          "process": null
+        },
+        "timelines": []
+      }
+    },
+    "pageserver GET /v1/tenant/{t}/location_config": {
+      "status": 404,
+      "body": "HTTP 404: {\"msg\":\"page not found\"}"
+    },
+    "pageserver GET /v1/location_config": {
+      "status": 200,
+      "body": {
+        "tenant_shards": [
+          [
+            "0bcac2a74d004b568755b0fb690fa01f",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "1463ae5596bc49b9a2b3231ad6ae7d4b",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "1e328419f4534fc1bf4491b2104377cd",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "2017209a83ec4aea9f0c3760bd01d62e",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "2058711c28304c38857813e76966c287",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {
+                "checkpoint_distance": 1048576,
+                "gc_horizon": 0,
+                "gc_period": "0s",
+                "pitr_interval": "0s",
+                "lsn_lease_length": "30s"
+              }
+            }
+          ],
+          [
+            "31f84726618b470abce6dad4156c6858",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "4dde91bb31654c73945bc88737fc683b",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "4ef61f85db4a45319841ebc40425712c",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "5eb82e7b7b964a46800539941a879fca",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "5f1aba657ee24a7e9e5ee9bba5cb8f44",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "663123fc05004b9088765b0f0bc6e128",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "6d2550bae2cb4521aac6276edb867141",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "81f35c606ff3490dba6d6faa2d40b259",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {
+                "checkpoint_distance": 4194304
+              }
+            }
+          ],
+          [
+            "8212d923d5ca4db6815324258ce07d50",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "8375e5a9d15a4b3d94b7d041f6825472",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "88d4e46b24ca4c90b727ef21ebb6e236",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "8bd6d707dc964dd7999159b04113b988",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "92573acf0bc64fb98bfde25a1b40d5a9",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "927839f62fd14c48ac117fe8916e1b97",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "972b7a0ded794f669ae2d8f8ace5380f",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "9c0eed66ffd64d87bbc3047a1e0e6af6",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "9ffef18c61684a3ea62dd589204be484",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "a1348784045e4b4d953e8daae2f7ad34",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "b60587f8b4fd46f68d092be866c0a556",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "b67e5af5a91d4d5ba60564ec9f8c378a",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "b77383798a244647b41a0e7f167e6879",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "b849afcf41d44590ae768e0086c0ed6d",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "ba0b3d1ee61d49f6825c3d21bd7b01a2",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "bcd97250eb2342a88d95f7e6c41c3207",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "cfea12e944484d9f9beb6530c8e6a6ef",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "df18a85a291343df938aa1f6d1444e7f",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "ee377c1b83524db39bbf3b07043a4c9c",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ],
+          [
+            "fee407e2fe604af7a24fc3df0b0ad91a",
+            {
+              "mode": "AttachedSingle",
+              "generation": 1,
+              "secondary_conf": null,
+              "shard_number": 0,
+              "shard_count": 0,
+              "shard_stripe_size": 2048,
+              "tenant_conf": {}
+            }
+          ]
+        ]
+      }
+    },
+    "pageserver GET /v1/utilization": {
+      "status": 200,
+      "body": {
+        "disk_usage_bytes": 864161148928,
+        "free_space_bytes": 130449006592,
+        "disk_wanted_bytes": 841965568,
+        "disk_usable_pct": 80,
+        "shard_count": 33,
+        "max_shard_count": 2500,
+        "utilization_score": 13200,
+        "captured_at": "2026-12-27T13:30:38.034Z"
+      }
+    },
+    "pageserver GET /control/v1/node": {
+      "status": 404,
+      "body": "HTTP 404: {\"msg\":\"page not found\"}"
+    }
+  }
+}

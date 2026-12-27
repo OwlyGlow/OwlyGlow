@@ -1,0 +1,238 @@
+{
+  "test": "test_f2_notify_safekeepers",
+  "started": "2026-12-27T14:34:29+0100",
+  "results": {
+    "timeline_create_response_safekeepers": {
+      "tenant_id": "3fc6ceece902442ba2c3d8602b64e4e4",
+      "timeline_id": "74262f390e9d483788caa3431cde445c",
+      "generation": 1,
+      "safekeepers": [
+        {
+          "id": 4,
+          "hostname": "safekeeper4"
+        },
+        {
+          "id": 1,
+          "hostname": "safekeeper1"
+        },
+        {
+          "id": 2,
+          "hostname": "safekeeper2"
+        }
+      ]
+    },
+    "neon_safekeepers_before": "g#1:safekeeper4:5454,safekeeper1:5454,safekeeper2:5454",
+    "migrate_response": null,
+    "new_sk_set": [
+      4,
+      1,
+      3
+    ],
+    "migrate_s": 2.23,
+    "notifications": [
+      {
+        "t": 1798378474.269577,
+        "method": "PUT",
+        "path": "/notify-safekeepers",
+        "authorization": "absent",
+        "body": {
+          "tenant_id": "3fc6ceece902442ba2c3d8602b64e4e4",
+          "timeline_id": "74262f390e9d483788caa3431cde445c",
+          "generation": 1,
+          "safekeepers": [
+            {
+              "id": 4,
+              "hostname": "safekeeper4"
+            },
+            {
+              "id": 1,
+              "hostname": "safekeeper1"
+            },
+            {
+              "id": 2,
+              "hostname": "safekeeper2"
+            }
+          ]
+        },
+        "answered": 200
+      },
+      {
+        "t": 1798378474.2843661,
+        "method": "PUT",
+        "path": "/notify-safekeepers",
+        "authorization": "absent",
+        "body": {
+          "tenant_id": "3fc6ceece902442ba2c3d8602b64e4e4",
+          "timeline_id": "74262f390e9d483788caa3431cde445c",
+          "generation": 2,
+          "safekeepers": [
+            {
+              "id": 4,
+              "hostname": "safekeeper4"
+            },
+            {
+              "id": 1,
+              "hostname": "safekeeper1"
+            },
+            {
+              "id": 2,
+              "hostname": "safekeeper2"
+            },
+            {
+              "id": 3,
+              "hostname": "safekeeper3"
+            }
+          ]
+        },
+        "answered": 200
+      },
+      {
+        "t": 1798378475.4597619,
+        "method": "PUT",
+        "path": "/notify-safekeepers",
+        "authorization": "absent",
+        "body": {
+          "tenant_id": "3fc6ceece902442ba2c3d8602b64e4e4",
+          "timeline_id": "74262f390e9d483788caa3431cde445c",
+          "generation": 3,
+          "safekeepers": [
+            {
+              "id": 4,
+              "hostname": "safekeeper4"
+            },
+            {
+              "id": 1,
+              "hostname": "safekeeper1"
+            },
+            {
+              "id": 3,
+              "hostname": "safekeeper3"
+            }
+          ]
+        },
+        "answered": 200
+      }
+    ],
+    "configure_calls": [
+      {
+        "hook": "/notify-safekeepers",
+        "t": 1798378474.270916,
+        "configure_s": 0.011,
+        "error": null,
+        "pageserver_connstring": "postgresql://no_user@pageserver1:6400",
+        "shard_stripe_size": null,
+        "safekeeper_connstrings": [
+          "safekeeper4:5454",
+          "safekeeper1:5454",
+          "safekeeper2:5454"
+        ],
+        "safekeepers_generation": 1
+      },
+      {
+        "hook": "/notify-safekeepers",
+        "t": 1798378474.285621,
+        "configure_s": 1.025,
+        "error": null,
+        "pageserver_connstring": "postgresql://no_user@pageserver1:6400",
+        "shard_stripe_size": null,
+        "safekeeper_connstrings": [
+          "safekeeper4:5454",
+          "safekeeper1:5454",
+          "safekeeper2:5454",
+          "safekeeper3:5454"
+        ],
+        "safekeepers_generation": 2
+      },
+      {
+        "hook": "/notify-safekeepers",
+        "t": 1798378475.464449,
+        "configure_s": 1.024,
+        "error": null,
+        "pageserver_connstring": "postgresql://no_user@pageserver1:6400",
+        "shard_stripe_size": null,
+        "safekeeper_connstrings": [
+          "safekeeper4:5454",
+          "safekeeper1:5454",
+          "safekeeper3:5454"
+        ],
+        "safekeepers_generation": 3
+      }
+    ],
+    "neon_safekeepers_after": "g#3:safekeeper4:5454,safekeeper1:5454,safekeeper3:5454",
+    "writer_during": {
+      "commits_ok": 7591,
+      "commits_ok_with_syncrep_warning": 0,
+      "errors": 0,
+      "first_errors": [],
+      "p50_ms": 0.75,
+      "p99_ms": 2.56,
+      "max_ms": 1172.21,
+      "max_gap_between_commits_ms": 1172.22
+    },
+    "writer_baseline": {
+      "commits_ok": 2624,
+      "commits_ok_with_syncrep_warning": 0,
+      "errors": 0,
+      "first_errors": [],
+      "p50_ms": 0.85,
+      "p99_ms": 2.25,
+      "max_ms": 21.2,
+      "max_gap_between_commits_ms": 11.59
+    },
+    "postmaster_restarted": false,
+    "walproposer_log": [
+      "PG:2026-12-27 13:34:34.287 GMT [48] FATAL:  [WP] restarting walproposer to change safekeeper list from g#1:safekeeper4:5454,safekeeper1:5454,safekeeper2:5454 to g#2:safekeeper4:5454,safekeeper1:5454,safekeeper2:5454,safekeeper3:5454",
+      "PG:2026-12-27 13:34:35.466 GMT [72] FATAL:  [WP] restarting walproposer to change safekeeper list from g#2:safekeeper4:5454,safekeeper1:5454,safekeeper2:5454,safekeeper3:5454 to g#3:safekeeper4:5454,safekeeper1:5454,safekeeper3:5454"
+    ],
+    "timeline_on_storcon": {
+      "status": 200,
+      "body": {
+        "shards": [
+          {
+            "tenant_id": "3fc6ceece902442ba2c3d8602b64e4e4",
+            "timeline_id": "74262f390e9d483788caa3431cde445c",
+            "ancestor_timeline_id": null,
+            "ancestor_lsn": null,
+            "last_record_lsn": "0/1883038",
+            "prev_record_lsn": "0/1883008",
+            "applied_gc_cutoff_lsn": "0/14FADC8",
+            "min_readable_lsn": "0/14FADC8",
+            "disk_consistent_lsn": "0/14FAE40",
+            "remote_consistent_lsn": "0/14FAE40",
+            "remote_consistent_lsn_visible": "0/14FAE40",
+            "initdb_lsn": "0/14FADC8",
+            "current_logical_size": 25305088,
+            "current_logical_size_is_accurate": true,
+            "directory_entries_counts": [
+              4,
+              0,
+              70,
+              0,
+              1,
+              1,
+              1,
+              0
+            ],
+            "current_physical_size": 23461888,
+            "current_logical_size_non_incremental": null,
+            "pitr_history_size": 25702456,
+            "within_ancestor_pitr": false,
+            "timeline_dir_layer_file_size_sum": null,
+            "wal_source_connstr": "postgresql://safekeeper1:5454",
+            "last_received_msg_lsn": "0/1883038",
+            "last_received_msg_ts": 1798378482494167,
+            "pg_version": 17,
+            "state": "Active",
+            "walreceiver_status": " (update 2026-12-27 13:34:42): streaming WAL from node 1, commit|streaming Lsn: 0/1883038|0/1883038, safekeeper candidates (id|update_time|commit_lsn): [(3|13:34:42|0/186BCF8), (2|13:34:34|0/168C440), (4|13:34:41|0/182DFE8), (1|13:34:42|0/186BCF8)]",
+            "is_archived": false,
+            "rel_size_migration": "legacy",
+            "rel_size_migrated_at": null,
+            "is_invisible": false,
+            "image_consistent_lsn": "0/14FADC7"
+          }
+        ],
+        "image_consistent_lsn": "0/14FADC7"
+      }
+    }
+  }
+}

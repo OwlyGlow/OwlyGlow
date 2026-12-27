@@ -1,0 +1,118 @@
+{
+  "test": "test_a1_fence_timeline_b-idle",
+  "started": "2026-12-27T13:47:39+0100",
+  "neon_safekeepers": "g#1:safekeeper3:5454,safekeeper4:5454,safekeeper1:5454",
+  "sk_before": [
+    {
+      "sk": 1,
+      "term": 1,
+      "last_log_term": 1,
+      "flush_lsn": "0/15AFE30",
+      "commit_lsn": "0/15AFE30"
+    },
+    {
+      "sk_id": 2,
+      "error": "HTTP 404: {\"msg\":\"NotFound: timeline cf2501f63ff54dbaa8fef8755a6b54c1/27ed721232704e69806f9db59389bf78 not found\"}"
+    },
+    {
+      "sk": 3,
+      "term": 1,
+      "last_log_term": 1,
+      "flush_lsn": "0/15AFE30",
+      "commit_lsn": "0/15AFE30"
+    },
+    {
+      "sk": 4,
+      "term": 1,
+      "last_log_term": 1,
+      "flush_lsn": "0/15AFE30",
+      "commit_lsn": "0/15AFE30"
+    }
+  ],
+  "fence_result": {
+    "lsn": "0/15AFE30",
+    "fence_term": 2,
+    "previous_last_log_term": 1,
+    "safekeepers_with_fence_term": [
+      1,
+      3,
+      4
+    ],
+    "failed_attempts": []
+  },
+  "fence_duration_s": 3.563,
+  "sk_after_20s": [
+    {
+      "sk": 1,
+      "term": 3,
+      "last_log_term": 2,
+      "flush_lsn": "0/15AFE30",
+      "commit_lsn": "0/15AFE30"
+    },
+    {
+      "sk_id": 2,
+      "error": "HTTP 404: {\"msg\":\"NotFound: timeline cf2501f63ff54dbaa8fef8755a6b54c1/27ed721232704e69806f9db59389bf78 not found\"}"
+    },
+    {
+      "sk": 3,
+      "term": 3,
+      "last_log_term": 2,
+      "flush_lsn": "0/15AFE30",
+      "commit_lsn": "0/15AFE30"
+    },
+    {
+      "sk": 4,
+      "term": 3,
+      "last_log_term": 2,
+      "flush_lsn": "0/15AFE30",
+      "commit_lsn": "0/15AFE30"
+    }
+  ],
+  "commits_confirmed_started_after_fence": 0,
+  "commits_confirmed_after_fence_with_syncrep_warning": 0,
+  "syncrep_warnings_whole_test": 0,
+  "writer_after_fence": {
+    "commits_ok": 0,
+    "commits_ok_with_syncrep_warning": 0,
+    "errors": 177,
+    "first_errors": [
+      "connection to server at \"127.0.0.1\", port 53281 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?",
+      "connection to server at \"127.0.0.1\", port 53281 failed: FATAL:  the database system is in recovery mode",
+      "connection to server at \"127.0.0.1\", port 53281 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+      "server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request."
+    ]
+  },
+  "writer_short_timeout_after_fence": {
+    "commits_ok": 0,
+    "commits_ok_with_syncrep_warning": 0,
+    "errors": 178,
+    "first_errors": [
+      "canceling statement due to statement timeout",
+      "connection to server at \"127.0.0.1\", port 53281 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?",
+      "connection to server at \"127.0.0.1\", port 53281 failed: FATAL:  the database system is in recovery mode",
+      "connection to server at \"127.0.0.1\", port 53281 failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+      "server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request."
+    ]
+  },
+  "old_compute_log": [
+    "PG:2026-12-27 12:48:08.510 GMT [38] LOG:  [WP] walproposer elected in term 1, epochStartLsn 0/14FAE40, donor safekeeper3:5454, truncate_lsn 0/14FAE40",
+    "PG:2026-12-27 12:48:15.207 GMT [38] FATAL:  [WP] WAL acceptor safekeeper1:5454 with term 2 rejected our request, our term 1, meaning another compute is running at the same time, and it conflicts with us",
+    "PG:2026-12-27 12:48:15.271 GMT [29] LOG:  background worker \"WAL proposer\" (PID 38) exited with exit code 1",
+    "PG:2026-12-27 12:48:16.428 GMT [68] LOG:  [WP] walproposer elected in term 3, epochStartLsn 0/15AFE30, donor safekeeper4:5454, truncate_lsn 0/15AFE30",
+    "PG:2026-12-27 12:48:16.428 GMT [68] PANIC:  [WP] collected propTermStartLsn 0/15AFE30, but basebackup LSN 0/14FAE40",
+    "PG:2026-12-27 12:48:16.710 GMT [29] LOG:  shutting down because \"restart_after_crash\" is off",
+    "2026-12-27T12:48:16.870722Z  INFO Postgres exited with code exit status: 1, shutting down",
+    "2026-12-27T12:48:16.870910Z  INFO Postgres exited abnormally (Some(1)) without a termination request, not syncing safekeepers",
+    "2026-12-27T12:48:17.213108Z  INFO shutting down tracing",
+    "2026-12-27T12:48:17.227179Z  INFO shutting down"
+  ],
+  "old_compute_container_running": false,
+  "confirmed": {
+    "writer_log": 0,
+    "writer_short_timeout": 0
+  },
+  "confirmed_missing_from_fence_lsn": {
+    "writer_log": [],
+    "writer_short_timeout": []
+  }
+}

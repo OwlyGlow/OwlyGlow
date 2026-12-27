@@ -1,0 +1,173 @@
+{
+  "test": "test_a3_last_committed_lsn",
+  "started": "2026-12-27T13:49:47+0100",
+  "runs": [
+    {
+      "sk": [
+        {
+          "sk": 1,
+          "term": 2,
+          "last_log_term": 2,
+          "flush_lsn": "0/15F10C0",
+          "commit_lsn": "0/15F10C0"
+        },
+        {
+          "sk": 2,
+          "term": 2,
+          "last_log_term": 2,
+          "flush_lsn": "0/15F10C0",
+          "commit_lsn": "0/15F10C0"
+        },
+        {
+          "sk": 3,
+          "term": 2,
+          "last_log_term": 2,
+          "flush_lsn": "0/15F10C0",
+          "commit_lsn": "0/15F10C0"
+        }
+      ],
+      "max_commit_lsn": "0/15F10C0",
+      "quorum_flush_lsn": "0/15F10C0",
+      "pageserver_last_record_lsn_after_kill": "0/15F10C0",
+      "quorum_flush_reachable_before_sync": true,
+      "sync_safekeepers_lsn": "0/15F10C0",
+      "confirmed": 991,
+      "confirmed_missing_at_max_commit_lsn": 0,
+      "confirmed_missing_at_quorum_flush_lsn": 0
+    },
+    {
+      "sk": [
+        {
+          "sk": 1,
+          "term": 2,
+          "last_log_term": 2,
+          "flush_lsn": "0/161AD30",
+          "commit_lsn": "0/161AD30"
+        },
+        {
+          "sk": 2,
+          "term": 2,
+          "last_log_term": 2,
+          "flush_lsn": "0/161AD30",
+          "commit_lsn": "0/161AD30"
+        },
+        {
+          "sk": 3,
+          "term": 2,
+          "last_log_term": 2,
+          "flush_lsn": "0/161AD30",
+          "commit_lsn": "0/161AD30"
+        }
+      ],
+      "max_commit_lsn": "0/161AD30",
+      "quorum_flush_lsn": "0/161AD30",
+      "pageserver_last_record_lsn_after_kill": "0/161AD30",
+      "quorum_flush_reachable_before_sync": true,
+      "sync_safekeepers_lsn": "0/161AD30",
+      "confirmed": 1575,
+      "confirmed_missing_at_max_commit_lsn": 0,
+      "confirmed_missing_at_quorum_flush_lsn": 0
+    },
+    {
+      "sk": [
+        {
+          "sk": 1,
+          "term": 2,
+          "last_log_term": 2,
+          "flush_lsn": "0/15C6EB8",
+          "commit_lsn": "0/15C6EB8"
+        },
+        {
+          "sk": 2,
+          "term": 2,
+          "last_log_term": 2,
+          "flush_lsn": "0/15C6EB8",
+          "commit_lsn": "0/15C6EB8"
+        },
+        {
+          "sk": 3,
+          "term": 2,
+          "last_log_term": 2,
+          "flush_lsn": "0/15C6EB8",
+          "commit_lsn": "0/15C6EB8"
+        }
+      ],
+      "max_commit_lsn": "0/15C6EB8",
+      "quorum_flush_lsn": "0/15C6EB8",
+      "pageserver_last_record_lsn_after_kill": "0/15C6EB8",
+      "quorum_flush_reachable_before_sync": true,
+      "sync_safekeepers_lsn": "0/15C6EB8",
+      "confirmed": 402,
+      "confirmed_missing_at_max_commit_lsn": 0,
+      "confirmed_missing_at_quorum_flush_lsn": 0
+    },
+    {
+      "sk": [
+        {
+          "sk": 1,
+          "term": 2,
+          "last_log_term": 2,
+          "flush_lsn": "0/15BE388",
+          "commit_lsn": "0/15BE388"
+        },
+        {
+          "sk": 2,
+          "term": 2,
+          "last_log_term": 2,
+          "flush_lsn": "0/15BE388",
+          "commit_lsn": "0/15BE388"
+        },
+        {
+          "sk": 3,
+          "term": 2,
+          "last_log_term": 2,
+          "flush_lsn": "0/15BE388",
+          "commit_lsn": "0/15BE388"
+        }
+      ],
+      "max_commit_lsn": "0/15BE388",
+      "quorum_flush_lsn": "0/15BE388",
+      "pageserver_last_record_lsn_after_kill": "0/15BE388",
+      "quorum_flush_reachable_before_sync": true,
+      "sync_safekeepers_lsn": "0/15BE388",
+      "confirmed": 279,
+      "confirmed_missing_at_max_commit_lsn": 0,
+      "confirmed_missing_at_quorum_flush_lsn": 0
+    },
+    {
+      "sk": [
+        {
+          "sk": 1,
+          "term": 2,
+          "last_log_term": 2,
+          "flush_lsn": "0/15B6ED8",
+          "commit_lsn": "0/15B6ED8"
+        },
+        {
+          "sk": 2,
+          "term": 2,
+          "last_log_term": 2,
+          "flush_lsn": "0/15B6ED8",
+          "commit_lsn": "0/15B6ED8"
+        },
+        {
+          "sk": 3,
+          "term": 2,
+          "last_log_term": 2,
+          "flush_lsn": "0/15B6ED8",
+          "commit_lsn": "0/15B6ED8"
+        }
+      ],
+      "max_commit_lsn": "0/15B6ED8",
+      "quorum_flush_lsn": "0/15B6ED8",
+      "pageserver_last_record_lsn_after_kill": "0/15B6ED8",
+      "quorum_flush_reachable_before_sync": true,
+      "sync_safekeepers_lsn": "0/15B6ED8",
+      "confirmed": 175,
+      "confirmed_missing_at_max_commit_lsn": 0,
+      "confirmed_missing_at_quorum_flush_lsn": 0
+    }
+  ],
+  "max_commit_lsn_lost_confirmed_commits": 0,
+  "quorum_flush_lsn_lost_confirmed_commits": 0
+}

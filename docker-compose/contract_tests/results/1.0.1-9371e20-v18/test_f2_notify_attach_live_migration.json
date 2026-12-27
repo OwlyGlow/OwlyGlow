@@ -1,0 +1,115 @@
+{
+  "test": "test_f2_notify_attach_live_migration",
+  "started": "2026-12-27T15:05:21+0100",
+  "results": {
+    "timeline_create_response_safekeepers": {
+      "tenant_id": "96f48a3c5aff492d8ec617f1fb045343",
+      "timeline_id": "e3e6b9ea6eaa4b23b052f1c7556b321a",
+      "generation": 1,
+      "safekeepers": [
+        {
+          "id": 4,
+          "hostname": "safekeeper4"
+        },
+        {
+          "id": 1,
+          "hostname": "safekeeper1"
+        },
+        {
+          "id": 2,
+          "hostname": "safekeeper2"
+        }
+      ]
+    },
+    "notifications_at_creation": [
+      {
+        "t": 1798380321.165057,
+        "method": "PUT",
+        "path": "/notify-attach",
+        "authorization": "absent",
+        "body": {
+          "tenant_id": "96f48a3c5aff492d8ec617f1fb045343",
+          "preferred_az": "az-1",
+          "stripe_size": null,
+          "shards": [
+            {
+              "node_id": 1,
+              "shard_number": 0
+            }
+          ]
+        },
+        "answered": 200
+      }
+    ],
+    "migrate_response": {},
+    "migrate_s": 0.683,
+    "notifications_during_migration": [
+      {
+        "t": 1798380326.887446,
+        "method": "PUT",
+        "path": "/notify-attach",
+        "authorization": "absent",
+        "body": {
+          "tenant_id": "96f48a3c5aff492d8ec617f1fb045343",
+          "preferred_az": "az-1",
+          "stripe_size": null,
+          "shards": [
+            {
+              "node_id": 2,
+              "shard_number": 0
+            }
+          ]
+        },
+        "answered": 200
+      }
+    ],
+    "configure_calls": [
+      {
+        "hook": "/notify-attach",
+        "t": 1798380326.889566,
+        "configure_s": 0.015,
+        "error": null,
+        "pageserver_connstring": "postgresql://no_user@pageserver2:6400",
+        "shard_stripe_size": null,
+        "safekeeper_connstrings": [
+          "safekeeper4:5454",
+          "safekeeper1:5454",
+          "safekeeper2:5454"
+        ],
+        "safekeepers_generation": 1
+      }
+    ],
+    "writer_during_migration": {
+      "commits_ok": 5978,
+      "commits_ok_with_syncrep_warning": 0,
+      "errors": 0,
+      "first_errors": [],
+      "p50_ms": 0.87,
+      "p99_ms": 4.5,
+      "max_ms": 14.51,
+      "max_gap_between_commits_ms": 14.51
+    },
+    "writer_baseline": {
+      "commits_ok": 2400,
+      "commits_ok_with_syncrep_warning": 0,
+      "errors": 0,
+      "first_errors": [],
+      "p50_ms": 0.88,
+      "p99_ms": 3.2,
+      "max_ms": 69.71,
+      "max_gap_between_commits_ms": 14.12
+    },
+    "reader_errors": [],
+    "postmaster_restarted": false,
+    "compute_status": "running",
+    "compute_pageserver_connstring_now": "postgresql://no_user@pageserver2:6400",
+    "compute_log_pageserver": [
+      "PG:2026-12-27 14:05:23.163 GMT [62] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver1:6400' with protocol version 3",
+      "PG:2026-12-27 14:05:23.222 GMT [63] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver1:6400' with protocol version 3",
+      "PG:2026-12-27 14:05:23.237 GMT [65] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver1:6400' with protocol version 3 at character 45",
+      "PG:2026-12-27 14:05:26.236 GMT [80] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver1:6400' with protocol version 3 at character 8",
+      "PG:2026-12-27 14:05:26.898 GMT [29] LOG:  parameter \"neon.pageserver_connstring\" changed to \"postgresql://no_user@pageserver2:6400\"",
+      "PG:2026-12-27 14:05:27.238 GMT [65] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver2:6400' with protocol version 3"
+    ]
+  }
+}

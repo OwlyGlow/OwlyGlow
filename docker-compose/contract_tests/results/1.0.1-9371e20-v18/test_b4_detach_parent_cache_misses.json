@@ -1,0 +1,86 @@
+{
+  "test": "test_b4_detach_parent_cache_misses",
+  "started": "2026-12-27T14:44:42+0100",
+  "results": {
+    "detach_s": 1.136,
+    "reparented": [],
+    "reader_baseline": {
+      "reads": 2746,
+      "errors": [],
+      "p50_ms": 0.62,
+      "max_ms": 45.36
+    },
+    "reader_during_detach": {
+      "reads": 4539,
+      "errors": [],
+      "p50_ms": 0.69,
+      "max_ms": 29.17
+    },
+    "writer_baseline": {
+      "commits_ok": 3486,
+      "commits_ok_with_syncrep_warning": 0,
+      "errors": 0,
+      "first_errors": [],
+      "p50_ms": 0.94,
+      "p99_ms": 3.59,
+      "max_ms": 11.22,
+      "max_gap_between_commits_ms": 11.23
+    },
+    "writer_during_detach": {
+      "commits_ok": 2849,
+      "commits_ok_with_syncrep_warning": 0,
+      "errors": 0,
+      "first_errors": [],
+      "p50_ms": 0.99,
+      "p99_ms": 3.89,
+      "max_ms": 25.48,
+      "max_gap_between_commits_ms": 25.49
+    },
+    "pg_stat_database_blks_read_hit": [
+      8373,
+      255963
+    ],
+    "table_size": "59 MB",
+    "lfc": [
+      [
+        "neon.file_cache_chunk_size",
+        "128"
+      ],
+      [
+        "neon.file_cache_path",
+        "file.cache"
+      ],
+      [
+        "neon.file_cache_prewarm_batch",
+        "64"
+      ],
+      [
+        "neon.file_cache_prewarm_limit",
+        "2147483647"
+      ],
+      [
+        "neon.file_cache_size_limit",
+        "0"
+      ],
+      [
+        "shared_buffers",
+        "2048"
+      ]
+    ],
+    "pageserver_reset_window": {
+      "reset_seen": true,
+      "first_shutdown": "2026-12-27T13:44:52.882684Z",
+      "reactivated": "2026-12-27T13:44:52.892493Z"
+    },
+    "parent_compute_pageserver_log": [
+      "PG:2026-12-27 13:44:45.050 GMT [64] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver:6400' with protocol version 3 at character 50",
+      "PG:2026-12-27 13:44:46.660 GMT [65] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver:6400' with protocol version 3",
+      "PG:2026-12-27 13:44:46.688 GMT [66] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver:6400' with protocol version 3",
+      "PG:2026-12-27 13:44:46.748 GMT [67] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver:6400' with protocol version 3 at character 25",
+      "PG:2026-12-27 13:44:46.749 GMT [68] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver:6400' with protocol version 3 at character 45",
+      "PG:2026-12-27 13:44:47.749 GMT [69] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver:6400' with protocol version 3",
+      "PG:2026-12-27 13:44:56.911 GMT [71] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver:6400' with protocol version 3",
+      "PG:2026-12-27 13:44:56.948 GMT [72] LOG:  [NEON_SMGR] [shard 0] libpagestore: connected to 'postgresql://no_user@pageserver:6400' with protocol version 3 at character 23"
+    ]
+  }
+}
