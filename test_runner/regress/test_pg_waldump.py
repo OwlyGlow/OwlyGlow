@@ -123,15 +123,10 @@ def test_pg_waldump_ignore_skips_corrupt_record(
     after = records(corrupt)
     listed = {lsn for lsn, _ in after}
     assert bad_lsn not in listed
-    # After skipping an invalid record, --ignore resumes at the next page: the rest
-    # of the skipped record's page is not listed (the skip goes on reading the
-    # buffer of the page it looked ahead to). Every record from the next page on
-    # must be listed. Before the fix in peat-postgres the reader kept the skipped
-    # record's error queued, returned one more record and then stopped.
-    next_page = (bad_lsn // xlog_blcksz + 1) * xlog_blcksz
-    expected_later = [lsn for lsn, _ in before if lsn >= next_page]
-    assert expected_later
-    missing = [lsn for lsn in expected_later if lsn not in listed]
-    assert not missing, (
-        f"{len(missing)} of the {len(expected_later)} records after the skipped record's page are missing"
-    )
+    # All the other records must be listed, and nothing else. The reader used to stop one
+    # record later, then to search the wrong page for the next valid record: it listed
+    # records at wrong LSNs and could lose the whole next page.
+    expected = [lsn for lsn, _ in before if lsn != bad_lsn]
+    missing = [lsn for lsn in expected if lsn not in listed]
+    assert not missing, f"{len(missing)} of the {len(expected)} other records are missing"
+    assert listed == set(expected)

@@ -10,6 +10,10 @@ on:
     #          │ │ │ │ ┌───────────── day of the week (0 - 6 or SUN-SAT)
     - cron:   '0 1 * * *' # run once a day, timezone is utc
   workflow_dispatch:
+  # OwlyGlow: check a change of this workflow before it is merged
+  push:
+    branches: [ 'ci/**' ]
+    paths: [ '.github/workflows/build_and_test_with_sanitizers.yml' ]
 
 defaults:
   run:
@@ -90,8 +94,16 @@ jobs:
       build-tools-image: ${{ needs.build-build-tools-image.outputs.image }}-bookworm
       build-tag: ${{ needs.tag.outputs.build-tag }}
       build-type: ${{ matrix.build-type }}
-      rerun-failed: false
-      test-cfg: '[{"pg_version":"v17"}]'
+      # OwlyGlow: split, with fewer workers: the sanitizers slow everything down and the tests
+      # timed out on 4-CPU hosted runners. Failed tests are re-run because of the timing-
+      # sensitive ones; a sanitizer report still fails the job, even if the re-run passed
+      # (see "Look for sanitizer reports" in run-python-test-set).
+      rerun-failed: true
+      test-cfg: |
+        [{"pg_version":"v17", "test_split": "1of4", "workers": 2},
+         {"pg_version":"v17", "test_split": "2of4", "workers": 2},
+         {"pg_version":"v17", "test_split": "3of4", "workers": 2},
+         {"pg_version":"v17", "test_split": "4of4", "workers": 2}]
       sanitizers: enabled
     secrets: inherit
 

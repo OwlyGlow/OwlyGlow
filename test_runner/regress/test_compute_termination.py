@@ -62,6 +62,11 @@ def launch_compute_ctl(
         "LD_LIBRARY_PATH": str(pg_lib_path),  # Linux, etc.
         "DYLD_LIBRARY_PATH": str(pg_lib_path),  # macOS
     }
+    # Without these options, a build with sanitizers reports the memory that Postgres'
+    # programs don't free before they exit, and compute_ctl fails on their exit status.
+    for name in ("ASAN_OPTIONS", "UBSAN_OPTIONS"):
+        if name in os.environ:
+            env_vars[name] = os.environ[name]
 
     cmd = [
         str(compute_ctl_path),

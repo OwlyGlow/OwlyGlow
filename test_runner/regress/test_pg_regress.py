@@ -17,7 +17,7 @@ from fixtures.neon_fixtures import (
 )
 from fixtures.pg_version import PgVersion
 from fixtures.remote_storage import s3_storage
-from fixtures.utils import skip_in_debug_build
+from fixtures.utils import WITH_SANITIZERS, skip_in_debug_build
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -530,6 +530,8 @@ def test_tx_abort_with_many_relations(
     # Generous budget for shared CI runners: still far below the pathological case (minutes).
     # The stop and restart alone took 2 to 40 s on 4-CPU hosted runners (measured by Peat).
     budget = 90 if reldir_type == "v1" else 120
+    if WITH_SANITIZERS:
+        budget *= 3
     assert elapsed < budget, f"rollback took {elapsed:.0f}s, more than {budget}s"
 
     # Do the check after everything is done, because the reldirv2 transition won't happen until create table.

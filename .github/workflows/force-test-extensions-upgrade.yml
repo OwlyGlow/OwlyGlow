@@ -9,6 +9,10 @@ on:
     #          │ │ │ │ ┌───────────── day of the week (0 - 6 or SUN-SAT)
     - cron:  '45 2 * * *' # run once a day, timezone is utc
   workflow_dispatch: # adds ability to run this manually
+  # OwlyGlow: check a change of this workflow before it is merged
+  push:
+    branches: [ 'ci/**' ]
+    paths: [ '.github/workflows/force-test-extensions-upgrade.yml' ]
 
 defaults:
   run:
@@ -30,12 +34,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pg-version: [17]  # OwlyGlow: only PG 17 is built
+        pg-version: [17, 18]  # OwlyGlow: the computes of the releases
 
     runs-on: ubuntu-24.04
     env:
       # OwlyGlow: test the images published by this repository's Build and Test workflow
       REPOSITORY: ghcr.io/owlyglow
+      # OwlyGlow: classic compose builder, as in Build and Test (GHCR credentials)
+      COMPOSE_BAKE: false
     steps:
       - name: Harden the runner (Audit all outbound calls)
         uses: step-security/harden-runner@4d991eb9b905ef189e4c376166672c3f2f230481 # v2.11.0
@@ -45,40 +51,42 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           submodules: false
+          fetch-depth: 0 # the build tags are commit counts
 
-      - name: Get the last compute release tag
-        id: get-last-compute-release-tag
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          last_tag() {
-            gh api -q '[.[].tag_name | select(startswith("release-compute"))][0]' \
-              -H "Accept: application/vnd.github+json" \
-              -H "X-GitHub-Api-Version: 2022-11-28" \
-              "/repos/$1/releases"
-          }
-          # OwlyGlow: fall back to upstream Neon's last compute release until
-          # this repository has releases of its own.
-          tag=$(last_tag "${GITHUB_REPOSITORY}")
-          registry="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
-          if [ -z "${tag}" ]; then
-            tag=$(last_tag neondatabase/neon)
-            registry="ghcr.io/neondatabase"
-          fi
-          echo tag=${tag} >> ${GITHUB_OUTPUT}
-          echo registry=${registry} >> ${GITHUB_OUTPUT}
+      - uses: docker/login-action@74a5d142397b4f367a81961eba4e8cd7edddf772 # v3.4.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Fetch previous release images
+      # OwlyGlow: upgrade from the last release to the last images that Build and Test
+      # published for main. The compute is the released image; the tests of the extensions
+      # come from the CI image of the same commit, as releases don't include them.
+      - name: Find the images to test
+        id: images
         env:
-          PREV_REGISTRY: ${{ steps.get-last-compute-release-tag.outputs.registry }}
-          PREV_TAG: ${{ steps.get-last-compute-release-tag.outputs.tag }}
           PG_VERSION: ${{ matrix.pg-version }}
         run: |
-          if [ "${PREV_REGISTRY}" = "${REPOSITORY}" ]; then exit 0; fi
-          for img in "compute-node-v${PG_VERSION}:${PREV_TAG}" "neon-test-extensions-v${PG_VERSION}:${PREV_TAG}"; do
-            docker pull "${PREV_REGISTRY}/${img}"
-            docker tag "${PREV_REGISTRY}/${img}" "${REPOSITORY}/${img}"
+          main=$(git rev-parse origin/main)
+          release=
+          for tag in $(git tag --list 'v[0-9]*' --sort=-v:refname --merged origin/main | grep -v -- -); do
+            # an upgrade from the release to itself would test nothing
+            if [ "$(git rev-parse "${tag}^{commit}")" != "${main}" ]; then release=${tag}; break; fi
           done
+          [ -n "${release}" ] || { echo "::error::no release found"; exit 1; }
+          exists() { docker manifest inspect "${REPOSITORY}/$1" > /dev/null 2>&1; }
+          first=$(git rev-list --count "${release}")
+          new=
+          for (( n = $(git rev-list --count "${main}"); n >= first; n-- )); do
+            if exists "neon:${n}" && exists "compute-node-v${PG_VERSION}:${n}"; then new=${n}; break; fi
+          done
+          [ -n "${new}" ] || { echo "::error::no image of main since ${release}"; exit 1; }
+          for img in "compute-node-v${PG_VERSION}:${release#v}" "neon-test-extensions-v${PG_VERSION}:${first}" \
+                     "compute-node-v${PG_VERSION}:${new}" "neon:${new}"; do
+            docker pull --quiet "${REPOSITORY}/${img}"
+          done
+          echo "::notice title=extension upgrade::PG${PG_VERSION}: ${release} to main build ${new}"
+          { echo "release=${release#v}"; echo "extensions=${first}"; echo "new=${new}"; } | tee -a "${GITHUB_OUTPUT}"
 
       # OwlyGlow: the pageserver container (uid 1000) writes into the bind-mounted
       # pageserver_config directory, owned by the hosted runner user (uid 1001).
@@ -88,12 +96,20 @@ jobs:
       - name: Test extension upgrade
         timeout-minutes: 60
         env:
-          NEW_COMPUTE_TAG: latest
-          OLD_COMPUTE_TAG: ${{ steps.get-last-compute-release-tag.outputs.tag }}
-          TEST_EXTENSIONS_TAG: ${{ steps.get-last-compute-release-tag.outputs.tag }}
+          TAG: ${{ steps.images.outputs.new }}
+          NEW_COMPUTE_TAG: ${{ steps.images.outputs.new }}
+          OLD_COMPUTE_TAG: ${{ steps.images.outputs.release }}
+          TEST_EXTENSIONS_TAG: ${{ steps.images.outputs.extensions }}
           PG_VERSION: ${{ matrix.pg-version }}
           FORCE_ALL_UPGRADE_TESTS: true
-        run: ./docker-compose/test_extensions_upgrade.sh
+        run: ./docker-compose/test_extensions_upgrade.sh 2>&1 | tee /tmp/upgrade.log
+
+      - name: Annotate the failure
+        if: failure()
+        uses: ./.github/actions/annotate-log-tail
+        with:
+          path: /tmp/upgrade.log
+          title: extension upgrade test (v${{ matrix.pg-version }})
 
       - name: Print logs and clean up
         if: always()

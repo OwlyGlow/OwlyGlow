@@ -6318,6 +6318,13 @@ def wait_for_wal_insert_lsn(
 ) -> Lsn:
     """Wait for pageserver to catch up the latest flush LSN, returns the last observed lsn."""
     last_flush_lsn = Lsn(endpoint.safe_psql("SELECT pg_current_wal_insert_lsn()")[0][0])
+    # When the last record ends exactly at the end of a page, Postgres returns the position
+    # after the header of the next page, and the pageserver the start of that page: it would
+    # only get to the former with more WAL, which may never come.
+    page_start = Lsn(last_flush_lsn.lsn_int - last_flush_lsn.lsn_int % 8192)
+    header_size = 40 if page_start.lsn_int % (16 * 1024 * 1024) == 0 else 24
+    if last_flush_lsn.lsn_int - page_start.lsn_int == header_size:
+        last_flush_lsn = page_start
     result = None
     for tenant_shard_id, pageserver in tenant_get_shards(env, tenant, pageserver_id):
         shard_r = wait_for_last_record_lsn(
