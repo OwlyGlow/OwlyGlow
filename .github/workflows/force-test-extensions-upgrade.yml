@@ -12,7 +12,9 @@ on:
   # OwlyGlow: check a change of this workflow before it is merged
   push:
     branches: [ 'ci/**' ]
-    paths: [ '.github/workflows/force-test-extensions-upgrade.yml' ]
+    paths:
+      - '.github/workflows/force-test-extensions-upgrade.yml'
+      - 'docker-compose/**'
 
 defaults:
   run:

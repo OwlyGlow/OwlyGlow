@@ -13,7 +13,9 @@ on:
   # OwlyGlow: check a change of this workflow before it is merged
   push:
     branches: [ 'ci/**' ]
-    paths: [ '.github/workflows/build_and_test_with_sanitizers.yml' ]
+    paths:
+      - '.github/workflows/build_and_test_with_sanitizers.yml'
+      - '.github/actions/run-python-test-set/action.yml'
 
 defaults:
   run:
