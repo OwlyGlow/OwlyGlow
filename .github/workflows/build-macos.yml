@@ -38,10 +38,11 @@ jobs:
       contains(github.event.pull_request.labels.*.name, 'run-extra-build-macos') ||
       contains(github.event.pull_request.labels.*.name, 'run-extra-build-*') ||
       github.ref_name == 'main'
-    # OwlyGlow: without caches the build does not fit in an hour on a hosted runner. It was
-    # then cancelled before saving them, so the next run had none either.
+    # OwlyGlow: a build without caches takes long on a hosted runner
     timeout-minutes: 180
-    runs-on: macos-15
+    # OwlyGlow: Intel. GitHub often had no Apple silicon machine to give: the job was then
+    # cancelled without having started.
+    runs-on: macos-15-intel
     env:
       # Use release build only, to have less debug info around
       # Hence keeping target/ (and general cache size) smaller

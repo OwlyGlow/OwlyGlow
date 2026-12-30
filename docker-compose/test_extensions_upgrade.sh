@@ -120,6 +120,13 @@ else
     docker compose exec neon-test-extensions psql -d contrib_regression -c "CREATE EXTENSION ${ext} CASCADE"
     restart_compute "${NEW_COMPUTE_TAG}" "${EXT_TIMELINE[${ext}]}"
     docker compose exec neon-test-extensions psql -d contrib_regression -c "\dx ${ext}"
+    # OwlyGlow: the tests come from the image of the old version; 1.0.0 and 1.0.1 lack the
+    # patches of the upgrade tests for PG18
+    PATCH="${EXTDIR}/test-upgrade-v${PG_VERSION}.patch"
+    if [ -f "ext-src/${PATCH}" ] && ! docker compose exec neon-test-extensions test -f "/ext-src/${PATCH}"; then
+      docker compose cp "ext-src/${PATCH}" "neon-test-extensions:/ext-src/${PATCH}"
+      docker compose cp "ext-src/${EXTDIR}/test-upgrade.sh" "neon-test-extensions:/ext-src/${EXTDIR}/test-upgrade.sh"
+    fi
     if ! docker compose exec neon-test-extensions sh -c /ext-src/${EXTDIR}/test-upgrade.sh; then
       docker  compose exec neon-test-extensions  cat /ext-src/${EXTDIR}/regression.diffs
       exit 1

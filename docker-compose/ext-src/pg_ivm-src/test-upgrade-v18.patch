@@ -1,0 +1,27 @@
+diff --git a/expected/pg_ivm.out b/expected/pg_ivm.out
+index 841c7db..4154724 100644
+--- a/expected/pg_ivm.out
++++ b/expected/pg_ivm.out
+@@ -1,4 +1,3 @@
+-CREATE EXTENSION pg_ivm;
+ GRANT ALL ON SCHEMA public TO public;
+ -- create a table to use as a basis for views and materialized views in various combinations
+ CREATE TABLE mv_base_a (x int, i int, y int, j int);
+diff --git a/expected/pg_ivm_0.out b/expected/pg_ivm_0.out
+index f61c95d..b305b7f 100644
+--- a/expected/pg_ivm_0.out
++++ b/expected/pg_ivm_0.out
+@@ -1,4 +1,3 @@
+-CREATE EXTENSION pg_ivm;
+ GRANT ALL ON SCHEMA public TO public;
+ -- create a table to use as a basis for views and materialized views in various combinations
+ CREATE TABLE mv_base_a (x int, i int, y int, j int);
+diff --git a/sql/pg_ivm.sql b/sql/pg_ivm.sql
+index d274bc3..2e75ccb 100644
+--- a/sql/pg_ivm.sql
++++ b/sql/pg_ivm.sql
+@@ -1,4 +1,3 @@
+-CREATE EXTENSION pg_ivm;
+ GRANT ALL ON SCHEMA public TO public;
+ 
+ -- create a table to use as a basis for views and materialized views in various combinations
