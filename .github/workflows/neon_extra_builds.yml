@@ -1,14 +1,9 @@
 name: Check neon with extra platform builds
 
+# OwlyGlow: on demand only ("Run workflow" on the Actions page). macOS is not a platform we
+# deploy to, and GitHub often has no macOS runner to give: the runs failed without starting.
 on:
-  push:
-    branches:
-      - main
-      # OwlyGlow: as in build_and_test.yml, pushing these branches checks them without a PR
-      - 'ci/**'
-      - 'security/**'
-      - 'pg*/**'
-  pull_request:
+  workflow_dispatch:
 
 defaults:
   run:
@@ -87,7 +82,7 @@ jobs:
     with:
       pg_versions: ${{ needs.files-changed.outputs.postgres_changes }}
       rebuild_rust_code: ${{ fromJSON(needs.files-changed.outputs.rebuild_rust_code) }}
-      rebuild_everything: ${{ fromJSON(needs.files-changed.outputs.rebuild_everything) }}
+      rebuild_everything: true
 
   gather-rust-build-stats:
     needs: [ check-permissions, build-build-tools-image, files-changed ]

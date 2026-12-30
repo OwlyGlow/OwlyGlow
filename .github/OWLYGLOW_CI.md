@@ -61,10 +61,11 @@ Runs on GitHub-hosted runners (adapted):
   (debug/release, x64/arm64, with and without LFC), coverage, benchmarks (`test_runner/performance`,
   on `main` or with the `run-benchmarks` label), Neon/compute images and the
   docker-compose extension tests (`test-images`) incl. extension upgrade.
-- `build_and_test_fully.yml`, `build_and_test_with_sanitizers.yml`,
-  `build_and_run_selected_test.yml`, `neon_extra_builds.yml` (incl. macOS
-  build and cargo timings), `pre-merge-checks.yml`, `cargo-deny.yml`,
-  `actionlint.yml`, `force-test-extensions-upgrade.yml`.
+- `build_and_test_with_sanitizers.yml`, `force-test-extensions-upgrade.yml` and
+  `cargo-deny.yml` (nightly), `pre-merge-checks.yml`, `actionlint.yml`,
+  `build_and_run_selected_test.yml`.
+- On demand only: `neon_extra_builds.yml` (macOS build and cargo timings) and
+  `build_and_test_fully.yml`.
 
 Expected differences: hosted runners are smaller than Neon's (fewer pytest
 workers, longer runs), and tests that use real S3/Azure remote storage run
