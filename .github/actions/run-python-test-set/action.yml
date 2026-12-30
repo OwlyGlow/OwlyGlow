@@ -232,8 +232,11 @@ runs:
             if "::" not in nodeid or " " in nodeid:
                 continue
             durations[nodeid] = next((w for p, w in weights if re.search(p, nodeid)), 60)
+            # --dist=loadgroup appends the xdist group to the names: without these entries the
+            # tests would be split differently from group.txt below
+            durations[f"{nodeid}@compatibility"] = durations[nodeid]
         json.dump(durations, open(sys.argv[2], "w"))
-        print(f"test durations: {len(durations)} tests, {sum(v > 60 for v in durations.values())} weighted")
+        print(f"test durations: {len(durations) // 2} tests, {sum(v > 60 for v in durations.values()) // 2} weighted")
         PY
           SPLIT_PARAMS="--splits ${TEST_SPLIT#*of} --group ${TEST_SPLIT%of*} --splitting-algorithm least_duration --durations-path $TEST_OUTPUT/test_durations.json"
           # the tests of this group, to name the unfinished ones if the run is cut short
@@ -319,13 +322,15 @@ runs:
           -rA $TEST_SELECTION $EXTRA_PARAMS 2>&1 | tee $TEST_OUTPUT/pytest-output.log
 
     # OwlyGlow: a process stopped by a sanitizer only fails its test, which may pass when it
-    # is re-run. test_endpoint_crash.py crashes Postgres on purpose.
+    # is re-run. test_endpoint_crash.py crashes Postgres on purpose (the Allure directory has
+    # copies of its logs under random names).
     - name: Look for sanitizer reports
       if: ${{ !cancelled() && inputs.sanitizers == 'enabled' }}
       shell: bash -euo pipefail {0}
       run: |
         reports=$(grep -rIlE 'ERROR: (Address|Leak)Sanitizer|SUMMARY: UndefinedBehaviorSanitizer|\.[ch]:[0-9]+:[0-9]+: runtime error:' \
-          --include='*.log' --include='*.stderr' --include='*.stdout' /tmp/test_output 2>/dev/null \
+          --include='*.log' --include='*.stderr' --include='*.stdout' \
+          --exclude-dir=allure --exclude=pytest-output.log /tmp/test_output 2>/dev/null \
           | grep -vE '/test_(endpoint_crash|sanitizers)' || true)
         [ -n "${reports}" ] || exit 0
         while IFS= read -r f; do
@@ -367,7 +372,7 @@ runs:
             # cut short (hard timeout, crashed controller): name the tests that never finished
             done = set()
             for tc in ET.parse(path).getroot().iter("testcase"):
-                done.add(f"{tc.get('classname')}::{tc.get('name')}")
+                done.add(f"{tc.get('classname')}::{tc.get('name')}".removesuffix("@compatibility"))
             group = "/tmp/test_output/group.txt"
             if os.path.exists(group):
                 todo = []
