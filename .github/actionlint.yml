@@ -1,5 +1,7 @@
 self-hosted-runner:
   labels:
+    # GitHub-hosted, not known to actionlint 1.7.7
+    - macos-15-intel
     - arm64
     - large
     - large-arm64

@@ -5,8 +5,10 @@ on:
     branches:
       - main
       - release
+      - 'ci/**'  # OwlyGlow: before the merge, not after
     paths:
       - '.github/workflows/*.ya?ml'
+      - '.github/actionlint.yml'
   pull_request:
     paths:
       - '.github/workflows/*.ya?ml'
