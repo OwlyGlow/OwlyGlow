@@ -336,7 +336,16 @@ def test_walproposer_slot_ignores_max_slot_wal_keep_size(neon_env_builder: NeonE
     neon_env_builder.num_safekeepers = 3
     env = neon_env_builder.init_start()
     endpoint = env.endpoints.create_start(
-        "main", config_lines=["max_slot_wal_keep_size=16MB", "max_wal_size=32MB", "wal_keep_size=0"]
+        "main",
+        config_lines=[
+            "max_slot_wal_keep_size=16MB",
+            "max_wal_size=32MB",
+            "wal_keep_size=0",
+            # While the safekeepers are down, the pageserver cannot return a page modified in
+            # the meantime: keep the catalogs in memory, and do not modify them.
+            "shared_buffers=32MB",
+            "autovacuum=off",
+        ],
     )
     endpoint.safe_psql("create table t(i int)")
     endpoint.safe_psql("select pg_create_logical_replication_slot('idle_slot', 'test_decoding')")
@@ -351,6 +360,10 @@ def test_walproposer_slot_ignores_max_slot_wal_keep_size(neon_env_builder: NeonE
                 "select pg_logical_emit_message(false, 'fill', repeat(md5(random()::text), 32768))"
             )
         cur.execute("checkpoint")
+
+    # Otherwise reading a catalog page modified by the statements above waits for WAL that the
+    # pageserver cannot receive any more.
+    wait_for_last_flush_lsn(env, endpoint, env.initial_tenant, env.initial_timeline)
 
     with endpoint.cursor() as cur:
         for sk in env.safekeepers:
